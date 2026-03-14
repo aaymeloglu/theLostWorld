@@ -8,7 +8,7 @@ import { GameSetup } from './components/GameSetup'
 import { GameView } from './components/GameView'
 import { useGameController } from './hooks/useGameController'
 import type { GameSetupOptions } from './engine/gameState'
-import './App.css'
+
 
 type AppView = 'menu' | 'setup' | 'playing'
 

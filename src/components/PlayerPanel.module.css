@@ -1,0 +1,184 @@
+.container {
+  composes: panel from '../styles/common.module.css';
+  border-right: 2px solid var(--color-gold);
+  font-family: var(--font-body);
+}
+
+/* Active player header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid;
+}
+
+.colorBadge {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.name {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--color-dark-brown);
+  margin: 0;
+  font-weight: 400;
+}
+
+/* Victory points */
+.vpSection {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.vpLabel {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  color: var(--color-gold);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.vpValue {
+  font-family: var(--font-heading);
+  font-size: 48px;
+  color: var(--color-dark-brown);
+  line-height: 1;
+}
+
+/* Dividers */
+.divider {
+  composes: dividerLight from '../styles/common.module.css';
+}
+
+.dividerCompact {
+  composes: dividerLightCompact from '../styles/common.module.css';
+}
+
+/* Sections */
+.section {
+  margin-bottom: 4px;
+}
+
+.sectionTitle {
+  composes: sectionTitle from '../styles/common.module.css';
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+
+.itemList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.item {
+  font-size: 14px;
+  color: var(--color-dark-brown);
+  padding: 2px 0;
+}
+
+.emptyText {
+  composes: emptyText from '../styles/common.module.css';
+}
+
+.cardCounts {
+  display: flex;
+  gap: 16px;
+}
+
+.cardCount {
+  font-size: 14px;
+  color: var(--color-dark-brown);
+}
+
+.escapeItem {
+  font-size: 14px;
+  color: var(--color-jungle-green);
+  padding: 2px 0;
+  font-weight: 600;
+}
+
+.cameraSection {
+  font-size: 14px;
+  color: var(--color-gold);
+  font-style: italic;
+  text-align: center;
+}
+
+/* Other players section */
+.otherPlayersDivider {
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--color-gold), transparent);
+  margin: 16px 0 12px;
+}
+
+.othersHeading {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  color: var(--color-gold);
+  margin: 0 0 8px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.otherPlayerWrapper {
+  margin-bottom: 4px;
+}
+
+.otherPlayerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--color-gold-light);
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-dark-brown);
+  text-align: left;
+}
+
+.colorBadgeSm {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.otherName {
+  flex: 1;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.otherVP {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-dark-brown);
+}
+
+.chevron {
+  font-size: 12px;
+  color: var(--color-gold);
+  flex-shrink: 0;
+}
+
+.expandedDetail {
+  padding: 8px 8px 4px;
+  border-left: 2px solid var(--color-gold-light);
+  margin-left: 4px;
+  margin-top: 4px;
+}
