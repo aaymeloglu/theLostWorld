@@ -23,8 +23,8 @@ describe('Unexplored Site tiles', () => {
       expect(byType('landmark')).toHaveLength(11)
     })
 
-    it('has 4 hazard tiles', () => {
-      expect(byType('hazard')).toHaveLength(4)
+    it('has 3 hazard tiles', () => {
+      expect(byType('hazard')).toHaveLength(3)
     })
 
     it('has 5 discovery tiles (including shortcut)', () => {
@@ -33,8 +33,8 @@ describe('Unexplored Site tiles', () => {
       expect(discoveries.length + shortcuts.length).toBe(5)
     })
 
-    it('has 10 Nothing Here tiles', () => {
-      expect(byType('nothingHere')).toHaveLength(10)
+    it('has 11 Nothing Here tiles', () => {
+      expect(byType('nothingHere')).toHaveLength(11)
     })
   })
 
@@ -54,10 +54,10 @@ describe('Unexplored Site tiles', () => {
       }
     })
 
-    it('all landmarks have creature IDs', () => {
-      for (const tile of landmarks) {
-        expect(tile.creatureId).toBeDefined()
-      }
+    it('landmarks with creatures have creature IDs', () => {
+      // 8 of 11 landmarks have creatures; Geyser, Lava Pit, Tree Fern Grove do not
+      const withCreatures = landmarks.filter((t) => t.creatureId)
+      expect(withCreatures).toHaveLength(8)
     })
 
     it('all landmarks award 1 VP on discovery', () => {
@@ -107,12 +107,6 @@ describe('Unexplored Site tiles', () => {
       expect(plant!.hazardEffect).toBe('loseTurnAndTool')
     })
 
-    it('includes Lava Pit with loseTool effect', () => {
-      const lava = hazards.find((t) => t.name === 'Lava Pit')
-      expect(lava).toBeDefined()
-      expect(lava!.hazardEffect).toBe('loseTool')
-    })
-
     it('includes Pit Trap with loseTool effect', () => {
       const pit = hazards.find((t) => t.name === 'Pit Trap')
       expect(pit).toBeDefined()
@@ -128,10 +122,8 @@ describe('Unexplored Site tiles', () => {
       expect(names).toEqual(['Lost Map', 'Rope', 'Tarpaulin'])
     })
 
-    it('has Abandoned Camp with 3 tool discovery items', () => {
-      const camp = ALL_TILES.find(
-        (t) => t.name === 'Abandoned Camp of the Maple White Expedition'
-      )
+    it('has Lost Camp with 3 tool discovery items', () => {
+      const camp = ALL_TILES.find((t) => t.name === 'Lost Camp')
       expect(camp).toBeDefined()
       expect(camp!.type).toBe('discovery')
       expect(camp!.discoveryItems).toEqual(['tool', 'tool', 'tool'])

@@ -1,0 +1,29 @@
+{
+  "description": "Unexplored Site tiles (section 1.6 / 6.1) for the 30 face-down hex tiles placed on the Lost World plateau at game start. Verified against VASSAL module (v1.4) original Avalon Hill assets.",
+  "landmarks": [
+    { "id": "landmark-apatosaurus-swamp", "name": "Apatosaurus Swamp", "creatureId": "apatosaurus", "adventureChartId": "A" },
+    { "id": "landmark-apetown", "name": "Apetown", "creatureId": "apemen", "adventureChartId": "B" },
+    { "id": "landmark-geyser", "name": "Geyser", "adventureChartId": "D" },
+    { "id": "landmark-iguanodon-glade", "name": "Iguanodon Glade", "creatureId": "iguanodon", "adventureChartId": "E" },
+    { "id": "landmark-lava-pit", "name": "Lava Pit", "adventureChartId": "G" },
+    { "id": "landmark-phorusrhacos-nest", "name": "Phorusrhacos Nest", "creatureId": "phorusrhacos", "adventureChartId": "H" },
+    { "id": "landmark-pterodactyl-rookery", "name": "Pterodactyl Rookery", "creatureId": "pterodactyl", "adventureChartId": "J" },
+    { "id": "landmark-stegosaurus-meadow", "name": "Stegosaurus Meadow", "creatureId": "stegosaurus", "adventureChartId": "L" },
+    { "id": "landmark-tree-fern-grove", "name": "Tree Fern Grove", "adventureChartId": "M" },
+    { "id": "landmark-triceratops-hatchery", "name": "Triceratops Hatchery", "creatureId": "triceratops", "adventureChartId": "N" },
+    { "id": "landmark-tyrannosaurus-lair", "name": "Tyrannosaurus Lair", "creatureId": "tyrannosaurus", "adventureChartId": "O" }
+  ],
+  "hazards": [
+    { "id": "hazard-bamboo", "name": "Bamboo Brake", "hazardEffect": "loseTurn" },
+    { "id": "hazard-plant", "name": "Carnivorous Plant Patch", "hazardEffect": "loseTurnAndTool" },
+    { "id": "hazard-pit", "name": "Pit Trap", "hazardEffect": "loseTool" }
+  ],
+  "discoveries": [
+    { "id": "discovery-tarpaulin", "name": "Tarpaulin", "isEscapeItem": true },
+    { "id": "discovery-map", "name": "Lost Map", "isEscapeItem": true },
+    { "id": "discovery-rope", "name": "Rope", "isEscapeItem": true },
+    { "id": "discovery-camp", "name": "Lost Camp", "isEscapeItem": false, "discoveryItems": ["tool", "tool", "tool"] },
+    { "id": "discovery-shortcut", "name": "Shortcut", "isEscapeItem": false, "isShortcut": true }
+  ],
+  "nothingHereCount": 11
+}

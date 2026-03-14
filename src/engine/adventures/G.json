@@ -1,7 +1,7 @@
 {
   "id": "G",
-  "name": "Specimen Meadow",
-  "landmarkId": "landmark-g",
+  "name": "Lava Pit",
+  "landmarkId": "landmark-lava-pit",
   "totalFrames": 14,
   "usefulTools": [
     "specimenCage",

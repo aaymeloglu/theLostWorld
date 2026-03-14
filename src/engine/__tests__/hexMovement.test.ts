@@ -65,7 +65,7 @@ describe('getValidHexMoves', () => {
     const campNeighbors = getNeighbors('camp')
     const assignments: Record<string, string> = {}
     for (const n of campNeighbors) {
-      assignments[n] = 'landmark-a'
+      assignments[n] = 'landmark-apatosaurus-swamp'
     }
 
     const state = makeState({
@@ -177,7 +177,7 @@ describe('getValidHexMoves', () => {
 
     const state = makeState({
       pawnHexId: 'camp',
-      revealedHexes: { [revealedHex]: 'landmark-a' },
+      revealedHexes: { [revealedHex]: 'landmark-apatosaurus-swamp' },
       // Not in unexploredTileAssignments anymore
     })
 
@@ -258,7 +258,7 @@ describe('getHexPath', () => {
     const campNeighbors = getNeighbors('camp')
     const assignments: Record<string, string> = {}
     for (const n of campNeighbors) {
-      assignments[n] = 'landmark-a'
+      assignments[n] = 'landmark-apatosaurus-swamp'
     }
 
     const state = makeState({
@@ -289,12 +289,12 @@ describe('getHexesWithUnexploredTiles', () => {
   it('returns hex IDs that have unexplored assignments but are not revealed', () => {
     const state = makeState({
       unexploredTileAssignments: {
-        'hex_1_0': 'landmark-a',
-        'hex_2_0': 'landmark-b',
+        'hex_1_0': 'landmark-apatosaurus-swamp',
+        'hex_2_0': 'landmark-apetown',
         'hex_3_0': 'hazard-bamboo',
       },
       revealedHexes: {
-        'hex_2_0': 'landmark-b', // this one is revealed
+        'hex_2_0': 'landmark-apetown', // this one is revealed
       },
     })
 
@@ -306,8 +306,8 @@ describe('getHexesWithUnexploredTiles', () => {
 
   it('returns empty array when all tiles are revealed', () => {
     const state = makeState({
-      unexploredTileAssignments: { 'hex_1_0': 'landmark-a' },
-      revealedHexes: { 'hex_1_0': 'landmark-a' },
+      unexploredTileAssignments: { 'hex_1_0': 'landmark-apatosaurus-swamp' },
+      revealedHexes: { 'hex_1_0': 'landmark-apatosaurus-swamp' },
     })
 
     expect(getHexesWithUnexploredTiles(state)).toEqual([])

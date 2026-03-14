@@ -1,7 +1,7 @@
 {
   "id": "O",
-  "name": "Megalosaurus Canyon",
-  "landmarkId": "landmark-extra",
+  "name": "Tyrannosaurus Lair",
+  "landmarkId": "landmark-tyrannosaurus-lair",
   "totalFrames": 16,
   "usefulTools": [
     "rope",

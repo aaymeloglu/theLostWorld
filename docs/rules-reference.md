@@ -388,22 +388,25 @@ Note: A player's choice decides which creature to move on a dice roll matching t
 
 ### LANDMARKS: USEFUL TOOLS
 
+Adventure chart letter → landmark name (verified against VASSAL module original assets):
+
 | Landmark | Useful Tools |
 |----------|-------------|
-| A - Central Lake | Fish Tank, Canoe (1), Canoe (1), Lariat (1) |
-| B - Apemen | Shovel (1), Net (1), Machete (1), Lariat (1) |
+| A - Apatosaurus Swamp | Fish Tank, Canoe (1), Lariat (1) |
+| B - Apetown | Shovel (1), Net (1), Machete (1), Lariat (1) |
 | C - Central Lake | Fish Tank (2), Binoculars (1) |
 | D - Geyser | Hose & Protective Clothing (1, 1) |
-| E - Iguanodon | Canoe (1), Fish Tank (1) |
+| E - Iguanodon Glade | Canoe (1), Fish Tank (1) |
 | F - Indian Caves | Flashlight (3), Indian Caves Map (1) |
-| G - Specimen Meadow | Specimen Cage (2), Hose (1) |
-| H - Pterodactyl | Net (1), Binoculars (1), Rifle (1) |
+| G - Lava Pit | Hook (1), Pick (1) |
+| H - Phorushacos Nest | Net (1), Binoculars (1), Rifle (1) |
 | I - Pinnacle | Machete (1), Egg Crate (1), Net (1), Lariat (1) |
-| J - Specimen Cage | Specimen Cage (1), Binoculars (1), Rifle (1) |
+| J - Pterodactyl Rookery | Specimen Cage (1), Binoculars (1), Rifle (1) |
 | K - Rocky Tract | Binoculars (2), Rifle (2), Shovel (1) |
 | L - Stegosaurus Meadow | Shovel (1), Specimen Cage (1) |
-| M - Tyrannosaurus | Rifle (1), Machete (1), Egg Crate (1), Hose (1) |
+| M - Tree Fern Grove | Specimen Cage (2), Hose (1) |
 | N - Triceratops Hatchery | Shovel (1), Specimen Cage (1) |
+| O - Tyrannosaurus Lair | Rifle (1), Machete (1), Egg Crate (1), Hose (1) |
 
 (#): Receive this number of Experience Cards at the start of the Adventure.
 (*): The Tool is useful in this number of Frames in the Adventure.

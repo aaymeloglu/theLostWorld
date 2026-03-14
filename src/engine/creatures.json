@@ -1,0 +1,19 @@
+{
+  "description": "Creature definitions for the Lost World. Includes Creature Chart creatures (diceRoll 2-10) and landmark-only creatures (diceRoll null). Verified against VASSAL module (v1.4) original Avalon Hill assets.",
+  "creatures": [
+    { "id": "pterodactyl", "name": "Pterodactyl", "strength": 2, "speed": 3, "diceRoll": 2 },
+    { "id": "dimetrodon", "name": "Dimetrodon", "strength": 3, "speed": 3, "diceRoll": 3 },
+    { "id": "arthropleura", "name": "Arthropleura", "strength": 4, "speed": 2, "diceRoll": 4 },
+    { "id": "iguanodon", "name": "Iguanodon", "strength": 4, "speed": 2, "diceRoll": 5 },
+    { "id": "megalosaurus", "name": "Megalosaurus", "strength": 5, "speed": 2, "diceRoll": 6 },
+    { "id": "stegosaurus", "name": "Stegosaurus", "strength": 5, "speed": 1, "diceRoll": 7 },
+    { "id": "tyrannosaurus", "name": "Tyrannosaurus", "strength": 6, "speed": 1, "diceRoll": 8 },
+    { "id": "apatosaurus", "name": "Apatosaurus", "strength": 7, "speed": 1, "diceRoll": 9 },
+    { "id": "indians", "name": "Indians", "strength": 5, "speed": 2, "diceRoll": 10, "variableStrength": true, "baseStrengths": { "normal": 5, "home": 7 } },
+    { "id": "apemen", "name": "Apemen", "strength": 5, "speed": 2, "diceRoll": 10, "variableStrength": true, "baseStrengths": { "normal": 5, "home": 7 } },
+    { "id": "elasmosaurus", "name": "Elasmosaurus", "strength": 4, "speed": 2, "diceRoll": null },
+    { "id": "ankylosaurus", "name": "Ankylosaurus", "strength": 4, "speed": 2, "diceRoll": null },
+    { "id": "phorusrhacos", "name": "Phorusrhacos", "strength": 3, "speed": 2, "diceRoll": null },
+    { "id": "triceratops", "name": "Triceratops", "strength": 5, "speed": 1, "diceRoll": null }
+  ]
+}

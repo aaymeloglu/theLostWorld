@@ -1,6 +1,10 @@
 /**
  * Creature type definitions and data constants based on the game's Creature Chart.
+ *
+ * Creature data is defined in creatures.json and transformed here into typed objects.
  */
+
+import creatureData from './creatures.json'
 
 export type CreatureId =
   | 'pterodactyl'
@@ -15,6 +19,8 @@ export type CreatureId =
   | 'apemen'
   | 'elasmosaurus'
   | 'ankylosaurus'
+  | 'phorusrhacos'
+  | 'triceratops'
 
 export interface Creature {
   id: CreatureId
@@ -29,102 +35,19 @@ export interface Creature {
   }
 }
 
-export const CREATURES: Record<CreatureId, Creature> = {
-  pterodactyl: {
-    id: 'pterodactyl',
-    name: 'Pterodactyl',
-    strength: 2,
-    speed: 3,
-    diceRoll: 2,
-  },
-  dimetrodon: {
-    id: 'dimetrodon',
-    name: 'Dimetrodon',
-    strength: 3,
-    speed: 3,
-    diceRoll: 3,
-  },
-  arthropleura: {
-    id: 'arthropleura',
-    name: 'Arthropleura',
-    strength: 4,
-    speed: 2,
-    diceRoll: 4,
-  },
-  iguanodon: {
-    id: 'iguanodon',
-    name: 'Iguanodon',
-    strength: 4,
-    speed: 2,
-    diceRoll: 5,
-  },
-  megalosaurus: {
-    id: 'megalosaurus',
-    name: 'Megalosaurus',
-    strength: 5,
-    speed: 2,
-    diceRoll: 6,
-  },
-  stegosaurus: {
-    id: 'stegosaurus',
-    name: 'Stegosaurus',
-    strength: 5,
-    speed: 1,
-    diceRoll: 7,
-  },
-  tyrannosaurus: {
-    id: 'tyrannosaurus',
-    name: 'Tyrannosaurus',
-    strength: 6,
-    speed: 1,
-    diceRoll: 8,
-  },
-  apatosaurus: {
-    id: 'apatosaurus',
-    name: 'Apatosaurus',
-    strength: 7,
-    speed: 1,
-    diceRoll: 9,
-  },
-  indians: {
-    id: 'indians',
-    name: 'Indians',
-    strength: 5,
-    speed: 2,
-    diceRoll: 10,
-    variableStrength: true,
-    baseStrengths: {
-      normal: 5,
-      home: 7,
+export const CREATURES: Record<CreatureId, Creature> = Object.fromEntries(
+  creatureData.creatures.map((c) => [
+    c.id,
+    {
+      id: c.id as CreatureId,
+      name: c.name,
+      strength: c.strength,
+      speed: c.speed,
+      diceRoll: c.diceRoll,
+      ...(c.variableStrength ? { variableStrength: true, baseStrengths: c.baseStrengths } : {}),
     },
-  },
-  apemen: {
-    id: 'apemen',
-    name: 'Apemen',
-    strength: 5,
-    speed: 2,
-    diceRoll: 10,
-    variableStrength: true,
-    baseStrengths: {
-      normal: 5,
-      home: 7,
-    },
-  },
-  elasmosaurus: {
-    id: 'elasmosaurus',
-    name: 'Elasmosaurus',
-    strength: 4,
-    speed: 2,
-    diceRoll: null,
-  },
-  ankylosaurus: {
-    id: 'ankylosaurus',
-    name: 'Ankylosaurus',
-    strength: 4,
-    speed: 2,
-    diceRoll: null,
-  },
-}
+  ]),
+) as Record<CreatureId, Creature>
 
 /**
  * Look up a creature by its ID.
