@@ -45,6 +45,15 @@ export interface PlayerState {
   rifleAmmo: number[]            // ammo remaining per rifle (e.g., [5, 5] for 2 rifles)
   allies: string[]               // 'indianAlly' | 'apemenAlly' with usage count
   escapeItems: string[]          // 'lostMap' | 'tarpaulin' | 'rope'
+  protectedFromAttacksIn: string[]
+  avoidNextAttack: boolean
+  nextAdventureMoveBonus: { adventureId: string; maxFrames: number } | null
+  plateauMovementPenalty: number
+  mustEndTurnInWater: boolean
+  cannotPlayTrackExperienceCards: boolean
+  capturedByApemen: boolean
+  blockedAllies: Array<'indianAlly' | 'apemenAlly'>
+  craftedBattleBonus: { sourceCardId: 'evt_28'; remainingUses: number } | null
   lostTurn: boolean              // flipped on side, skip next turn
   currentAdventure: string | null  // adventure chart ID if in adventure
   currentAdventureFrame: number    // 0 if not in adventure
@@ -61,6 +70,73 @@ export interface ChaseState {
   expeditionPosition: number     // position on chase track
   creaturePosition: number       // position on chase track
 }
+
+export type PendingEventResolution =
+  | {
+    kind: 'summonDefenderCreature'
+    cardId: 'evt_01' | 'evt_02' | 'evt_03'
+    playerIndex: number
+  }
+  | {
+    kind: 'gainChosenToolAtHex'
+    cardId: 'evt_07'
+    playerIndex: number
+  }
+  | {
+    kind: 'choiceLoseExperienceOrReturnToCamp'
+    cardId: 'evt_04' | 'evt_11'
+    playerIndex: number
+  }
+  | {
+    kind: 'choiceReturnToCampOrBattleCreature'
+    cardId: 'evt_10'
+    playerIndex: number
+  }
+  | {
+    kind: 'interveneInAllyBattle'
+    cardId: 'evt_17'
+    playerIndex: number
+  }
+  | {
+    kind: 'forcedCreatureBattleLoseFutureAlliance'
+    cardId: 'evt_19'
+    playerIndex: number
+  }
+  | {
+    kind: 'loseNonWeaponTool'
+    cardId: 'evt_15'
+    playerIndex: number
+  }
+  | {
+    kind: 'stealFromExpedition'
+    cardId: 'evt_27'
+    playerIndex: number
+  }
+  | {
+    kind: 'aidIndiansUnderAttack'
+    cardId: 'evt_26'
+    playerIndex: number
+  }
+  | {
+    kind: 'choiceReturnToCampOrRollEncounter'
+    cardId: 'evt_29'
+    playerIndex: number
+  }
+  | {
+    kind: 'peekUnexploredSites'
+    cardId: 'evt_31'
+    playerIndex: number
+  }
+  | {
+    kind: 'randomLoseVP'
+    cardId: 'evt_33'
+    playerIndex: number
+  }
+  | {
+    kind: 'forcedExpeditionMovement'
+    cardId: 'evt_30'
+    playerIndex: number
+  }
 
 // --- Game State ---
 
@@ -79,6 +155,8 @@ export interface GameState {
   eventDiscard: string[]
   currentDiceRoll: [number, number] | null
   chaseState: ChaseState | null
+  pendingCreatureAttack: { creatureId: string; playerIndex: number } | null
+  pendingEventResolution: PendingEventResolution | null
   gameOver: boolean
   winnerId: number | null
   solitaire: boolean
@@ -153,6 +231,15 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     rifleAmmo: [],
     allies: [],
     escapeItems: [],
+    protectedFromAttacksIn: [],
+    avoidNextAttack: false,
+    nextAdventureMoveBonus: null,
+    plateauMovementPenalty: 0,
+    mustEndTurnInWater: false,
+    cannotPlayTrackExperienceCards: false,
+    capturedByApemen: false,
+    blockedAllies: [],
+    craftedBattleBonus: null,
     lostTurn: false,
     currentAdventure: null,
     currentAdventureFrame: 0,
@@ -207,6 +294,8 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     eventDiscard: [],
     currentDiceRoll: null,
     chaseState: null,
+    pendingCreatureAttack: null,
+    pendingEventResolution: null,
     gameOver: false,
     winnerId: null,
     solitaire,

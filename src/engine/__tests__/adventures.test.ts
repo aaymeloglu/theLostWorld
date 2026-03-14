@@ -4,6 +4,7 @@ import {
   advanceAdventure,
   completeAdventure,
 } from '../adventures'
+import { playEventCard } from '../cards'
 import {
   ADVENTURES,
   getAdventure,
@@ -214,6 +215,19 @@ describe('startAdventure', () => {
     )
   })
 
+  it('throws when evt_24 requires the player to end a turn in water first', () => {
+    let state = makeTestState()
+    state = placePlayerAtAdventure(state, 0, 'E')
+    state = equipPlayer(state, 0, {
+      ...state.players[0],
+      mustEndTurnInWater: true,
+    })
+
+    expect(() => startAdventure(state, 0, 'E')).toThrow(
+      'Player must end a turn in water before starting an adventure',
+    )
+  })
+
   it('logs the adventure start', () => {
     let state = makeTestState()
     state = placePlayerAtAdventure(state, 0, 'C')
@@ -273,6 +287,18 @@ describe('advanceAdventure', () => {
     const result = advanceAdventure(state, 0, 2)
 
     expect(result.state.players[0].experienceCards.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('consumes the evt_08 move bonus on the next Lava Pit move', () => {
+    let state = startedAdventure('O', {
+      eventCards: ['evt_08'],
+    })
+
+    state = playEventCard(state, 0, 'evt_08')
+    const result = advanceAdventure(state, 0, 6)
+
+    expect(result.state.players[0].currentAdventureFrame).toBe(6)
+    expect(result.state.players[0].nextAdventureMoveBonus).toBeNull()
   })
 
   it('resolves battle frame action — sets combat phase', () => {

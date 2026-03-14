@@ -49,6 +49,8 @@ describe('createInitialGameState', () => {
       expect(p.rifleAmmo).toEqual([])
       expect(p.allies).toEqual([])
       expect(p.escapeItems).toEqual([])
+      expect(p.protectedFromAttacksIn).toEqual([])
+      expect(p.nextAdventureMoveBonus).toBeNull()
       expect(p.lostTurn).toBe(false)
       expect(p.currentAdventure).toBeNull()
       expect(p.currentAdventureFrame).toBe(0)
@@ -75,9 +77,9 @@ describe('createInitialGameState', () => {
     expect(state.creaturePositions['ankylosaurus']).toBe('rockyTract')
   })
 
-  it('tool pile has 20 items', () => {
+  it('tool pile has 21 items', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
-    expect(state.toolPile).toHaveLength(20)
+    expect(state.toolPile).toHaveLength(21)
   })
 
   it('starts with turnPhase rollDice', () => {
@@ -145,6 +147,7 @@ describe('createInitialGameState', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     expect(state.currentDiceRoll).toBeNull()
     expect(state.chaseState).toBeNull()
+    expect(state.pendingEventResolution).toBeNull()
   })
 
   it('starts with empty game log', () => {

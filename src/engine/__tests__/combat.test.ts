@@ -182,6 +182,37 @@ describe('resolveCombat', () => {
     expect(result.state.players[0].tools).not.toContain('gasBomb')
   })
 
+  it('avoids combat in Rocky Tract when evt_25 protection is active', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'rockyTract',
+      pawnInCamp: false,
+      protectedFromAttacksIn: ['rockyTract'],
+    })
+    state.creaturePositions['pterodactyl'] = 'rockyTract'
+
+    const result = resolveCombat(state, 'pterodactyl', 0, [], 3, [5])
+
+    expect(result.attackAvoided).toBe(true)
+    expect(result.outcome).toBe('draw')
+    expect(result.startChase).toBe(false)
+  })
+
+  it('avoids exactly one attack when a summoned defender won evt_01', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+      avoidNextAttack: true,
+    })
+    state.creaturePositions['pterodactyl'] = 'someHex'
+
+    const result = resolveCombat(state, 'pterodactyl', 0, [], 3, [5])
+
+    expect(result.attackAvoided).toBe(true)
+    expect(result.state.players[0].avoidNextAttack).toBe(false)
+  })
+
   it('rifle ammo is consumed on use', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, {

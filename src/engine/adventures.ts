@@ -62,6 +62,10 @@ export function getAvailableAdventureId(
   return null
 }
 
+function isWaterHex(hexId: string): boolean {
+  const hex = getHex(hexId)
+  return Boolean(hex?.isLakeshore || hex?.landmarkId === 'centralLake' || hex?.landmarkId === 'marsh')
+}
 // ---------------------------------------------------------------------------
 // Start Adventure
 // ---------------------------------------------------------------------------
@@ -86,6 +90,10 @@ export function startAdventure(
   }
 
   const player = state.players[playerIndex]
+
+  if (player.mustEndTurnInWater && !isWaterHex(player.pawnHexId)) {
+    throw new Error('Player must end a turn in water before starting an adventure')
+  }
 
   // Check if player has already completed this adventure
   if (player.completedAdventures.includes(adventureId)) {
@@ -185,6 +193,12 @@ export function advanceAdventure(
   }
 
   newPlayer.currentAdventureFrame = newFrame
+  if (
+    movement > 0 &&
+    newPlayer.nextAdventureMoveBonus?.adventureId === adventureId
+  ) {
+    newPlayer.nextAdventureMoveBonus = null
+  }
 
   // Get the frame at the new position
   const frame = adventure.frames[newFrame - 1] // frames are 1-indexed

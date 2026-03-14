@@ -77,6 +77,9 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     case 'moveOnPlateau': {
       player.pawnHexId = action.targetHex
       player.pawnInCamp = action.targetHex === 'camp'
+      player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
+        (hexId) => hexId === action.targetHex,
+      )
       const afterArrival = resolvePlateauArrival(next, action.targetHex)
       afterArrival.turnPhase = 'endTurn'
       return afterArrival
@@ -138,6 +141,12 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
 }
 
 function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
+  const player = state.players[state.currentPlayerIndex]
+  const target = getHex(targetHex)
+  if (target?.isLakeshore || target?.landmarkId === 'centralLake' || target?.landmarkId === 'marsh') {
+    player.mustEndTurnInWater = false
+  }
+
   if (state.unexploredTileAssignments[targetHex] && !state.revealedHexes[targetHex]) {
     return revealTile(state, targetHex)
   }

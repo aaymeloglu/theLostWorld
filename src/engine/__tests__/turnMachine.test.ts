@@ -88,6 +88,16 @@ describe('advanceTurn', () => {
     expect(next.turnPhase).toBe('endTurn')
   })
 
+  it('moveOnPlateau clears the evt_24 water requirement after ending in a water hex', () => {
+    const state = plateauState()
+    state.players[0].mustEndTurnInWater = true
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
+
+    expect(next.players[0].mustEndTurnInWater).toBe(false)
+    expect(next.players[0].pawnHexId).toBe('centralLake')
+  })
+
   it('moveOnPlateau does not add reveal effects on a normal revealed hex', () => {
     const state = plateauState()
     state.revealedHexes = { hex_1_0: 'landmark-apatosaurus-swamp' }

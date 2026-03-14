@@ -9,7 +9,7 @@
 import type { GameState } from './gameState'
 import { getSquare } from './board'
 import { getNeighbors } from './hexMap'
-import { getEventCard, getExperienceCard, applyEventEffect } from './cards'
+import { drawEventCard, getEventCard, getExperienceCard } from './cards'
 import { TOOLS } from './tools'
 
 // --- TrackActionChoice discriminated union ---
@@ -35,9 +35,10 @@ export function resolveTrackAction(
   state: GameState,
   action?: TrackActionChoice,
 ): GameState {
-  const next = structuredClone(state)
+  let next = structuredClone(state)
   next.cardNotification = null
-  const player = next.players[next.currentPlayerIndex]
+  const playerIndex = next.currentPlayerIndex
+  const player = next.players[playerIndex]
   const square = getSquare(player.movementTrackPosition)
 
   // All actions skipped if pawn is in camp
@@ -106,19 +107,9 @@ export function resolveTrackAction(
         next.eventDiscard = []
       }
       if (next.eventDeck.length > 0) {
-        const cardId = next.eventDeck.shift()!
+        const cardId = next.eventDeck[0]
         const card = getEventCard(cardId)
-
-        if (card.isImmediate) {
-          // Red cards: resolve immediately and discard
-          applyEventEffect(next, next.currentPlayerIndex, card)
-          next.eventDiscard.push(cardId)
-          next.gameLog.push(`${player.name} draws ${card.name} — ${card.description}`)
-        } else {
-          // Black cards: add to player's hand
-          player.eventCards.push(cardId)
-          next.gameLog.push(`${player.name} draws ${card.name}.`)
-        }
+        next = drawEventCard(next, playerIndex)
 
         next.cardNotification = {
           cardType: 'event',
