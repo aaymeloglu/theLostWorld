@@ -4,12 +4,15 @@
  * The canvas is responsive and fills the available center space.
  */
 
-import { useRef, useEffect, useCallback } from 'react'
+import { useRef, useEffect, useCallback, useState } from 'react'
 import type { GameState } from '../engine/gameState'
 import { HEX_MAP, getHex } from '../engine/hexMap'
+import type { Hex } from '../engine/hexMap'
 import { MOVEMENT_TRACK } from '../engine/board'
 import { CREATURES } from '../engine/creatures'
-import { COLORS, PLAYER_COLOR_MAP } from '../styles/theme'
+import type { CreatureId } from '../engine/creatures'
+import { getTileById } from '../engine/tiles'
+import { COLORS, PLAYER_COLOR_MAP, FONTS } from '../styles/theme'
 import {
   hexToPixel,
   pixelToHex,
@@ -36,7 +39,13 @@ const HEX_SIZE = 30
 const TRACK_SQUARE_SIZE = 28
 const TRACK_MARGIN = 50
 
-// Landmark display names
+// Precompute hex array and coord lookup (HEX_MAP is immutable)
+const ALL_HEXES = Object.values(HEX_MAP)
+const HEX_BY_COORD = new Map<string, Hex>(
+  ALL_HEXES.map((h) => [`${h.coord.q},${h.coord.r}`, h]),
+)
+
+// Landmark display names (short, for hex labels)
 const LANDMARK_NAMES: Record<string, string> = {
   camp: 'Camp',
   centralLake: 'Lake',
@@ -45,6 +54,83 @@ const LANDMARK_NAMES: Record<string, string> = {
   pinnacle: 'Pinnacle',
   marsh: 'Marsh',
   wateringPlace: 'Water',
+}
+
+// Landmark full names (for tooltips)
+const LANDMARK_FULL_NAMES: Record<string, string> = {
+  camp: 'Camp',
+  centralLake: 'Central Lake',
+  indianCaves: 'Indian Caves',
+  rockyTract: 'Rocky Tract',
+  pinnacle: 'Pinnacle',
+  marsh: 'Marsh',
+  wateringPlace: 'Watering Place',
+}
+
+// Track square type descriptions
+const SQUARE_TYPE_DESCRIPTIONS: Record<string, string> = {
+  climbTree: 'Climb a Tree — peek at a nearby unexplored tile',
+  findTrail: 'Find a Trail — move extra hexes on the plateau',
+  moveCreature: 'Move a Creature — relocate a dinosaur on the map',
+  experience: 'Experience — draw an experience card',
+  event: 'Event — draw an event card',
+  findTool: 'Find a Tool — draw a tool or weapon',
+  start: 'Start — expedition base camp',
+}
+
+// Hazard effect display labels
+const HAZARD_EFFECT_LABELS: Record<string, string> = {
+  loseTurn: 'Lose a turn',
+  loseTool: 'Lose a tool',
+  loseTurnAndTool: 'Lose a turn and a tool',
+}
+
+interface TooltipState {
+  x: number
+  y: number
+  lines: string[]
+}
+
+type HitResult =
+  | { type: 'track'; index: number }
+  | { type: 'hex'; hex: Hex }
+  | null
+
+/**
+ * Hit-test a mouse position against track squares and hex grid.
+ * Shared between click and hover handlers.
+ */
+function hitTest(
+  mx: number,
+  my: number,
+  layout: { trackLeft: number; trackTop: number; trackWidth: number; trackHeight: number; hexCenterX: number; hexCenterY: number },
+): HitResult {
+  // Check track squares
+  const totalSquares = MOVEMENT_TRACK.length
+  for (let i = 0; i < totalSquares; i++) {
+    const [sx, sy] = getTrackSquarePosition(
+      i,
+      totalSquares,
+      layout.trackLeft,
+      layout.trackTop,
+      layout.trackWidth,
+      layout.trackHeight,
+      TRACK_SQUARE_SIZE,
+    )
+    const half = TRACK_SQUARE_SIZE / 2
+    if (mx >= sx - half && mx <= sx + half && my >= sy - half && my <= sy + half) {
+      return { type: 'track', index: i }
+    }
+  }
+
+  // Check hexes via coord lookup
+  const hexCoord = pixelToHex(mx, my, HEX_SIZE, layout.hexCenterX, layout.hexCenterY)
+  const hex = HEX_BY_COORD.get(`${hexCoord.q},${hexCoord.r}`)
+  if (hex) {
+    return { type: 'hex', hex }
+  }
+
+  return null
 }
 
 export function BoardCanvas({
@@ -56,6 +142,8 @@ export function BoardCanvas({
 }: BoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const [tooltip, setTooltip] = useState<TooltipState | null>(null)
+  const rafPending = useRef(false)
 
   // Build a set of hexIds with unexplored tiles
   const unexploredSet = new Set(
@@ -198,9 +286,7 @@ export function BoardCanvas({
     ctx: CanvasRenderingContext2D,
     layout: ReturnType<typeof getLayout>,
   ) {
-    const allHexes = Object.values(HEX_MAP)
-
-    for (const hex of allHexes) {
+    for (const hex of ALL_HEXES) {
       const [px, py] = hexToPixel(
         hex.coord.q,
         hex.coord.r,
@@ -291,54 +377,125 @@ export function BoardCanvas({
       if (!canvas) return
 
       const rect = canvas.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
-      const mx = (e.clientX - rect.left)
-      const my = (e.clientY - rect.top)
+      const mx = e.clientX - rect.left
+      const my = e.clientY - rect.top
+      const layout = getLayout(rect.width, rect.height)
 
-      const width = rect.width
-      const height = rect.height
-      const layout = getLayout(width, height)
+      const hit = hitTest(mx, my, layout)
+      if (!hit) return
 
-      // Check if click is on a track square
-      const totalSquares = MOVEMENT_TRACK.length
-      for (let i = 0; i < totalSquares; i++) {
-        const [sx, sy] = getTrackSquarePosition(
-          i,
-          totalSquares,
-          layout.trackLeft,
-          layout.trackTop,
-          layout.trackWidth,
-          layout.trackHeight,
-          TRACK_SQUARE_SIZE,
-        )
-        const half = TRACK_SQUARE_SIZE / 2
-        if (
-          mx >= sx - half &&
-          mx <= sx + half &&
-          my >= sy - half &&
-          my <= sy + half
-        ) {
-          if (validTrackSet.has(i)) {
-            onTrackSquareClick(i)
-          }
-          return
+      if (hit.type === 'track') {
+        if (validTrackSet.has(hit.index)) {
+          onTrackSquareClick(hit.index)
         }
-      }
-
-      // Check if click is on a hex
-      const hexCoord = pixelToHex(mx, my, HEX_SIZE, layout.hexCenterX, layout.hexCenterY)
-      // Find hex by coord
-      const allHexes = Object.values(HEX_MAP)
-      const clickedHex = allHexes.find(
-        (h) => h.coord.q === hexCoord.q && h.coord.r === hexCoord.r,
-      )
-      if (clickedHex && validHexSet.has(clickedHex.id)) {
-        onHexClick(clickedHex.id)
+      } else if (hit.type === 'hex') {
+        if (validHexSet.has(hit.hex.id)) {
+          onHexClick(hit.hex.id)
+        }
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [gameState, validTrackMoves, validHexMoves, onTrackSquareClick, onHexClick],
   )
+
+  // Handle hover for tooltips (RAF-gated to avoid excessive renders)
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (rafPending.current) return
+      rafPending.current = true
+
+      const clientX = e.clientX
+      const clientY = e.clientY
+      const canvas = canvasRef.current
+
+      requestAnimationFrame(() => {
+        rafPending.current = false
+        if (!canvas) return
+
+        const rect = canvas.getBoundingClientRect()
+        const mx = clientX - rect.left
+        const my = clientY - rect.top
+        const layout = getLayout(rect.width, rect.height)
+
+        const hit = hitTest(mx, my, layout)
+
+        if (!hit) {
+          setTooltip(null)
+          return
+        }
+
+        if (hit.type === 'track') {
+          const sq = MOVEMENT_TRACK[hit.index]
+          const lines: string[] = [
+            sq.label,
+            SQUARE_TYPE_DESCRIPTIONS[sq.type] ?? sq.type,
+            `Move ${sq.movementAllowance} hex${sq.movementAllowance !== 1 ? 'es' : ''} on plateau`,
+          ]
+          if (sq.isCorner && sq.vpRequired > 0) {
+            lines.push(`Need ${sq.vpRequired} VP to pass`)
+          }
+          setTooltip({ x: mx, y: my, lines })
+          return
+        }
+
+        // hit.type === 'hex'
+        const hoveredHex = hit.hex
+        const lines: string[] = []
+
+        if (hoveredHex.isLandmark) {
+          lines.push(LANDMARK_FULL_NAMES[hoveredHex.landmarkId ?? ''] ?? hoveredHex.id)
+          if (hoveredHex.hasAdventureStar) {
+            lines.push(`Adventure Chart ${hoveredHex.adventureChartId}`)
+          }
+        } else if (gameState.revealedHexes[hoveredHex.id]) {
+          const tileId = gameState.revealedHexes[hoveredHex.id]
+          try {
+            const tile = getTileById(tileId)
+            lines.push(tile.name)
+            if (tile.type === 'hazard') {
+              lines.push(HAZARD_EFFECT_LABELS[tile.hazardEffect ?? ''] ?? 'Hazard')
+            }
+            if (tile.adventureChartId) {
+              lines.push(`Adventure Chart ${tile.adventureChartId}`)
+            }
+          } catch {
+            lines.push(tileId)
+          }
+        } else if (unexploredSet.has(hoveredHex.id)) {
+          lines.push('Unexplored Area')
+        } else {
+          lines.push('Empty')
+        }
+
+        // Show creatures
+        const creatures = creaturesByHex[hoveredHex.id]
+        if (creatures && creatures.length > 0) {
+          for (const cId of creatures) {
+            const c = CREATURES[cId as CreatureId]
+            if (c) {
+              lines.push(`${c.name} (str ${c.strength}, spd ${c.speed})`)
+            }
+          }
+        }
+
+        // Show players
+        const players = playersByHex[hoveredHex.id]
+        if (players && players.length > 0) {
+          for (const pi of players) {
+            lines.push(`Player ${pi + 1}`)
+          }
+        }
+
+        setTooltip({ x: mx, y: my, lines })
+      })
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gameState, getLayout],
+  )
+
+  const handleMouseLeave = useCallback(() => {
+    setTooltip(null)
+  }, [])
 
   // Resize and redraw
   useEffect(() => {
@@ -378,11 +535,39 @@ export function BoardCanvas({
       <canvas
         ref={canvasRef}
         onClick={handleClick}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
         style={{
           display: 'block',
           cursor: 'pointer',
         }}
       />
+      {tooltip && (
+        <div
+          style={{
+            position: 'absolute',
+            left: tooltip.x + 12,
+            top: tooltip.y - 8,
+            background: COLORS.parchment,
+            border: `1px solid ${COLORS.gold}`,
+            borderRadius: 4,
+            padding: '4px 8px',
+            pointerEvents: 'none',
+            zIndex: 10,
+            fontFamily: FONTS.body,
+            fontSize: 13,
+            color: COLORS.darkBrown,
+            whiteSpace: 'nowrap',
+            boxShadow: `1px 2px 6px ${COLORS.shadow}`,
+          }}
+        >
+          {tooltip.lines.map((line, i) => (
+            <div key={i} style={{ fontWeight: i === 0 ? 'bold' : 'normal' }}>
+              {line}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
