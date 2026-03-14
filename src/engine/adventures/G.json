@@ -1,0 +1,128 @@
+{
+  "id": "G",
+  "name": "Specimen Meadow",
+  "landmarkId": "landmark-g",
+  "totalFrames": 14,
+  "usefulTools": [
+    "specimenCage",
+    "net"
+  ],
+  "experienceCardBonus": {
+    "specimenCage": 2,
+    "net": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "A vast meadow stretches before you, alive with creatures.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You spot several species of small dinosaurs.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You set up specimen collection equipment.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "Camera opportunity — a diverse ecosystem on display.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 5,
+      "description": "You capture a small specimen.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 6,
+      "description": "A Pterodactyl swoops down on your camp!",
+      "action": {
+        "type": "battle",
+        "creatureId": "pterodactyl"
+      }
+    },
+    {
+      "number": 7,
+      "description": "You find rare botanical specimens.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "You lose a tool in the tall grass.",
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 9,
+      "description": "You discover a new species of fern.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event card as weather changes.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "A Dimetrodon blocks your path.",
+      "action": {
+        "type": "battle",
+        "creatureId": "dimetrodon"
+      }
+    },
+    {
+      "number": 12,
+      "description": "You photograph your specimen collection.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You catalog everything meticulously.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "Your collection is unrivaled. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

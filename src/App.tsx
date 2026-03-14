@@ -19,7 +19,7 @@ type AppView = 'menu' | 'setup' | 'toolSelection' | 'playing'
 function App() {
   const [view, setView] = useState<AppView>('menu')
   const {
-    gameState, startGame, dispatch, rollDice, loadGame, hasExistingSave,
+    gameState, startGame, dispatch, rollDice, rollAdventureDie, loadGame, hasExistingSave,
     validTrackMoves, validHexMoves, revealEvent,
   } = useGameController()
 
@@ -125,6 +125,7 @@ function App() {
           validHexMoves={validHexMoves}
           revealEvent={revealEvent}
           onRollDice={rollDice}
+          onRollAdventureDie={rollAdventureDie}
           onDispatch={dispatch}
           onLoadGame={loadGame}
         />

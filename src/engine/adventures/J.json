@@ -1,0 +1,137 @@
+{
+  "id": "J",
+  "name": "Arthropleura Den",
+  "landmarkId": "landmark-j",
+  "totalFrames": 15,
+  "usefulTools": [
+    "flashlight",
+    "machete"
+  ],
+  "experienceCardBonus": {
+    "flashlight": 1,
+    "machete": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "You push through dense undergrowth toward the den.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "Giant millipede tracks mark the trail.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You discover shed exoskeletons.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 4,
+      "description": "An Arthropleura lunges from the undergrowth!",
+      "action": {
+        "type": "battle",
+        "creatureId": "arthropleura"
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — the creature in its natural den.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "You enter a network of burrows.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 7,
+      "description": "A tunnel collapses! Retreat!",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 8,
+      "description": "You find a chamber full of eggs.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 9,
+      "description": "Another Arthropleura defends its young!",
+      "action": {
+        "type": "battle",
+        "creatureId": "arthropleura"
+      }
+    },
+    {
+      "number": 10,
+      "description": "You discover preserved plant matter in the burrow.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "You find an ancient tool left by a previous explorer.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 12,
+      "description": "Camera opportunity — juvenile arthropleura feeding.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You collect valuable specimens.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "You carefully document the burrow system.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 15,
+      "description": "You emerge with groundbreaking findings. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

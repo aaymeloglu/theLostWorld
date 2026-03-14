@@ -42,6 +42,7 @@ describe('GameView reveal banner', () => {
           description: 'Expedition discovers T-Rex Lair! Tyrannosaurus appears.',
         }}
         onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
         onDispatch={() => {}}
       />,
     )
@@ -60,10 +61,66 @@ describe('GameView reveal banner', () => {
         validHexMoves={[]}
         revealEvent={null}
         onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
         onDispatch={() => {}}
       />,
     )
 
     expect(screen.queryByText('T-Rex Lair')).not.toBeInTheDocument()
+  })
+
+  it('shows an adventure entry panel when the current player can start one', () => {
+    const adventureState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    adventureState.players[0].pawnHexId = 'centralLake'
+    adventureState.players[0].pawnInCamp = false
+
+    render(
+      <GameView
+        gameState={adventureState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('Central Lake')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Have Adventure' })).toBeInTheDocument()
+  })
+
+  it('renders the active adventure panel with frame controls', () => {
+    const adventureState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    adventureState.turnPhase = 'adventure'
+    adventureState.players[0].pawnHexId = 'centralLake'
+    adventureState.players[0].pawnInCamp = false
+    adventureState.players[0].currentAdventure = 'C'
+    adventureState.players[0].currentAdventureFrame = 3
+    adventureState.players[0].experienceCards = ['exp_21']
+
+    render(
+      <GameView
+        gameState={adventureState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('Adventure C')).toBeInTheDocument()
+    expect(screen.getByText('Frame 3')).toBeInTheDocument()
+    expect(
+      screen.getByText('You discover unusual rock formations.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Roll Adventure Die' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Canyon Crossing (5)' }),
+    ).toBeInTheDocument()
   })
 })

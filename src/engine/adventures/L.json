@@ -1,0 +1,136 @@
+{
+  "id": "L",
+  "name": "Stegosaurus Meadow",
+  "landmarkId": "landmark-l",
+  "totalFrames": 15,
+  "usefulTools": [
+    "machete",
+    "specimenCage"
+  ],
+  "experienceCardBonus": {
+    "machete": 2,
+    "specimenCage": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "Tall grass sways in a warm breeze across the meadow.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You spot Stegosaurus grazing in the distance.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You approach cautiously through the ferns.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "Camera opportunity — a Stegosaurus silhouette at sunset.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 5,
+      "description": "A Stegosaurus charges to protect its young!",
+      "action": {
+        "type": "battle",
+        "creatureId": "stegosaurus"
+      }
+    },
+    {
+      "number": 6,
+      "description": "You find a watering hole with many species.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 7,
+      "description": "You collect plant samples.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "A sinkhole! You fall back.",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 9,
+      "description": "You discover Stegosaurus nests.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "An Iguanodon wanders into view.",
+      "action": {
+        "type": "battle",
+        "creatureId": "iguanodon"
+      }
+    },
+    {
+      "number": 11,
+      "description": "An event card triggers.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 12,
+      "description": "You film the nesting behavior.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You collect tail spike fragments.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 14,
+      "description": "You document seasonal migration patterns.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 15,
+      "description": "Your meadow survey is complete. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

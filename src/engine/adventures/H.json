@@ -1,0 +1,137 @@
+{
+  "id": "H",
+  "name": "Pterodactyl Rookery",
+  "landmarkId": "landmark-h",
+  "totalFrames": 15,
+  "usefulTools": [
+    "net",
+    "rope"
+  ],
+  "experienceCardBonus": {
+    "net": 2,
+    "rope": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "Cliff faces tower above you, dotted with nests.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You begin the treacherous climb.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "A Pterodactyl dives at you from above!",
+      "action": {
+        "type": "battle",
+        "creatureId": "pterodactyl"
+      }
+    },
+    {
+      "number": 4,
+      "description": "You reach a ledge with several nests.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — hatchlings emerge from eggs!",
+      "action": {
+        "type": "filming",
+        "vpAmount": 3
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "A rock slide! You lose your footing.",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 7,
+      "description": "You discover intact pterodactyl eggs.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "Another Pterodactyl attacks, defending its nest!",
+      "action": {
+        "type": "battle",
+        "creatureId": "pterodactyl"
+      }
+    },
+    {
+      "number": 9,
+      "description": "You find fossilized wing impressions.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event card — the wind picks up dangerously.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "You must retreat from the wind. Forced exit!",
+      "action": {
+        "type": "exit"
+      },
+      "isExit": true
+    },
+    {
+      "number": 12,
+      "description": "You photograph the nesting colony from above.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You reach the highest nest on the cliff.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 14,
+      "description": "The view from the top is breathtaking.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 15,
+      "description": "You descend safely with your findings. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

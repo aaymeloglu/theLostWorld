@@ -6,7 +6,8 @@
  */
 
 import type { GameState, TurnPhase } from './gameState'
-import { getHex } from './hexMap'
+import { advanceAdventure, getAvailableAdventureId, startAdventure } from './adventures'
+import { getExperienceCard, playExperienceCard } from './cards'
 import { applyHazardReentry, revealTile } from './exploration'
 import { resolveTrackAction as resolveTrackSquare } from './trackActions'
 
@@ -19,6 +20,8 @@ export type TurnAction =
   | { type: 'moveOnPlateau'; targetHex: string }
   | { type: 'resolveEncounter'; choice?: string }
   | { type: 'skipToAdventure' }
+  | { type: 'rollAdventureDie'; dieRoll: number }
+  | { type: 'useAdventureExperienceCard'; cardId: string }
   | { type: 'endTurn' }
 
 // --- Phase validation ---
@@ -31,6 +34,8 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   moveOnPlateau: ['moveOnPlateau'],
   resolveEncounter: ['resolveEncounter'],
   skipToAdventure: ['rollDice'],
+  rollAdventureDie: ['adventure'],
+  useAdventureExperienceCard: ['adventure'],
   endTurn: ['endTurn'],
 }
 
@@ -84,15 +89,37 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     }
 
     case 'skipToAdventure': {
-      // Validate that the pawn is on a landmark hex with an adventure star
-      const hex = getHex(player.pawnHexId)
-      if (!hex || !hex.hasAdventureStar) {
+      const adventureId = getAvailableAdventureId(state, next.currentPlayerIndex)
+      if (!adventureId) {
         throw new Error(
           `Cannot skip to adventure: pawn is on "${player.pawnHexId}" which is not a landmark with an adventure.`,
         )
       }
-      next.turnPhase = 'adventure'
-      break
+      return startAdventure(state, next.currentPlayerIndex, adventureId)
+    }
+
+    case 'rollAdventureDie': {
+      if (action.dieRoll < 1 || action.dieRoll > 6) {
+        throw new Error(`Adventure die roll must be between 1 and 6, got ${action.dieRoll}`)
+      }
+      const result = advanceAdventure(state, next.currentPlayerIndex, action.dieRoll)
+      return result.state
+    }
+
+    case 'useAdventureExperienceCard': {
+      const movement = getExperienceCard(action.cardId).movementValue
+      const stateAfterCard = playExperienceCard(
+        state,
+        next.currentPlayerIndex,
+        action.cardId,
+        'movement',
+      )
+      const result = advanceAdventure(
+        stateAfterCard,
+        next.currentPlayerIndex,
+        movement,
+      )
+      return result.state
     }
 
     case 'endTurn': {

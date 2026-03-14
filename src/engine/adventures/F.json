@@ -1,0 +1,145 @@
+{
+  "id": "F",
+  "name": "Indian Caves",
+  "landmarkId": "indianCaves",
+  "totalFrames": 16,
+  "usefulTools": [
+    "flashlight",
+    "indianCavesMap"
+  ],
+  "experienceCardBonus": {
+    "flashlight": 1,
+    "indianCavesMap": 2
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "The cave mouth yawns before you, dark and forbidding.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You light your torches and enter.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "Cave paintings depict ancient hunts.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 4,
+      "description": "You encounter Indian warriors.",
+      "action": {
+        "type": "battle",
+        "creatureId": "indians"
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — magnificent cave art.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "A passage collapses behind you!",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 7,
+      "description": "You discover a ceremonial chamber.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "The Indians offer an alliance.",
+      "action": {
+        "type": "gainAlly",
+        "allyType": "indianAlly"
+      }
+    },
+    {
+      "number": 9,
+      "description": "You are lost in the dark tunnels. Go back!",
+      "action": {
+        "type": "moveBackward",
+        "frames": 3
+      }
+    },
+    {
+      "number": 10,
+      "description": "You find a treasure cache.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 11,
+      "description": "Arthropleura in the deep caves!",
+      "action": {
+        "type": "battle",
+        "creatureId": "arthropleura"
+      }
+    },
+    {
+      "number": 12,
+      "description": "You find an underground river.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 13,
+      "description": "Rare cave crystals glitter in your flashlight.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 14,
+      "description": "You discover a second exit from the caves.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 15,
+      "description": "The deepest chamber holds ancient secrets.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 16,
+      "description": "You emerge with a wealth of knowledge. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true,
+      "isEscapeFrame": true
+    }
+  ]
+}

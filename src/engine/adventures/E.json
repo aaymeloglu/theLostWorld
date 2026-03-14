@@ -1,0 +1,136 @@
+{
+  "id": "E",
+  "name": "Iguanodon Valley",
+  "landmarkId": "landmark-e",
+  "totalFrames": 15,
+  "usefulTools": [
+    "binoculars",
+    "specimenCage"
+  ],
+  "experienceCardBonus": {
+    "binoculars": 1,
+    "specimenCage": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "You descend into a lush, fern-filled valley.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "Iguanodon tracks cover the soft ground.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You find a clearing with grazing iguanodons.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "Camera opportunity — a herd in their natural habitat.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 5,
+      "description": "A young iguanodon charges you!",
+      "action": {
+        "type": "battle",
+        "creatureId": "iguanodon"
+      }
+    },
+    {
+      "number": 6,
+      "description": "You find nesting sites with intact eggs.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 7,
+      "description": "You carefully collect specimens.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "A flash flood sweeps through the valley!",
+      "action": {
+        "type": "exit"
+      },
+      "isExit": true
+    },
+    {
+      "number": 9,
+      "description": "You discover a fossil bed.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event unfolds as you dig deeper.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "You film a rare mating display.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 12,
+      "description": "A Megalosaurus stalks the herd!",
+      "action": {
+        "type": "battle",
+        "creatureId": "megalosaurus"
+      }
+    },
+    {
+      "number": 13,
+      "description": "You rescue an injured juvenile iguanodon.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "You document the valley ecosystem thoroughly.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 15,
+      "description": "Your expedition notes are comprehensive. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}
