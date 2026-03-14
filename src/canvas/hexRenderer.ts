@@ -1,8 +1,7 @@
 /**
  * Hex drawing utilities for the canvas board renderer.
  *
- * Uses flat-top hex orientation to match the axial coordinate system
- * in hexMap.ts.
+ * Uses pointy-top hex orientation to match the original 1987 board.
  */
 
 import { COLORS, PLAYER_COLOR_MAP, SQUARE_TYPE_ICONS } from '../styles/theme'
@@ -12,11 +11,11 @@ import type { HexCoord } from '../engine/hexMap'
 
 /**
  * Convert axial hex coordinates (q, r) to pixel coordinates (x, y)
- * for flat-top hex orientation.
+ * for pointy-top hex orientation.
  */
 export function hexToPixel(q: number, r: number, size: number, cx: number, cy: number): [number, number] {
-  const x = cx + size * (3 / 2 * q)
-  const y = cy + size * (Math.sqrt(3) / 2 * q + Math.sqrt(3) * r)
+  const x = cx + size * Math.sqrt(3) * (q + r / 2)
+  const y = cy + size * (3 / 2 * r)
   return [x, y]
 }
 
@@ -26,8 +25,8 @@ export function hexToPixel(q: number, r: number, size: number, cx: number, cy: n
 export function pixelToHex(px: number, py: number, size: number, cx: number, cy: number): HexCoord {
   const x = px - cx
   const y = py - cy
-  const q = (2 / 3 * x) / size
-  const r = (-1 / 3 * x + Math.sqrt(3) / 3 * y) / size
+  const q = (Math.sqrt(3) / 3 * x - 1 / 3 * y) / size
+  const r = (2 / 3 * y) / size
   return hexRound(q, r)
 }
 
@@ -53,12 +52,12 @@ function hexRound(q: number, r: number): HexCoord {
 // --- Hex drawing ---
 
 /**
- * Get the 6 corner points of a flat-top hexagon.
+ * Get the 6 corner points of a pointy-top hexagon.
  */
 export function getHexCorners(cx: number, cy: number, size: number): [number, number][] {
   const corners: [number, number][] = []
   for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 180) * (60 * i)
+    const angle = (Math.PI / 180) * (60 * i + 30)
     corners.push([
       cx + size * Math.cos(angle),
       cy + size * Math.sin(angle),

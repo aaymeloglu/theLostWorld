@@ -1,12 +1,11 @@
 /**
  * Inner hex grid data structure for the Lost World plateau.
  *
- * Uses axial coordinates (q, r) with flat-top hex orientation.
- * The plateau is roughly hex-shaped with ~61 hexes total:
- *   - 7 named landmarks (always visible)
- *   - 30 unexplored site positions (face-down tiles)
- *   - remaining hexes are traversable terrain
+ * Layout data (landmark positions, unexplored site positions, grid shape)
+ * lives in boardLayout.json for easy human editing.
  */
+
+import boardLayout from './boardLayout.json'
 
 export type HexCoord = { q: number; r: number }
 
@@ -59,8 +58,7 @@ function axialDistance(a: HexCoord, b: HexCoord): number {
   return (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2
 }
 
-// --- Landmark positions ---
-// Camp at center, others spread around the plateau.
+// --- Load layout from JSON ---
 
 interface LandmarkDef {
   id: LandmarkId
@@ -70,29 +68,34 @@ interface LandmarkDef {
   adventureChartId?: string
 }
 
-const LANDMARK_DEFS: LandmarkDef[] = [
-  { id: 'camp', q: 0, r: 0, hasAdventureStar: false },
-  { id: 'centralLake', q: -2, r: -1, hasAdventureStar: true, adventureChartId: 'C' },
-  { id: 'indianCaves', q: 0, r: -3, hasAdventureStar: true, adventureChartId: 'F' },
-  { id: 'rockyTract', q: 3, r: -1, hasAdventureStar: true, adventureChartId: 'K' },
-  { id: 'pinnacle', q: 1, r: 3, hasAdventureStar: true, adventureChartId: 'I' },
-  { id: 'marsh', q: -3, r: 1, hasAdventureStar: false },
-  { id: 'wateringPlace', q: -3, r: -1, hasAdventureStar: false },
-]
+const LANDMARK_DEFS: LandmarkDef[] = boardLayout.landmarks.map((lm) => ({
+  id: lm.id as LandmarkId,
+  q: lm.q,
+  r: lm.r,
+  hasAdventureStar: lm.adventureChartId !== null,
+  adventureChartId: lm.adventureChartId ?? undefined,
+}))
 
 // --- Build the hex grid ---
 
 /**
- * Generate all hex positions in a hex-shaped grid of given radius
- * centered at (0, 0). Radius 4 gives rings 0..4, yielding 61 hexes.
+ * Generate hex positions forming an oval/elliptical shape matching the
+ * original board layout. The board is wider than it is tall.
+ *
+ * For pointy-top hexes, pixel_x ∝ (q + r/2) and pixel_y ∝ r.
+ * Uses the ellipse formula from boardLayout.json:
+ *   ((q + r/2) / 5)² + (r / 4)² ≤ 1.05
  */
-function generateHexPositions(radius: number): HexCoord[] {
+function generateEllipticalHexPositions(): HexCoord[] {
   const coords: HexCoord[] = []
-  for (let q = -radius; q <= radius; q++) {
-    const r1 = Math.max(-radius, -q - radius)
-    const r2 = Math.min(radius, -q + radius)
-    for (let r = r1; r <= r2; r++) {
-      coords.push({ q, r })
+  for (let q = -5; q <= 5; q++) {
+    for (let r = -5; r <= 5; r++) {
+      const horizontalComponent = q + r / 2
+      const ellipseValue =
+        (horizontalComponent * horizontalComponent) / 25 + (r * r) / 16
+      if (ellipseValue <= 1.05) {
+        coords.push({ q, r })
+      }
     }
   }
   return coords
@@ -105,34 +108,16 @@ for (const ld of LANDMARK_DEFS) {
 }
 
 // Central Lake coord for lakeshore computation
-const centralLakeCoord: HexCoord = { q: -2, r: -1 }
+const centralLakeDef = LANDMARK_DEFS.find((ld) => ld.id === 'centralLake')!
+const centralLakeCoord: HexCoord = { q: centralLakeDef.q, r: centralLakeDef.r }
 
-// Generate all positions (radius 4 = 61 hexes)
-const allPositions = generateHexPositions(4)
+// Generate all positions (elliptical shape ≈ 63 hexes)
+const allPositions = generateEllipticalHexPositions()
 
-// Designate 30 hexes as unexplored sites.
-// These are non-landmark hexes chosen systematically.
-// We'll pick them by excluding landmarks and selecting 30 from the remaining.
-const nonLandmarkPositions = allPositions.filter(
-  (c) => !landmarkByCoord.has(coordKey(c.q, c.r)),
+// Unexplored site positions loaded from JSON
+const unexploredCoordKeys = new Set<string>(
+  boardLayout.unexploredSites.map((c) => coordKey(c.q, c.r)),
 )
-
-// We need exactly 30 unexplored sites out of 54 non-landmark hexes.
-// Choose hexes that are not direct neighbors of camp (ring > 1) first,
-// then fill from ring 1 if needed. This gives the exploration feel.
-const unexploredCoordKeys = new Set<string>()
-
-// Sort non-landmark positions by distance from center (outer first)
-const sorted = [...nonLandmarkPositions].sort((a, b) => {
-  const da = axialDistance(a, { q: 0, r: 0 })
-  const db = axialDistance(b, { q: 0, r: 0 })
-  return db - da // outer hexes first
-})
-
-for (const pos of sorted) {
-  if (unexploredCoordKeys.size >= 30) break
-  unexploredCoordKeys.add(coordKey(pos.q, pos.r))
-}
 
 // Build the full hex map
 const hexMap: Record<string, Hex> = {}
@@ -141,7 +126,6 @@ const coordToId = new Map<string, string>()
 for (const pos of allPositions) {
   const ck = coordKey(pos.q, pos.r)
   const landmark = landmarkByCoord.get(ck)
-  const isUnexplored = unexploredCoordKeys.has(ck)
 
   // Determine if this hex is adjacent to Central Lake
   const distToLake = axialDistance(pos, centralLakeCoord)
