@@ -10,7 +10,7 @@ import {
 describe('Tool data', () => {
   it('has the correct number of tools (19 individual items)', () => {
     const toolIds = Object.keys(TOOLS)
-    expect(toolIds).toHaveLength(19)
+    expect(toolIds).toHaveLength(21)
   })
 
   describe('weapons', () => {
@@ -141,6 +141,18 @@ describe('Tool data', () => {
     it('Flashlight is useful in Indian Caves', () => {
       const flashlight = getTool('flashlight')
       expect(flashlight.usefulIn).toContain('indianCaves')
+    })
+
+    it('Camera is a tool', () => {
+      const camera = getTool('camera')
+      expect(camera.category).toBe('tool')
+      expect(camera.name).toBe('Camera')
+    })
+
+    it('Pick is a tool useful in Lava Pit', () => {
+      const pick = getTool('pick')
+      expect(pick.category).toBe('tool')
+      expect(pick.usefulIn).toContain('lavaPit')
     })
 
     it('Fish Tank is useful in Central Lake', () => {

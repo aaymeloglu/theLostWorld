@@ -46,7 +46,6 @@ export interface PlayerState {
   rifleAmmo: number[]            // ammo remaining per rifle (e.g., [5, 5] for 2 rifles)
   allies: string[]               // 'indianAlly' | 'apemenAlly' with usage count
   escapeItems: string[]          // 'lostMap' | 'tarpaulin' | 'rope'
-  hasCamera: boolean
   lostTurn: boolean              // flipped on side, skip next turn
   currentAdventure: string | null  // adventure chart ID if in adventure
   currentAdventureFrame: number    // 0 if not in adventure
@@ -144,7 +143,6 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     rifleAmmo: [],
     allies: [],
     escapeItems: [],
-    hasCamera: false,
     lostTurn: false,
     currentAdventure: null,
     currentAdventureFrame: 0,

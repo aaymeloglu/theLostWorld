@@ -163,7 +163,7 @@ function PlayerDetail({
         )}
       </div>
 
-      {player.hasCamera && (
+      {player.tools.includes('camera') && (
         <>
           <div className={compact ? styles.dividerCompact : styles.divider} />
           <div className={styles.cameraSection}>Camera acquired</div>

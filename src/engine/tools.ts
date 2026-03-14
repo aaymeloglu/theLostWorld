@@ -21,6 +21,8 @@ export type ToolId =
   | 'rifle'
   | 'shovel'
   | 'specimenCage'
+  | 'camera'
+  | 'pick'
   | 'tarpaulin'
 
 export type ToolCategory = 'tool' | 'weapon'
@@ -172,6 +174,20 @@ export const TOOLS: Record<ToolId, Tool> = {
     category: 'tool',
     maxCount: 2,
     usefulIn: [],
+  },
+  camera: {
+    id: 'camera',
+    name: 'Camera',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],  // used across most adventures via section 7.6 camera check
+  },
+  pick: {
+    id: 'pick',
+    name: 'Pick',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['lavaPit'],
   },
   tarpaulin: {
     id: 'tarpaulin',

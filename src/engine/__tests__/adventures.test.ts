@@ -272,7 +272,7 @@ describe('advanceAdventure', () => {
 
   it('resolves filming frame — awards VP only with camera', () => {
     // Adventure C, frame 6: filming vpAmount:3
-    const stateWithCamera = startedAdventure('C', { hasCamera: true })
+    const stateWithCamera = startedAdventure('C', { tools: ['camera'] })
     const atFrame5 = structuredClone(stateWithCamera)
     atFrame5.players[0].currentAdventureFrame = 5
 
@@ -282,7 +282,7 @@ describe('advanceAdventure', () => {
   })
 
   it('filming frame awards no VP without camera', () => {
-    const stateNoCamera = startedAdventure('C', { hasCamera: false })
+    const stateNoCamera = startedAdventure('C', { tools: [] })
     const atFrame5 = structuredClone(stateNoCamera)
     atFrame5.players[0].currentAdventureFrame = 5
 
@@ -542,7 +542,7 @@ describe('Camera VP', () => {
     stateWith = placePlayerAtAdventure(stateWith, 0, 'C')
     stateWith = equipPlayer(stateWith, 0, {
       ...stateWith.players[0],
-      hasCamera: true,
+      tools: ['camera'],
     })
     stateWith = startAdventure(stateWith, 0, 'C')
 
@@ -555,7 +555,7 @@ describe('Camera VP', () => {
     stateWithout = placePlayerAtAdventure(stateWithout, 0, 'C')
     stateWithout = equipPlayer(stateWithout, 0, {
       ...stateWithout.players[0],
-      hasCamera: false,
+      tools: [],
     })
     stateWithout = startAdventure(stateWithout, 0, 'C')
 

@@ -236,7 +236,7 @@ function resolveFrameAction(
   let startedCombat = false
 
   // Handle camera bonus VP
-  if (frame.hasCamera && player.hasCamera) {
+  if (frame.hasCamera && player.tools.includes('camera')) {
     const filmAction = frame.action as { type: 'filming'; vpAmount: number }
     if (frame.action.type === 'filming') {
       player.victoryPoints += filmAction.vpAmount
@@ -326,7 +326,7 @@ function resolveFrameAction(
 
     case 'filming':
       // Camera VP was handled above. If player doesn't have camera, nothing happens.
-      if (!player.hasCamera) {
+      if (!player.tools.includes('camera')) {
         state.gameLog.push(
           `${player.name} misses a filming opportunity (no camera)`,
         )
