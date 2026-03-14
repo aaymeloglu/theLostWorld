@@ -8,6 +8,7 @@
 import type { GameState, TurnPhase } from './gameState'
 import { getHex } from './hexMap'
 import { applyHazardReentry, revealTile } from './exploration'
+import { resolveTrackAction as resolveTrackSquare } from './trackActions'
 
 // --- TurnAction discriminated union ---
 
@@ -65,10 +66,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     }
 
     case 'resolveTrackAction': {
-      // Placeholder: just advance to moveOnPlateau.
-      // Actual action resolution (draw cards, find tools, etc.) will be added in Phase 4.
-      next.turnPhase = 'moveOnPlateau'
-      break
+      return resolveTrackSquare(state)
     }
 
     case 'moveOnPlateau': {

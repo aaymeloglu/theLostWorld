@@ -93,6 +93,18 @@
   color: rgba(250, 241, 219, 0.92);
 }
 
+.revealBannerBad {
+  background:
+    linear-gradient(90deg, rgba(160, 30, 30, 0.94), rgba(100, 20, 20, 0.92)),
+    var(--color-dark-brown);
+}
+
+.revealBannerGood {
+  background:
+    linear-gradient(90deg, rgba(24, 100, 50, 0.92), rgba(16, 70, 40, 0.94)),
+    var(--color-dark-brown);
+}
+
 .rightPanel {
   composes: panel from '../styles/common.module.css';
   border-left: 2px solid var(--color-gold);

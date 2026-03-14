@@ -8,6 +8,7 @@
  */
 
 import type { GameState } from './gameState'
+import eventCardsData from './eventCards.json'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -97,47 +98,7 @@ export interface EventCard {
   effect: EventEffect
 }
 
-export const EVENT_CARDS: EventCard[] = [
-  // Immediate (red) cards — bad events
-  { id: 'evt_01', name: 'Quicksand!', description: 'Your expedition sinks into quicksand — lose a turn.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseTurn' } },
-  { id: 'evt_02', name: 'Flash Flood', description: 'A flash flood sweeps away a tool.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseTool' } },
-  { id: 'evt_03', name: 'Rockslide', description: 'A rockslide forces you back to camp.', isImmediate: true, isEscapeItem: false, effect: { type: 'returnToCamp' } },
-  { id: 'evt_04', name: 'Hostile Natives', description: 'Hostile natives attack — lose 2 VP.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseVP', amount: 2 } },
-  { id: 'evt_05', name: 'Equipment Failure', description: 'Critical equipment breaks — lose a tool.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseTool' } },
-  { id: 'evt_06', name: 'Pterodactyl Attack', description: 'Pterodactyls swoop in — lose 1 VP.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseVP', amount: 1 } },
-  { id: 'evt_07', name: 'Stampede!', description: 'A dinosaur stampede forces you back to camp.', isImmediate: true, isEscapeItem: false, effect: { type: 'returnToCamp' } },
-  { id: 'evt_08', name: 'Lost Supplies', description: 'Your expedition loses supplies — lose 1 VP.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseVP', amount: 1 } },
-  { id: 'evt_09', name: 'Ambush', description: 'Creatures ambush your camp — lose a turn.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseTurn' } },
-  { id: 'evt_10', name: 'T-Rex Sighting', description: 'A T-Rex appears nearby!', isImmediate: true, isEscapeItem: false, effect: { type: 'summonCreature', creatureId: 'tyrannosaurus' } },
-  { id: 'evt_11', name: 'Swamp Gas', description: 'Noxious swamp gas — lose a turn.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseTurn' } },
-  { id: 'evt_12', name: 'Insect Swarm', description: 'An insect swarm drives your expedition back to camp.', isImmediate: true, isEscapeItem: false, effect: { type: 'returnToCamp' } },
-  { id: 'evt_13', name: 'Ally Departs', description: 'Your ally leaves the expedition.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseAlly' } },
-  { id: 'evt_14', name: 'Earthquake', description: 'An earthquake shakes the plateau — lose 2 VP.', isImmediate: true, isEscapeItem: false, effect: { type: 'loseVP', amount: 2 } },
-  // Non-immediate (black) cards — player choice
-  { id: 'evt_15', name: 'Ancient Treasure', description: 'You discover an ancient treasure trove.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 3 } },
-  { id: 'evt_16', name: 'Indian Ally', description: 'A friendly native joins your expedition.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainAlly', allyType: 'indianAlly' } },
-  { id: 'evt_17', name: 'Apemen Ally', description: 'A powerful apeman joins your cause.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainAlly', allyType: 'apemenAlly' } },
-  { id: 'evt_18', name: 'Fossil Discovery', description: 'You discover valuable fossils.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 2 } },
-  { id: 'evt_19', name: 'Move Creature', description: 'You can redirect a creature to another location.', isImmediate: false, isEscapeItem: false, effect: { type: 'moveCreature' } },
-  { id: 'evt_20', name: 'Experience Gained', description: 'Your expedition gains valuable experience.', isImmediate: false, isEscapeItem: false, effect: { type: 'drawExperienceCard' } },
-  // Escape item cards (21, 22, 23)
-  { id: 'evt_21', name: 'Lost Map', description: 'A map showing the way out of the plateau.', isImmediate: false, isEscapeItem: true, effect: { type: 'escapeItem', escapeType: 'lostMap' } },
-  { id: 'evt_22', name: 'Tarpaulin', description: 'A sturdy tarpaulin for building a raft.', isImmediate: false, isEscapeItem: true, effect: { type: 'escapeItem', escapeType: 'tarpaulin' } },
-  { id: 'evt_23', name: 'Rope', description: 'Strong rope for climbing down the cliffs.', isImmediate: false, isEscapeItem: true, effect: { type: 'escapeItem', escapeType: 'rope' } },
-  // More non-immediate (black) cards
-  { id: 'evt_24', name: 'Hidden Cache', description: 'You find a hidden supply cache.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 1 } },
-  { id: 'evt_25', name: 'Dinosaur Egg', description: 'You discover a rare dinosaur egg.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 2 } },
-  { id: 'evt_26', name: 'Creature Moved', description: 'You observe a creature moving to new territory.', isImmediate: false, isEscapeItem: false, effect: { type: 'moveCreature' } },
-  { id: 'evt_27', name: 'Exit Adventure', description: 'A shortcut lets you leave an adventure early.', isImmediate: false, isEscapeItem: false, effect: { type: 'exitAdventure' } },
-  { id: 'evt_28', name: 'Skilled Guide', description: 'A native guide helps your expedition.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 1 } },
-  { id: 'evt_29', name: 'Ancient Artifact', description: 'You discover an artifact of great value.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 3 } },
-  { id: 'evt_30', name: 'Survival Skills', description: 'Your team gains survival experience.', isImmediate: false, isEscapeItem: false, effect: { type: 'drawExperienceCard' } },
-  { id: 'evt_31', name: 'Move Creature Away', description: 'You scare a creature to a different area.', isImmediate: false, isEscapeItem: false, effect: { type: 'moveCreature' } },
-  { id: 'evt_32', name: 'Lucky Find', description: 'You stumble upon something valuable.', isImmediate: false, isEscapeItem: false, effect: { type: 'gainVP', amount: 1 } },
-  { id: 'evt_33', name: 'Reinforcements', description: 'Additional expedition members arrive.', isImmediate: false, isEscapeItem: false, effect: { type: 'custom', description: 'Add +1 to next battle roll' } },
-  // Volcano card (for solitaire)
-  { id: 'evt_34', name: 'Volcano Erupts', description: 'The volcano erupts! Imminent destruction of the plateau.', isImmediate: true, isEscapeItem: false, effect: { type: 'volcanoErupts' } },
-]
+export const EVENT_CARDS: EventCard[] = eventCardsData.cards as EventCard[]
 
 const EVENT_CARD_MAP: Record<string, EventCard> = {}
 for (const card of EVENT_CARDS) {
@@ -320,7 +281,7 @@ export function playEventCard(
 // Event Effect Resolution
 // ---------------------------------------------------------------------------
 
-function applyEventEffect(state: GameState, playerIndex: number, card: EventCard): void {
+export function applyEventEffect(state: GameState, playerIndex: number, card: EventCard): void {
   const player = state.players[playerIndex]
 
   switch (card.effect.type) {
