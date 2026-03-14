@@ -30,6 +30,7 @@ interface BoardCanvasProps {
   gameState: GameState
   validTrackMoves: number[]
   validHexMoves: string[]
+  peekedHexId?: string | null
   onTrackSquareClick: (index: number) => void
   onHexClick: (hexId: string) => void
 }
@@ -137,6 +138,7 @@ export function BoardCanvas({
   gameState,
   validTrackMoves,
   validHexMoves,
+  peekedHexId,
   onTrackSquareClick,
   onHexClick,
 }: BoardCanvasProps) {
@@ -222,7 +224,7 @@ export function BoardCanvas({
       ctx.restore()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gameState, validTrackMoves, validHexMoves],
+    [gameState, validTrackMoves, validHexMoves, peekedHexId],
   )
 
   function drawMovementTrack(
@@ -284,10 +286,26 @@ export function BoardCanvas({
       let label = ''
       let labelColor: string = COLORS.darkBrown
 
+      const isPeeked = peekedHexId === hex.id
+
       if (hex.isLandmark) {
         fillColor = hex.landmarkId === 'camp' ? COLORS.campBrown : COLORS.revealedGold
         label = LANDMARK_NAMES[hex.landmarkId ?? ''] ?? hex.id
         labelColor = COLORS.white
+      } else if (isPeeked) {
+        // Temporarily revealed via Climb a Tree — show tile face-up
+        const tileId = gameState.unexploredTileAssignments[hex.id]
+        if (tileId) {
+          const tile = getTileById(tileId)
+          if (tile.type === 'hazard') {
+            fillColor = COLORS.hazardRed
+            labelColor = COLORS.white
+          } else {
+            fillColor = COLORS.revealedGold
+            labelColor = COLORS.darkBrown
+          }
+          label = tile.name
+        }
       } else if (unexploredSet.has(hex.id)) {
         fillColor = COLORS.unexploredGreen
         label = '?'
@@ -307,13 +325,19 @@ export function BoardCanvas({
 
       drawHex(ctx, px, py, HEX_SIZE, fillColor, COLORS.darkBrown + '60', 1)
 
-      // Draw label
+      // Draw label — use small font for peeked tiles so name fits
       if (label) {
-        drawHexLabel(ctx, px, py, label, labelColor, hex.isLandmark ? 9 : 14)
+        const fontSize = (isPeeked || hex.isLandmark) ? 9 : 14
+        drawHexLabel(ctx, px, py, label, labelColor, fontSize)
+      }
+
+      // Highlight peeked hex with a bright border
+      if (isPeeked) {
+        drawHexHighlight(ctx, px, py, HEX_SIZE, COLORS.gold)
       }
 
       // Highlight valid hex moves
-      if (validHexSet.has(hex.id)) {
+      if (!isPeeked && validHexSet.has(hex.id)) {
         drawHexHighlight(ctx, px, py, HEX_SIZE, COLORS.goldLight)
       }
 

@@ -172,6 +172,19 @@ export function useGameController(): GameController {
         square.movementAllowance,
       )
     }
+
+    // Climb a Tree: highlight unexplored hexes as peekable targets
+    if (gameState.turnPhase === 'resolveTrackAction') {
+      const player = gameState.players[gameState.currentPlayerIndex]
+      if (!player.pawnInCamp) {
+        const square = getSquare(player.movementTrackPosition)
+        if (square.type === 'climbTree') {
+          validHexMoves = Object.keys(gameState.unexploredTileAssignments).filter(
+            (hexId) => !gameState.revealedHexes[hexId],
+          )
+        }
+      }
+    }
   }
 
   return {
