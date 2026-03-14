@@ -10,6 +10,7 @@ import type { ToolId } from './tools'
 import { TOOLS } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
+import { createExperienceDeck, createEventDeck } from './cards'
 
 // --- Turn Phase ---
 
@@ -178,9 +179,9 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     unexploredTileAssignments,
     creaturePositions,
     toolPile: createShuffledToolPile(),
-    experienceDeck: [],
+    experienceDeck: createExperienceDeck(),
     experienceDiscard: [],
-    eventDeck: [],
+    eventDeck: createEventDeck(),
     eventDiscard: [],
     currentDiceRoll: null,
     chaseState: null,
