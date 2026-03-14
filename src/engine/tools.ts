@@ -11,11 +11,11 @@ export type ToolId =
   | 'foodStores'
   | 'flashlight'
   | 'gasBomb'
-  | 'italianCavesMap'
+  | 'indianCavesMap'
   | 'lariat'
   | 'hook'
   | 'protectiveClothing'
-  | 'horse'
+  | 'hose'
   | 'machete'
   | 'net'
   | 'rifle'
@@ -100,9 +100,9 @@ export const TOOLS: Record<ToolId, Tool> = {
     singleUse: true,
     creaturesOnly: true,
   },
-  italianCavesMap: {
-    id: 'italianCavesMap',
-    name: 'Italian Caves Map',
+  indianCavesMap: {
+    id: 'indianCavesMap',
+    name: 'Indian Caves Map',
     category: 'tool',
     maxCount: 2,
     usefulIn: ['indianCaves'],
@@ -127,14 +127,14 @@ export const TOOLS: Record<ToolId, Tool> = {
     category: 'tool',
     maxCount: 2,
     usefulIn: [],
-    setWith: 'horse',
+    setWith: 'hose',
   },
-  horse: {
-    id: 'horse',
-    name: 'Horse',
+  hose: {
+    id: 'hose',
+    name: 'Hose',
     category: 'tool',
     maxCount: 2,
-    usefulIn: [],
+    usefulIn: ['geyser', 'specimenMeadow', 'tyrannosaurus'],
     setWith: 'protectiveClothing',
   },
   machete: {

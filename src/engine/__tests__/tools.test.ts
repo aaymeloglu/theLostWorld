@@ -41,11 +41,11 @@ describe('Tool data', () => {
   })
 
   describe('set pairings', () => {
-    it('Horse and Protective Clothing are sets', () => {
-      const horse = getTool('horse')
+    it('Hose and Protective Clothing are sets', () => {
+      const hose = getTool('hose')
       const protectiveClothing = getTool('protectiveClothing')
-      expect(horse.setWith).toBe('protectiveClothing')
-      expect(protectiveClothing.setWith).toBe('horse')
+      expect(hose.setWith).toBe('protectiveClothing')
+      expect(protectiveClothing.setWith).toBe('hose')
     })
 
     it('Food Stores and Flashlight are sets', () => {
@@ -118,8 +118,8 @@ describe('Tool data', () => {
       expect(eggCrate.usefulIn).toContain('apatosaurus')
     })
 
-    it('Italian Caves Map is useful in Indian Caves', () => {
-      const map = getTool('italianCavesMap')
+    it('Indian Caves Map is useful in Indian Caves', () => {
+      const map = getTool('indianCavesMap')
       expect(map.usefulIn).toContain('indianCaves')
     })
 

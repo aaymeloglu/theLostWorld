@@ -177,8 +177,8 @@ const adventureF: AdventureChart = {
   name: 'Indian Caves',
   landmarkId: 'indianCaves',
   totalFrames: 16,
-  usefulTools: ['flashlight', 'italianCavesMap'],
-  experienceCardBonus: { flashlight: 1, italianCavesMap: 2 },
+  usefulTools: ['flashlight', 'indianCavesMap'],
+  experienceCardBonus: { flashlight: 1, indianCavesMap: 2 },
   frames: [
     { number: 1, description: 'The cave mouth yawns before you, dark and forbidding.', action: { type: 'nothing' } },
     { number: 2, description: 'You light your torches and enter.', action: { type: 'drawExperienceCard', count: 1 } },
