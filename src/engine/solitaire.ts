@@ -1,0 +1,225 @@
+/**
+ * Solitaire variant rules for Dinosaurs of the Lost World (section 17).
+ *
+ * Covers:
+ * - Creature Chart movement after each Movement Track roll
+ * - Solitaire defeat condition (turn limit)
+ * - Volcano destruction (Event Card + dice roll)
+ * - Solitaire rule changes (tool loss, turn loss, creature movement)
+ */
+
+import type { GameState } from './gameState'
+import type { CreatureId } from './creatures'
+import { getCreatureByDiceRoll, CREATURES } from './creatures'
+import { getNeighbors, getHexesByLandmarkId, getHex } from './hexMap'
+import { getHexPath } from './hexMovement'
+import { rollSingleDie } from './dice'
+
+// ---------------------------------------------------------------------------
+// Creature Chart: dice roll -> creature mapping
+// ---------------------------------------------------------------------------
+
+/**
+ * Look up which creature moves based on the Movement Track dice roll.
+ * - 2-9: specific creature
+ * - 10: Indians or Apemen (player/AI chooses)
+ * - 11-12: no creature moves
+ *
+ * Returns the creature ID, 'choose' for roll 10, or null for 11-12.
+ */
+export function creatureChartLookup(
+  diceRoll: number,
+): CreatureId | 'choose' | null {
+  if (diceRoll >= 11) return null
+  if (diceRoll === 10) return 'choose'
+  return getCreatureByDiceRoll(diceRoll)
+}
+
+// ---------------------------------------------------------------------------
+// Hex direction from die roll
+// ---------------------------------------------------------------------------
+
+/**
+ * The 6 hex directions mapped to die values 1-6.
+ * These correspond to the AXIAL_DIRECTIONS in hexMap.ts.
+ */
+const DIE_TO_DIRECTION_INDEX: Record<number, number> = {
+  1: 0,
+  2: 1,
+  3: 2,
+  4: 3,
+  5: 4,
+  6: 5,
+}
+
+/**
+ * Get the neighbor hex in a specific direction (die roll 1-6).
+ * Returns null if the neighbor doesn't exist (edge of map).
+ */
+export function getHexInDirection(hexId: string, directionDie: number): string | null {
+  const neighbors = getNeighbors(hexId)
+  const dirIdx = DIE_TO_DIRECTION_INDEX[directionDie]
+  if (dirIdx === undefined || dirIdx >= neighbors.length) return null
+  return neighbors[dirIdx] ?? null
+}
+
+// ---------------------------------------------------------------------------
+// Solitaire Creature Movement
+// ---------------------------------------------------------------------------
+
+/**
+ * Apply solitaire creature movement after the player moves on the Movement Track.
+ *
+ * Uses the SAME dice roll from the Movement Track to look up which creature moves.
+ * Then rolls for direction and distance. If creature enters player's hex, it attacks.
+ *
+ * @param state Current game state
+ * @param movementTrackDiceRoll Sum of the 2d6 rolled for Movement Track
+ * @param onMoveCreatureSquare True if player landed on a "Move a Creature" square
+ * @param directionDie Optional pre-rolled direction die (1-6), for testing
+ * @param distanceDie Optional pre-rolled distance die (1-6), for testing
+ * @param creatureChoice Optional choice for roll 10 ('indians' | 'apemen'), for AI
+ */
+export function applySolitaireCreatureMovement(
+  state: GameState,
+  movementTrackDiceRoll: number,
+  onMoveCreatureSquare = false,
+  directionDie?: number,
+  distanceDie?: number,
+  creatureChoice?: 'indians' | 'apemen',
+): GameState {
+  const next = structuredClone(state)
+
+  // Look up creature from chart
+  const chartResult = creatureChartLookup(movementTrackDiceRoll)
+  if (chartResult === null) {
+    // 11-12: no creature moves
+    return next
+  }
+
+  let creatureId: CreatureId
+  if (chartResult === 'choose') {
+    // Roll 10: choose Indians or Apemen (AI auto-picks, or use provided choice)
+    creatureId = creatureChoice ?? 'indians'
+  } else {
+    creatureId = chartResult
+  }
+
+  // If creature is not on board, place it at Watering Place
+  const wateringPlace = getHexesByLandmarkId('wateringPlace')
+  if (!next.creaturePositions[creatureId] || next.creaturePositions[creatureId] === '') {
+    next.creaturePositions[creatureId] = wateringPlace.id
+    next.gameLog.push(`${CREATURES[creatureId].name} placed at Watering Place.`)
+    return next
+  }
+
+  const currentHex = next.creaturePositions[creatureId]
+
+  // Roll for direction and distance
+  const dDir = directionDie ?? rollSingleDie()
+  const dDist = distanceDie ?? rollSingleDie()
+
+  // Get player position
+  const playerHex = next.players[next.currentPlayerIndex].pawnHexId
+
+  if (onMoveCreatureSquare) {
+    // EXCEPTION (section 17.3): on "Move a Creature" squares, creature moves
+    // directly toward the player instead of random direction
+    const path = getHexPath(currentHex, playerHex, next)
+    if (path && path.length > 1) {
+      // Move up to dDist hexes along the path toward the player
+      const stepsToTake = Math.min(dDist, path.length - 1)
+      const targetHex = path[stepsToTake]
+      next.creaturePositions[creatureId] = targetHex
+      next.gameLog.push(
+        `${CREATURES[creatureId].name} moves ${stepsToTake} hex(es) toward player.`,
+      )
+
+      // Check if creature enters player's hex
+      if (targetHex === playerHex) {
+        next.gameLog.push(`${CREATURES[creatureId].name} attacks!`)
+        next.turnPhase = 'combat'
+      }
+    }
+  } else {
+    // Normal movement: random direction, then move dDist hexes
+    let currentPos = currentHex
+    for (let step = 0; step < dDist; step++) {
+      const nextHex = getHexInDirection(currentPos, dDir)
+      if (!nextHex) break // hit edge of map
+      currentPos = nextHex
+
+      // Check if creature enters player's hex
+      if (currentPos === playerHex) {
+        next.creaturePositions[creatureId] = currentPos
+        next.gameLog.push(`${CREATURES[creatureId].name} enters player's hex and attacks!`)
+        next.turnPhase = 'combat'
+        return next
+      }
+    }
+    next.creaturePositions[creatureId] = currentPos
+    next.gameLog.push(
+      `${CREATURES[creatureId].name} moves to ${currentPos}.`,
+    )
+  }
+
+  return next
+}
+
+// ---------------------------------------------------------------------------
+// Solitaire Defeat Condition
+// ---------------------------------------------------------------------------
+
+/**
+ * Check if the solitaire game has been lost due to exceeding the turn limit.
+ * Default max turns is 40.
+ */
+export function checkSolitaireDefeat(state: GameState): boolean {
+  return state.turnNumber > state.maxTurns
+}
+
+// ---------------------------------------------------------------------------
+// Volcano Destruction
+// ---------------------------------------------------------------------------
+
+/**
+ * Check if the volcano destroys the Lost World.
+ * This occurs when the Volcano Event Card has been drawn (volcanoActive is true)
+ * AND the dice roll is 11 or 12.
+ */
+export function checkVolcanoDestruction(
+  state: GameState,
+  diceRoll: number,
+): boolean {
+  return state.volcanoActive && (diceRoll === 11 || diceRoll === 12)
+}
+
+// ---------------------------------------------------------------------------
+// Solitaire Rule Changes (section 17.3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Rule change 1: If ordered to lose a Tool and you don't have one,
+ * the expedition is killed — game over.
+ *
+ * Returns true if the expedition is killed (has no tools to lose).
+ */
+export function checkToolLossKillsSolitaire(state: GameState): boolean {
+  if (!state.solitaire) return false
+  const player = state.players[state.currentPlayerIndex]
+  return player.tools.length === 0
+}
+
+/**
+ * Rule change 2: If ordered to lose a turn, must record passage of a turn
+ * (decrement remaining turns effectively by incrementing turnNumber).
+ *
+ * Returns updated state with turnNumber incremented to reflect the lost turn.
+ */
+export function applySolitaireTurnLoss(state: GameState): GameState {
+  if (!state.solitaire) return state
+  const next = structuredClone(state)
+  next.turnNumber++
+  next.gameLog.push('Turn lost — turn counter advanced (solitaire rule).')
+  return next
+}

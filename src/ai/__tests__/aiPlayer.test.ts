@@ -1,0 +1,247 @@
+import { describe, it, expect } from 'vitest'
+import { RandomAI, isCurrentPlayerAI, executeAITurn } from '../aiPlayer'
+import { createInitialGameState, type GameState, type PlayerState } from '../../engine/gameState'
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function makeTestState(overrides?: Partial<GameState>): GameState {
+  const state = createInitialGameState({
+    playerCount: 2,
+    aiPlayers: [1],
+    playerNames: ['Human', 'AI Bot'],
+  })
+  return { ...state, ...overrides }
+}
+
+function equipPlayer(
+  state: GameState,
+  playerIndex: number,
+  equip: Partial<PlayerState>,
+): GameState {
+  const players = state.players.map((p, i) =>
+    i === playerIndex ? { ...p, ...equip } : p,
+  )
+  return { ...state, players }
+}
+
+/** Deterministic "random" that returns values from a fixed sequence. */
+function seededRandom(values: number[]): () => number {
+  let idx = 0
+  return () => {
+    const val = values[idx % values.length]
+    idx++
+    return val
+  }
+}
+
+// ---------------------------------------------------------------------------
+// RandomAI.chooseTrackMove
+// ---------------------------------------------------------------------------
+
+describe('RandomAI.chooseTrackMove', () => {
+  it('picks from valid moves and never picks an invalid one', () => {
+    const ai = new RandomAI(seededRandom([0.5]))
+    const state = makeTestState()
+    const validMoves = [3, 7, 12]
+    const chosen = ai.chooseTrackMove(state, validMoves)
+    expect(validMoves).toContain(chosen)
+  })
+
+  it('picks the only valid move when there is one', () => {
+    const ai = new RandomAI(seededRandom([0.99]))
+    const state = makeTestState()
+    const chosen = ai.chooseTrackMove(state, [5])
+    expect(chosen).toBe(5)
+  })
+
+  it('throws when no valid moves', () => {
+    const ai = new RandomAI()
+    const state = makeTestState()
+    expect(() => ai.chooseTrackMove(state, [])).toThrow('no valid moves')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// RandomAI.chooseHexMove
+// ---------------------------------------------------------------------------
+
+describe('RandomAI.chooseHexMove', () => {
+  it('picks from valid hex IDs', () => {
+    const ai = new RandomAI(seededRandom([0.0]))
+    const state = makeTestState()
+    const validHexes = ['hex_0_0', 'hex_1_0', 'hex_0_1']
+    const chosen = ai.chooseHexMove(state, validHexes)
+    expect(validHexes).toContain(chosen)
+  })
+
+  it('prefers unexplored hexes when available', () => {
+    const ai = new RandomAI(seededRandom([0.0]))
+    const state = makeTestState()
+    // Get actual unexplored hex IDs from state
+    const unexploredHexIds = Object.keys(state.unexploredTileAssignments).filter(
+      (hexId) => !(hexId in state.revealedHexes),
+    )
+
+    if (unexploredHexIds.length > 0) {
+      const validHexes = ['camp', unexploredHexIds[0]]
+      const chosen = ai.chooseHexMove(state, validHexes)
+      // Should prefer the unexplored hex
+      expect(chosen).toBe(unexploredHexIds[0])
+    }
+  })
+
+  it('throws when no valid hexes', () => {
+    const ai = new RandomAI()
+    const state = makeTestState()
+    expect(() => ai.chooseHexMove(state, [])).toThrow('no valid hexes')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// RandomAI.chooseCombatWeapons
+// ---------------------------------------------------------------------------
+
+describe('RandomAI.chooseCombatWeapons', () => {
+  it('uses gas bomb when available', () => {
+    const ai = new RandomAI()
+    let state = makeTestState()
+    state = equipPlayer(state, 0, { tools: ['gasBomb', 'rifle'], rifleAmmo: [5] })
+
+    const weapons = ai.chooseCombatWeapons(state, 0)
+    expect(weapons).toHaveLength(1)
+    expect(weapons[0].type).toBe('gasBomb')
+  })
+
+  it('uses all available rifles (up to 2)', () => {
+    const ai = new RandomAI()
+    let state = makeTestState()
+    state = equipPlayer(state, 0, { tools: ['rifle', 'rifle'], rifleAmmo: [5, 3] })
+
+    const weapons = ai.chooseCombatWeapons(state, 0)
+    expect(weapons).toHaveLength(2)
+    expect(weapons[0].type).toBe('rifle')
+    expect(weapons[1].type).toBe('rifle')
+  })
+
+  it('returns empty array when no weapons available', () => {
+    const ai = new RandomAI()
+    let state = makeTestState()
+    state = equipPlayer(state, 0, { tools: [], rifleAmmo: [] })
+
+    const weapons = ai.chooseCombatWeapons(state, 0)
+    expect(weapons).toHaveLength(0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// RandomAI.chooseAdventureOrMove
+// ---------------------------------------------------------------------------
+
+describe('RandomAI.chooseAdventureOrMove', () => {
+  it('returns adventure when random < 0.3', () => {
+    const ai = new RandomAI(seededRandom([0.1]))
+    const state = makeTestState()
+    expect(ai.chooseAdventureOrMove(state, 0)).toBe('adventure')
+  })
+
+  it('returns move when random >= 0.3', () => {
+    const ai = new RandomAI(seededRandom([0.5]))
+    const state = makeTestState()
+    expect(ai.chooseAdventureOrMove(state, 0)).toBe('move')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// isCurrentPlayerAI
+// ---------------------------------------------------------------------------
+
+describe('isCurrentPlayerAI', () => {
+  it('returns false for human player', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 0
+    expect(isCurrentPlayerAI(state)).toBe(false)
+  })
+
+  it('returns true for AI player', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    expect(isCurrentPlayerAI(state)).toBe(true)
+  })
+
+  it('correctly identifies AI players based on setup', () => {
+    const state = createInitialGameState({
+      playerCount: 4,
+      aiPlayers: [1, 3],
+      playerNames: ['P1', 'AI1', 'P2', 'AI2'],
+    })
+
+    state.currentPlayerIndex = 0
+    expect(isCurrentPlayerAI(state)).toBe(false)
+
+    state.currentPlayerIndex = 1
+    expect(isCurrentPlayerAI(state)).toBe(true)
+
+    state.currentPlayerIndex = 2
+    expect(isCurrentPlayerAI(state)).toBe(false)
+
+    state.currentPlayerIndex = 3
+    expect(isCurrentPlayerAI(state)).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// executeAITurn
+// ---------------------------------------------------------------------------
+
+describe('executeAITurn', () => {
+  it('runs a complete turn and returns valid state', () => {
+    const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))
+    let state = makeTestState()
+    // Set current player to the AI player (index 1), phase rollDice
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'rollDice'
+
+    const result = executeAITurn(state, ai)
+
+    // Turn should have advanced: either endTurn was processed (next player)
+    // or we ended in a valid state
+    expect(result).toBeDefined()
+    expect(result.players).toHaveLength(2)
+    // The AI turn should have completed — current player should have changed
+    // or we should be in a valid phase
+    const validPhases = ['rollDice', 'adventure', 'moveOnTrack', 'resolveTrackAction', 'moveOnPlateau', 'endTurn']
+    expect(validPhases).toContain(result.turnPhase)
+  })
+
+  it('does not modify the original state', () => {
+    const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5]))
+    let state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'rollDice'
+
+    const originalPlayerPos = state.players[1].movementTrackPosition
+
+    executeAITurn(state, ai)
+
+    // Original state should be unchanged
+    expect(state.players[1].movementTrackPosition).toBe(originalPlayerPos)
+    expect(state.turnPhase).toBe('rollDice')
+  })
+
+  it('advances the movement track position', () => {
+    const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))
+    let state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'rollDice'
+
+    const result = executeAITurn(state, ai)
+
+    // After a full turn, the AI's track position should have changed
+    // (unless it was an adventure skip, which is unlikely with random > 0.3)
+    // The player who just went should have a different track position
+    // Since endTurn advances to next player, check player 1's position
+    expect(result.players[1].movementTrackPosition).not.toBe(0)
+  })
+})
