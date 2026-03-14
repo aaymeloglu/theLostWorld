@@ -1417,9 +1417,14 @@ Create `docs/art-needs.md` tracking every visual asset needed:
 
 Search BoardGameGeek, hobbyist archives for high-res scans of board, cards, adventure charts.
 
-### Task 15.3: Generate missing art
+### Task 15.3: Generate missing art via Nano Banana
 
-Use Nano Banana (or equivalent) for any assets that can't be sourced. Track requests and results.
+For any assets that can't be sourced from archives, use **Nano Banana** for AI art generation.
+- Find a Claude skill, plugin, or MCP tool that integrates with Nano Banana
+- Queue all assets from `docs/art-needs.md` that are still marked `needed` after Task 15.2
+- Style reference: 1980s board game illustration, pulpy Victorian adventure, ink and watercolor
+- Generate in batches by category (creatures first, then tiles, then cards, then UI chrome)
+- Review and iterate on generated assets before integrating
 
 ### Task 15.4: Victorian journal UI theme
 

@@ -1,0 +1,196 @@
+/**
+ * Tool and weapon type definitions and data constants based on the game's Tool List.
+ */
+
+export type ToolId =
+  | 'binoculars'
+  | 'rope'
+  | 'canoe'
+  | 'eggCrate'
+  | 'fishTank'
+  | 'foodStores'
+  | 'flashlight'
+  | 'gasBomb'
+  | 'italianCavesMap'
+  | 'lariat'
+  | 'hook'
+  | 'protectiveClothing'
+  | 'horse'
+  | 'machete'
+  | 'net'
+  | 'rifle'
+  | 'shovel'
+  | 'specimenCage'
+  | 'tarpaulin'
+
+export type ToolCategory = 'tool' | 'weapon'
+
+export interface Tool {
+  id: ToolId
+  name: string
+  category: ToolCategory
+  maxCount: number
+  usefulIn: string[]
+  setWith?: ToolId
+  ammo?: number
+  singleUse?: boolean
+  creaturesOnly?: boolean
+  isEscapeItem?: boolean
+}
+
+export const TOOLS: Record<ToolId, Tool> = {
+  binoculars: {
+    id: 'binoculars',
+    name: 'Binoculars',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['rockyTract', 'centralLake'],
+  },
+  rope: {
+    id: 'rope',
+    name: 'Rope',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+    isEscapeItem: true,
+  },
+  canoe: {
+    id: 'canoe',
+    name: 'Canoe',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['apatosaurus', 'centralLake'],
+  },
+  eggCrate: {
+    id: 'eggCrate',
+    name: 'Egg Crate',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['tyrannosaurus', 'apatosaurus'],
+  },
+  fishTank: {
+    id: 'fishTank',
+    name: 'Fish Tank',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['centralLake'],
+  },
+  foodStores: {
+    id: 'foodStores',
+    name: 'Food Stores',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['apatosaurus'],
+    setWith: 'flashlight',
+  },
+  flashlight: {
+    id: 'flashlight',
+    name: 'Flashlight',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['indianCaves'],
+    setWith: 'foodStores',
+  },
+  gasBomb: {
+    id: 'gasBomb',
+    name: 'Gas Bomb',
+    category: 'weapon',
+    maxCount: 2,
+    usefulIn: [],
+    singleUse: true,
+    creaturesOnly: true,
+  },
+  italianCavesMap: {
+    id: 'italianCavesMap',
+    name: 'Italian Caves Map',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['indianCaves'],
+  },
+  lariat: {
+    id: 'lariat',
+    name: 'Lariat',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+  },
+  hook: {
+    id: 'hook',
+    name: 'Hook',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['lavaPit'],
+  },
+  protectiveClothing: {
+    id: 'protectiveClothing',
+    name: 'Protective Clothing',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+    setWith: 'horse',
+  },
+  horse: {
+    id: 'horse',
+    name: 'Horse',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+    setWith: 'protectiveClothing',
+  },
+  machete: {
+    id: 'machete',
+    name: 'Machete',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['stegosaurusMeadow'],
+  },
+  net: {
+    id: 'net',
+    name: 'Net',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['pterodactylRookery'],
+  },
+  rifle: {
+    id: 'rifle',
+    name: 'Rifle',
+    category: 'weapon',
+    maxCount: 2,
+    usefulIn: [],
+    ammo: 5,
+  },
+  shovel: {
+    id: 'shovel',
+    name: 'Shovel',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+  },
+  specimenCage: {
+    id: 'specimenCage',
+    name: 'Specimen Cage',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+  },
+  tarpaulin: {
+    id: 'tarpaulin',
+    name: 'Tarpaulin',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
+    isEscapeItem: true,
+  },
+}
+
+/**
+ * Look up a tool by its ID.
+ */
+export function getTool(id: ToolId): Tool {
+  return TOOLS[id]
+}
+
+/**
+ * Tools that double as escape items (Rope and Tarpaulin).
+ */
+export const ESCAPE_ITEM_TOOLS: ToolId[] = ['rope', 'tarpaulin']

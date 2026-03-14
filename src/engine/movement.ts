@@ -1,0 +1,113 @@
+/**
+ * Movement Track movement rules for Dinosaurs of the Lost World.
+ *
+ * Handles validation and path calculation for moving expedition figures
+ * around the outer Movement Track, including VP-gated corner squares.
+ *
+ * Key rules (section 5.2):
+ * - Each corner can be passed through exactly once.
+ * - To pass, the player must have VP >= the corner's vpRequired AND not have
+ *   already passed through it.
+ * - A player who qualifies MUST pass (cannot voluntarily reverse).
+ * - If blocked, the player reverses direction at the corner, counting the
+ *   corner square as one square of movement.
+ * - Once a corner is passed, it becomes a permanent wall behind the player.
+ */
+
+import type { GameState } from './gameState'
+import { MOVEMENT_TRACK, getSquare, getTrackLength } from './board'
+
+/**
+ * Returns true if the player is allowed to pass through the given corner.
+ * A corner can be passed if:
+ *   (a) the player has NOT already passed it, AND
+ *   (b) the player has VP >= the corner's vpRequired
+ */
+export function canPassCorner(
+  state: GameState,
+  playerIndex: number,
+  cornerIndex: number,
+): boolean {
+  const player = state.players[playerIndex]
+  const corner = getSquare(cornerIndex)
+
+  // Already passed this corner — it's now a wall
+  if (player.cornersUnlocked.includes(cornerIndex)) {
+    return false
+  }
+
+  return player.victoryPoints >= corner.vpRequired
+}
+
+/**
+ * Simulate stepping along the track, handling corner reversal logic.
+ * Returns the path of squares traversed (not including the starting square).
+ */
+function simulatePath(
+  state: GameState,
+  playerIndex: number,
+  diceSum: number,
+): number[] {
+  const player = state.players[playerIndex]
+  const trackLength = getTrackLength()
+  let current = player.movementTrackPosition
+  let forward = true
+  const path: number[] = []
+
+  for (let step = 0; step < diceSum; step++) {
+    // Compute next square in current direction
+    const next = forward
+      ? (current + 1) % trackLength
+      : (current - 1 + trackLength) % trackLength
+
+    const nextSquare = getSquare(next)
+
+    if (nextSquare.isCorner && forward) {
+      // We are about to step onto a corner square while moving forward.
+      // The corner counts as one square entered.
+      path.push(next)
+      current = next
+
+      if (!canPassCorner(state, playerIndex, next)) {
+        // Blocked at corner — reverse direction
+        forward = false
+      }
+      // If we can pass, we continue forward through the corner on subsequent steps.
+    } else {
+      path.push(next)
+      current = next
+    }
+  }
+
+  return path
+}
+
+/**
+ * Returns the array of valid square indices the player can land on
+ * after moving exactly `diceSum` squares.
+ *
+ * In the standard game there is exactly one valid destination per dice roll
+ * (the rules are deterministic given position, VP, and corners unlocked).
+ */
+export function getValidTrackMoves(
+  state: GameState,
+  playerIndex: number,
+  diceSum: number,
+): number[] {
+  const path = simulatePath(state, playerIndex, diceSum)
+  if (path.length === 0) return []
+  return [path[path.length - 1]]
+}
+
+/**
+ * Returns the actual path of squares traversed (for animation purposes).
+ * Shows each square stepped through, ending at the final position.
+ * Does not include the starting square.
+ */
+export function calculateMovementPath(
+  state: GameState,
+  playerIndex: number,
+  diceSum: number,
+): number[] {
+  return simulatePath(state, playerIndex, diceSum)
+}
