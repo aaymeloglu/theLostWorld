@@ -7,7 +7,7 @@
 
 import type { CreatureId } from './creatures'
 import type { ToolId } from './tools'
-import { TOOLS } from './tools'
+import { TOOLS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
 import { createExperienceDeck, createEventDeck } from './cards'
@@ -96,6 +96,7 @@ export interface GameSetupOptions {
   aiPlayers: number[]           // indices of AI-controlled players
   playerNames?: string[]        // optional custom names
   solitaire?: boolean
+  toolSelections?: string[][]   // one ToolId[] per player (picks before expansion)
 }
 
 // --- Initial creature placements ---
@@ -150,6 +151,23 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     turnsSinceStart: 0,
     cornersUnlocked: [],
   }))
+
+  // Apply tool selections
+  if (options.toolSelections) {
+    for (let i = 0; i < players.length; i++) {
+      const picks = options.toolSelections[i]
+      if (picks) {
+        const result = validateToolSelection(picks as ToolId[])
+        if (result.valid && result.expandedTools) {
+          players[i].tools = result.expandedTools as string[]
+          // Initialize rifle ammo (5 clips per rifle)
+          players[i].rifleAmmo = picks
+            .filter((t) => t === 'rifle')
+            .map(() => 5)
+        }
+      }
+    }
+  }
 
   // Assign tiles to unexplored hexes
   const unexploredHexIds = getUnexploredSiteHexIds()
