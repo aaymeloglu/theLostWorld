@@ -90,7 +90,7 @@ describe('advanceTurn', () => {
 
   it('moveOnPlateau does not add reveal effects on a normal revealed hex', () => {
     const state = plateauState()
-    state.revealedHexes = { hex_1_0: 'landmark-a' }
+    state.revealedHexes = { hex_1_0: 'landmark-apatosaurus-swamp' }
 
     const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
 

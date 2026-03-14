@@ -1,7 +1,7 @@
 {
   "id": "B",
-  "name": "Apemen Village",
-  "landmarkId": "landmark-b",
+  "name": "Apetown",
+  "landmarkId": "landmark-apetown",
   "totalFrames": 14,
   "usefulTools": [
     "foodStores",

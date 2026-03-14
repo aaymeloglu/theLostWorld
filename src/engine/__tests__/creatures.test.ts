@@ -8,7 +8,7 @@ import {
 describe('Creature data', () => {
   it('has the correct number of creatures', () => {
     const creatureIds = Object.keys(CREATURES)
-    expect(creatureIds).toHaveLength(12)
+    expect(creatureIds).toHaveLength(14)
   })
 
   describe('specific creature stats', () => {
