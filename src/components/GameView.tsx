@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
+import type { RevealEvent } from '../hooks/useGameController'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import { PlayerPanel } from './PlayerPanel'
 import { DiceDisplay } from './DiceDisplay'
@@ -18,6 +19,7 @@ interface GameViewProps {
   gameState: GameState
   validTrackMoves: number[]
   validHexMoves: string[]
+  revealEvent: RevealEvent | null
   onRollDice: () => void
   onDispatch: (action: TurnAction) => void
   onLoadGame?: (state: GameState) => void
@@ -27,6 +29,7 @@ export function GameView({
   gameState,
   validTrackMoves,
   validHexMoves,
+  revealEvent,
   onRollDice,
   onDispatch,
   onLoadGame,
@@ -73,6 +76,14 @@ export function GameView({
           </button>
         </div>
       </div>
+
+      {revealEvent && (
+        <div className={styles.revealBanner} role="status" aria-live="polite">
+          <span className={styles.revealEyebrow}>New Discovery</span>
+          <strong className={styles.revealTitle}>{revealEvent.title}</strong>
+          <span className={styles.revealDescription}>{revealEvent.description}</span>
+        </div>
+      )}
 
       {/* Main content area */}
       <div className={styles.mainArea}>

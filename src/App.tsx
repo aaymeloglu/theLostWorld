@@ -20,7 +20,7 @@ function App() {
   const [view, setView] = useState<AppView>('menu')
   const {
     gameState, startGame, dispatch, rollDice, loadGame, hasExistingSave,
-    validTrackMoves, validHexMoves,
+    validTrackMoves, validHexMoves, revealEvent,
   } = useGameController()
 
   const [pendingSetup, setPendingSetup] = useState<GameSetupOptions | null>(null)
@@ -123,6 +123,7 @@ function App() {
           gameState={gameState}
           validTrackMoves={validTrackMoves}
           validHexMoves={validHexMoves}
+          revealEvent={revealEvent}
           onRollDice={rollDice}
           onDispatch={dispatch}
           onLoadGame={loadGame}

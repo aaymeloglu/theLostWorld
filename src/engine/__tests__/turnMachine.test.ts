@@ -12,6 +12,15 @@ function threePlayerState(): GameState {
   return createInitialGameState({ playerCount: 3, aiPlayers: [] })
 }
 
+/** Helper: create a state ready to execute moveOnPlateau directly. */
+function plateauState(): GameState {
+  const state = twoPlayerState()
+  state.turnPhase = 'moveOnPlateau'
+  state.players[0].pawnInCamp = false
+  state.players[0].pawnHexId = 'camp'
+  return state
+}
+
 describe('advanceTurn', () => {
   // --- rollDice ---
 
@@ -54,6 +63,43 @@ describe('advanceTurn', () => {
     expect(next.turnPhase).toBe('endTurn')
   })
 
+  it('moveOnPlateau reveals and resolves an unexplored tile on entry', () => {
+    const state = plateauState()
+    state.unexploredTileAssignments = { hex_1_0: 'discovery-map' }
+    state.revealedHexes = {}
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
+
+    expect(next.players[0].pawnHexId).toBe('hex_1_0')
+    expect(next.players[0].escapeItems).toContain('lostMap')
+    expect(next.unexploredTileAssignments.hex_1_0).toBeUndefined()
+    expect(next.turnPhase).toBe('endTurn')
+  })
+
+  it('moveOnPlateau reapplies hazard effects when entering a revealed hazard', () => {
+    const state = plateauState()
+    state.revealedHexes = { hex_1_0: 'hazard-bamboo' }
+    state.players[0].lostTurn = false
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
+
+    expect(next.players[0].pawnHexId).toBe('hex_1_0')
+    expect(next.players[0].lostTurn).toBe(true)
+    expect(next.turnPhase).toBe('endTurn')
+  })
+
+  it('moveOnPlateau does not add reveal effects on a normal revealed hex', () => {
+    const state = plateauState()
+    state.revealedHexes = { hex_1_0: 'landmark-a' }
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
+
+    expect(next.players[0].pawnHexId).toBe('hex_1_0')
+    expect(next.players[0].victoryPoints).toBe(0)
+    expect(next.gameLog).toEqual([])
+    expect(next.turnPhase).toBe('endTurn')
+  })
+
   // --- endTurn ---
 
   it('endTurn advances to next player and resets to rollDice', () => {
@@ -64,6 +110,19 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
     const next = advanceTurn(state, { type: 'endTurn' })
     expect(next.currentPlayerIndex).toBe(1)
+    expect(next.turnPhase).toBe('rollDice')
+    expect(next.currentDiceRoll).toBeNull()
+  })
+
+  it('endTurn keeps the same player when a shortcut granted an extra turn', () => {
+    let state = plateauState()
+    state.unexploredTileAssignments = { hex_1_0: 'discovery-shortcut' }
+
+    state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
+    const next = advanceTurn(state, { type: 'endTurn' })
+
+    expect(next.currentPlayerIndex).toBe(0)
+    expect(next.extraTurn).toBe(false)
     expect(next.turnPhase).toBe('rollDice')
     expect(next.currentDiceRoll).toBeNull()
   })
