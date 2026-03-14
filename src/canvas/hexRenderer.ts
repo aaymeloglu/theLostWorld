@@ -4,8 +4,19 @@
  * Uses pointy-top hex orientation to match the original 1987 board.
  */
 
-import { COLORS, PLAYER_COLOR_MAP, SQUARE_TYPE_ICONS } from '../styles/theme'
+import { COLORS, PLAYER_COLOR_MAP } from '../styles/theme'
+import type { MovementTrackSquare } from '../engine/board'
 import type { HexCoord } from '../engine/hexMap'
+
+const TRACK_FILL_BY_TYPE: Record<MovementTrackSquare['type'], string> = {
+  climbTree: '#c9794b',
+  event: '#94c97e',
+  experience: '#e57d74',
+  findTool: '#dfe9f4',
+  findTrail: '#e3cc65',
+  moveCreature: '#f1ede5',
+  start: '#d55d54',
+}
 
 // --- Coordinate conversion ---
 
@@ -168,41 +179,113 @@ export function drawCreatureMarker(
 
 // --- Movement track square drawing ---
 
+export interface TrackSquareBounds {
+  left: number
+  top: number
+  width: number
+  height: number
+  centerX: number
+  centerY: number
+}
+
 /**
- * Calculate the position of a movement track square.
- * The track forms a rectangle around the hex grid.
+ * Convert a normalized track entry into absolute canvas bounds.
  */
-export function getTrackSquarePosition(
-  index: number,
-  totalSquares: number,
+export function getTrackSquareBounds(
+  square: Pick<MovementTrackSquare, 'x' | 'y' | 'width' | 'height'>,
   boardLeft: number,
   boardTop: number,
   boardWidth: number,
   boardHeight: number,
-  squareSize: number,
-): [number, number] {
-  // 48 squares: 0 at top-left corner, distributed around 4 sides
-  // Side 1 (top): 0-12, Side 2 (right): 13-24, Side 3 (bottom): 25-36, Side 4 (left): 37-47
+): TrackSquareBounds {
+  const width = square.width * boardWidth
+  const height = square.height * boardHeight
+  const centerX = boardLeft + square.x * boardWidth
+  const centerY = boardTop + square.y * boardHeight
 
-  const sideLength = 12
-
-  if (index <= sideLength) {
-    // Top side: left to right
-    const t = index / sideLength
-    return [boardLeft + t * boardWidth, boardTop]
-  } else if (index <= sideLength * 2) {
-    // Right side: top to bottom
-    const t = (index - sideLength) / sideLength
-    return [boardLeft + boardWidth, boardTop + t * boardHeight]
-  } else if (index <= sideLength * 3) {
-    // Bottom side: right to left
-    const t = (index - sideLength * 2) / sideLength
-    return [boardLeft + boardWidth - t * boardWidth, boardTop + boardHeight]
-  } else {
-    // Left side: bottom to top
-    const t = (index - sideLength * 3) / (totalSquares - sideLength * 3)
-    return [boardLeft, boardTop + boardHeight - t * boardHeight]
+  return {
+    left: centerX - width / 2,
+    top: centerY - height / 2,
+    width,
+    height,
+    centerX,
+    centerY,
   }
+}
+
+function getTrackLabelLines(square: MovementTrackSquare): string[] {
+  if (square.isStart) return ['START']
+
+  switch (square.type) {
+    case 'climbTree':
+      return ['CLIMB A', 'TREE']
+    case 'event':
+      return ['EVENT']
+    case 'experience':
+      return ['EXPERIENCE']
+    case 'findTool':
+      return ['FIND A TOOL']
+    case 'findTrail':
+      return ['FIND A', 'PATH']
+    case 'moveCreature':
+      return ['MOVE A', 'CREATURE']
+    case 'start':
+      return ['START']
+  }
+}
+
+function drawTrackAllowanceBadge(
+  ctx: CanvasRenderingContext2D,
+  bounds: TrackSquareBounds,
+  movementAllowance: number,
+) {
+  const size = Math.max(9, Math.min(bounds.width, bounds.height) * 0.16)
+  const cx = bounds.left + bounds.width - size * 1.7
+  const cy = bounds.top + bounds.height - size * 1.55
+
+  drawHexPath(ctx, cx, cy, size)
+  ctx.fillStyle = COLORS.white
+  ctx.fill()
+  ctx.strokeStyle = COLORS.darkBrown
+  ctx.lineWidth = 1
+  ctx.stroke()
+
+  ctx.fillStyle = COLORS.darkBrown
+  ctx.font = `bold ${Math.max(11, size * 1.25)}px "Crimson Text", Georgia, serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(String(movementAllowance), cx, cy + 0.5)
+}
+
+function drawTrackLabel(
+  ctx: CanvasRenderingContext2D,
+  bounds: TrackSquareBounds,
+  square: MovementTrackSquare,
+) {
+  const lines = getTrackLabelLines(square)
+  const vertical = bounds.height > bounds.width
+  const drawWidth = vertical ? bounds.height : bounds.width
+  const fontSize = Math.max(10, Math.min(18, drawWidth * 0.14))
+  const lineHeight = fontSize * 0.92
+  const totalHeight = lineHeight * lines.length
+
+  ctx.save()
+  ctx.translate(bounds.centerX, bounds.centerY - Math.min(bounds.width, bounds.height) * 0.08)
+  if (vertical) {
+    ctx.rotate(-Math.PI / 2)
+  }
+
+  ctx.fillStyle = COLORS.darkBrown
+  ctx.font = `bold ${fontSize}px "Crimson Text", Georgia, serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  lines.forEach((line, index) => {
+    const y = index * lineHeight - totalHeight / 2 + lineHeight / 2
+    ctx.fillText(line, 0, y)
+  })
+
+  ctx.restore()
 }
 
 /**
@@ -210,43 +293,25 @@ export function getTrackSquarePosition(
  */
 export function drawTrackSquare(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  squareType: string,
-  isCorner: boolean,
+  square: MovementTrackSquare,
+  bounds: TrackSquareBounds,
   isHighlighted: boolean,
-  vpRequired: number,
 ) {
-  const half = size / 2
+  ctx.fillStyle = isHighlighted ? '#f1d97a' : TRACK_FILL_BY_TYPE[square.type]
+  ctx.fillRect(bounds.left, bounds.top, bounds.width, bounds.height)
 
-  // Background
-  ctx.fillStyle = isHighlighted
-    ? COLORS.goldLight
-    : isCorner
-      ? COLORS.parchmentDark
-      : COLORS.trackBg
-  ctx.fillRect(x - half, y - half, size, size)
+  ctx.strokeStyle = square.isCorner || square.isStart ? COLORS.darkBrown : COLORS.trackBorder
+  ctx.lineWidth = square.isCorner || square.isStart ? 2.5 : 1.5
+  ctx.strokeRect(bounds.left, bounds.top, bounds.width, bounds.height)
 
-  // Border
-  ctx.strokeStyle = isCorner ? COLORS.dangerRed : COLORS.trackBorder
-  ctx.lineWidth = isCorner ? 2 : 1
-  ctx.strokeRect(x - half, y - half, size, size)
-
-  // Icon
-  const icon = SQUARE_TYPE_ICONS[squareType] ?? '?'
-  ctx.font = `${size * 0.45}px serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = COLORS.darkBrown
-  ctx.fillText(icon, x, y)
-
-  // VP requirement for corners
-  if (isCorner && vpRequired > 0) {
-    ctx.font = `bold 11px "Crimson Text", Georgia, serif`
-    ctx.fillStyle = COLORS.dangerRed
-    ctx.fillText(`${vpRequired}VP`, x, y + half - 6)
+  if (isHighlighted) {
+    ctx.strokeStyle = COLORS.gold
+    ctx.lineWidth = 2
+    ctx.strokeRect(bounds.left + 2, bounds.top + 2, bounds.width - 4, bounds.height - 4)
   }
+
+  drawTrackLabel(ctx, bounds, square)
+  drawTrackAllowanceBadge(ctx, bounds, square.movementAllowance)
 }
 
 /**

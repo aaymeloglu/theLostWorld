@@ -2,12 +2,10 @@
  * Dice display with CSS-rendered pips and roll animation.
  */
 
-import { useState, useEffect } from 'react'
 import styles from './DiceDisplay.module.css'
 
 interface DiceDisplayProps {
   diceRoll: [number, number] | null
-  onRoll: () => void
   canRoll: boolean
 }
 
@@ -40,16 +38,8 @@ function Die({ value, rolling }: { value: number; rolling: boolean }) {
   )
 }
 
-export function DiceDisplay({ diceRoll, onRoll, canRoll }: DiceDisplayProps) {
-  const [rolling, setRolling] = useState(false)
-
-  useEffect(() => {
-    if (diceRoll) {
-      setRolling(true)
-      const timer = setTimeout(() => setRolling(false), 400)
-      return () => clearTimeout(timer)
-    }
-  }, [diceRoll])
+export function DiceDisplay({ diceRoll, canRoll }: DiceDisplayProps) {
+  const rolling = diceRoll !== null && !canRoll
 
   return (
     <div className={styles.container}>

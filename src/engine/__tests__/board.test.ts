@@ -5,94 +5,91 @@ import {
   getNextSquareIndex,
   getTrackLength,
   isCornerSquare,
-  type MovementTrackSquare,
-  type MovementTrackSquareType,
 } from '../board'
 
+const EXPECTED_TRACK = [
+  { index: 0, type: 'start', movementAllowance: 5, label: 'Start', isStart: true, isCorner: true, vpRequired: 5 },
+  { index: 1, type: 'findTool', movementAllowance: 2, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 2, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 3, type: 'event', movementAllowance: 2, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 4, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 5, type: 'climbTree', movementAllowance: 0, label: 'Climb a Tree', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 6, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 7, type: 'event', movementAllowance: 2, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 8, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 9, type: 'climbTree', movementAllowance: 3, label: 'Climb a Tree', isStart: false, isCorner: true, vpRequired: 3 },
+  { index: 10, type: 'moveCreature', movementAllowance: 2, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 11, type: 'event', movementAllowance: 1, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 12, type: 'findTool', movementAllowance: 2, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 13, type: 'moveCreature', movementAllowance: 3, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 14, type: 'event', movementAllowance: 0, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 15, type: 'experience', movementAllowance: 3, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 16, type: 'findTool', movementAllowance: 2, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 17, type: 'moveCreature', movementAllowance: 3, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 18, type: 'experience', movementAllowance: 4, label: 'Experience', isStart: false, isCorner: true, vpRequired: 4 },
+  { index: 19, type: 'event', movementAllowance: 1, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 20, type: 'findTool', movementAllowance: 4, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 21, type: 'moveCreature', movementAllowance: 2, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 22, type: 'findTrail', movementAllowance: 3, label: 'Find a Path', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 23, type: 'event', movementAllowance: 0, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 24, type: 'experience', movementAllowance: 3, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 25, type: 'moveCreature', movementAllowance: 2, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 26, type: 'findTool', movementAllowance: 3, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 27, type: 'experience', movementAllowance: 5, label: 'Experience', isStart: false, isCorner: true, vpRequired: 5 },
+  { index: 28, type: 'findTrail', movementAllowance: 3, label: 'Find a Path', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 29, type: 'experience', movementAllowance: 5, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 30, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 31, type: 'event', movementAllowance: 4, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 32, type: 'experience', movementAllowance: 0, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 33, type: 'findTool', movementAllowance: 4, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 34, type: 'findTrail', movementAllowance: 2, label: 'Find a Path', isStart: false, isCorner: false, vpRequired: 0 },
+  { index: 35, type: 'event', movementAllowance: 6, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
+] as const
+
 describe('Movement Track', () => {
-  describe('track structure', () => {
-    it('has exactly 48 squares', () => {
-      expect(MOVEMENT_TRACK).toHaveLength(48)
-    })
-
-    it('has indices 0 through 47', () => {
-      for (let i = 0; i < 48; i++) {
-        expect(MOVEMENT_TRACK[i].index).toBe(i)
-      }
-    })
-
-    it('getTrackLength returns 48', () => {
-      expect(getTrackLength()).toBe(48)
-    })
+  it('matches the original 36-space perimeter track in start-arrow order', () => {
+    expect(
+      MOVEMENT_TRACK.map((sq) => ({
+        index: sq.index,
+        type: sq.type,
+        movementAllowance: sq.movementAllowance,
+        label: sq.label,
+        isStart: sq.isStart,
+        isCorner: sq.isCorner,
+        vpRequired: sq.vpRequired,
+      })),
+    ).toEqual(EXPECTED_TRACK)
   })
 
-  describe('Start square', () => {
-    it('has exactly 1 Start square', () => {
-      const startSquares = MOVEMENT_TRACK.filter((sq) => sq.isStart)
-      expect(startSquares).toHaveLength(1)
-    })
-
-    it('Start square is at index 0', () => {
-      expect(MOVEMENT_TRACK[0].isStart).toBe(true)
-      expect(MOVEMENT_TRACK[0].type).toBe('start')
-    })
+  it('has exactly 36 spaces with sequential indices', () => {
+    expect(MOVEMENT_TRACK).toHaveLength(36)
+    expect(getTrackLength()).toBe(36)
+    expect(MOVEMENT_TRACK.map((sq) => sq.index)).toEqual(
+      EXPECTED_TRACK.map((sq) => sq.index),
+    )
   })
 
-  describe('corner squares', () => {
-    it('has exactly 4 corner squares', () => {
-      const corners = MOVEMENT_TRACK.filter((sq) => sq.isCorner)
-      expect(corners).toHaveLength(4)
-    })
-
-    it('corners are at indices 12, 24, 36, 47', () => {
-      expect(MOVEMENT_TRACK[12].isCorner).toBe(true)
-      expect(MOVEMENT_TRACK[24].isCorner).toBe(true)
-      expect(MOVEMENT_TRACK[36].isCorner).toBe(true)
-      expect(MOVEMENT_TRACK[47].isCorner).toBe(true)
-    })
-
-    it('all corner squares have VP requirements > 0', () => {
-      const corners = MOVEMENT_TRACK.filter((sq) => sq.isCorner)
-      for (const corner of corners) {
-        expect(corner.vpRequired).toBeGreaterThan(0)
-      }
-    })
-
-    it('VP requirements are ascending', () => {
-      const corners = MOVEMENT_TRACK.filter((sq) => sq.isCorner)
-      for (let i = 1; i < corners.length; i++) {
-        expect(corners[i].vpRequired).toBeGreaterThan(
-          corners[i - 1].vpRequired,
-        )
-      }
-    })
-
-    it('corners have VP requirements 3, 7, 12, 18', () => {
-      expect(MOVEMENT_TRACK[12].vpRequired).toBe(3)
-      expect(MOVEMENT_TRACK[24].vpRequired).toBe(7)
-      expect(MOVEMENT_TRACK[36].vpRequired).toBe(12)
-      expect(MOVEMENT_TRACK[47].vpRequired).toBe(18)
-    })
-
-    it('isCornerSquare helper works correctly', () => {
-      expect(isCornerSquare(12)).toBe(true)
-      expect(isCornerSquare(24)).toBe(true)
-      expect(isCornerSquare(36)).toBe(true)
-      expect(isCornerSquare(47)).toBe(true)
-      expect(isCornerSquare(0)).toBe(false)
-      expect(isCornerSquare(5)).toBe(false)
-    })
-
-    it('non-corner squares have vpRequired of 0', () => {
-      const nonCorners = MOVEMENT_TRACK.filter((sq) => !sq.isCorner)
-      for (const sq of nonCorners) {
-        expect(sq.vpRequired).toBe(0)
-      }
-    })
+  it('marks the four original corner spaces at indices 0, 9, 18, and 27', () => {
+    expect(MOVEMENT_TRACK.filter((sq) => sq.isCorner).map((sq) => sq.index)).toEqual([
+      0, 9, 18, 27,
+    ])
   })
 
-  describe('action types', () => {
-    const allTypes: MovementTrackSquareType[] = [
+  it('uses the board-printed corner numbers as VP requirements', () => {
+    expect(MOVEMENT_TRACK.filter((sq) => sq.isCorner).map((sq) => sq.vpRequired)).toEqual([
+      5, 3, 4, 5,
+    ])
+  })
+
+  it('has exactly one start square at index 0', () => {
+    const startSquares = MOVEMENT_TRACK.filter((sq) => sq.isStart)
+    expect(startSquares).toHaveLength(1)
+    expect(startSquares[0].index).toBe(0)
+    expect(startSquares[0].label).toBe('Start')
+  })
+
+  it('preserves all six action families from the original board', () => {
+    expect(new Set(MOVEMENT_TRACK.map((sq) => sq.type))).toEqual(new Set([
       'climbTree',
       'findTrail',
       'moveCreature',
@@ -100,84 +97,53 @@ describe('Movement Track', () => {
       'event',
       'findTool',
       'start',
-    ]
-
-    it('all 6 action types plus start are present', () => {
-      const presentTypes = new Set(MOVEMENT_TRACK.map((sq) => sq.type))
-      for (const type of allTypes) {
-        expect(presentTypes.has(type)).toBe(true)
-      }
-    })
-
-    it('has a reasonable distribution of action types', () => {
-      const counts: Record<string, number> = {}
-      for (const sq of MOVEMENT_TRACK) {
-        counts[sq.type] = (counts[sq.type] || 0) + 1
-      }
-
-      // Each non-start, non-corner action type should appear at least 4 times
-      expect(counts['experience']).toBeGreaterThanOrEqual(4)
-      expect(counts['event']).toBeGreaterThanOrEqual(4)
-      expect(counts['findTool']).toBeGreaterThanOrEqual(4)
-      expect(counts['climbTree']).toBeGreaterThanOrEqual(4)
-      expect(counts['findTrail']).toBeGreaterThanOrEqual(4)
-      expect(counts['moveCreature']).toBeGreaterThanOrEqual(4)
-    })
+    ]))
   })
 
-  describe('movement allowance', () => {
-    it('every square has a valid movement allowance between 1 and 4', () => {
-      for (const sq of MOVEMENT_TRACK) {
-        expect(sq.movementAllowance).toBeGreaterThanOrEqual(1)
-        expect(sq.movementAllowance).toBeLessThanOrEqual(4)
+  it('stores normalized layout geometry for every space', () => {
+    for (const sq of MOVEMENT_TRACK) {
+      expect('x' in sq).toBe(true)
+      expect('y' in sq).toBe(true)
+      expect('width' in sq).toBe(true)
+      expect('height' in sq).toBe(true)
+
+      const geometry = sq as typeof sq & {
+        x: number
+        y: number
+        width: number
+        height: number
       }
-    })
 
-    it('has variety in movement allowances', () => {
-      const allowances = new Set(MOVEMENT_TRACK.map((sq) => sq.movementAllowance))
-      // Should have at least 3 different values
-      expect(allowances.size).toBeGreaterThanOrEqual(3)
-    })
+      expect(geometry.x).toBeGreaterThanOrEqual(0)
+      expect(geometry.x).toBeLessThanOrEqual(1)
+      expect(geometry.y).toBeGreaterThanOrEqual(0)
+      expect(geometry.y).toBeLessThanOrEqual(1)
+      expect(geometry.width).toBeGreaterThan(0)
+      expect(geometry.width).toBeLessThan(1)
+      expect(geometry.height).toBeGreaterThan(0)
+      expect(geometry.height).toBeLessThan(1)
+    }
   })
 
-  describe('labels', () => {
-    it('every square has a non-empty label', () => {
-      for (const sq of MOVEMENT_TRACK) {
-        expect(sq.label).toBeTruthy()
-        expect(sq.label.length).toBeGreaterThan(0)
-      }
-    })
+  it('getSquare returns the correct imported entries', () => {
+    expect(getSquare(0).label).toBe('Start')
+    expect(getSquare(9).label).toBe('Climb a Tree')
+    expect(getSquare(27).movementAllowance).toBe(5)
   })
 
-  describe('getSquare', () => {
-    it('returns the correct square by index', () => {
-      const sq0 = getSquare(0)
-      expect(sq0.index).toBe(0)
-      expect(sq0.isStart).toBe(true)
-
-      const sq12 = getSquare(12)
-      expect(sq12.index).toBe(12)
-      expect(sq12.isCorner).toBe(true)
-    })
+  it('getNextSquareIndex follows the 36-space loop and wraps around start', () => {
+    expect(getNextSquareIndex(0, true)).toBe(1)
+    expect(getNextSquareIndex(35, true)).toBe(0)
+    expect(getNextSquareIndex(0, false)).toBe(35)
+    expect(getNextSquareIndex(9, false)).toBe(8)
   })
 
-  describe('getNextSquareIndex', () => {
-    it('moves forward by 1', () => {
-      expect(getNextSquareIndex(0, true)).toBe(1)
-      expect(getNextSquareIndex(10, true)).toBe(11)
-    })
-
-    it('wraps forward from 47 to 0', () => {
-      expect(getNextSquareIndex(47, true)).toBe(0)
-    })
-
-    it('moves backward by 1', () => {
-      expect(getNextSquareIndex(5, false)).toBe(4)
-      expect(getNextSquareIndex(47, false)).toBe(46)
-    })
-
-    it('wraps backward from 0 to 47', () => {
-      expect(getNextSquareIndex(0, false)).toBe(47)
-    })
+  it('isCornerSquare matches the original corner positions', () => {
+    expect(isCornerSquare(0)).toBe(true)
+    expect(isCornerSquare(9)).toBe(true)
+    expect(isCornerSquare(18)).toBe(true)
+    expect(isCornerSquare(27)).toBe(true)
+    expect(isCornerSquare(1)).toBe(false)
+    expect(isCornerSquare(35)).toBe(false)
   })
 })

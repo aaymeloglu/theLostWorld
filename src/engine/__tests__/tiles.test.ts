@@ -4,7 +4,6 @@ import {
   createShuffledTileDeck,
   getEscapeDiscoveryTiles,
   type TileType,
-  type UnexploredTile,
 } from '../tiles'
 
 describe('Unexplored Site tiles', () => {

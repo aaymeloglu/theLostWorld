@@ -29,7 +29,6 @@ export function revealTile(state: GameState, hexId: string): GameState {
   }
 
   const tile = getTileById(tileId)
-  const player = state.players[state.currentPlayerIndex]
 
   // Start building new state — deep clone mutable parts
   let newState: GameState = {
@@ -55,7 +54,7 @@ export function revealTile(state: GameState, hexId: string): GameState {
       newState = applyDiscovery(newState, hexId, tile, currentPlayer)
       break
     case 'shortcut':
-      newState = applyShortcut(newState, hexId, tile)
+      newState = applyShortcut(newState, hexId)
       break
     case 'nothingHere':
       newState = applyNothingHere(newState, hexId)
@@ -205,7 +204,6 @@ function applyDiscovery(
 function applyShortcut(
   state: GameState,
   hexId: string,
-  tile: UnexploredTile,
 ): GameState {
   // Shortcut tiles are removed from play
   delete state.unexploredTileAssignments[hexId]
@@ -249,7 +247,7 @@ export function isHexExplored(state: GameState, hexId: string): boolean {
  */
 export function getRevealedLandmarks(state: GameState): string[] {
   return Object.entries(state.revealedHexes)
-    .filter(([_, tileId]) => {
+    .filter(([, tileId]) => {
       const tile = getTileById(tileId)
       return tile.type === 'landmark'
     })

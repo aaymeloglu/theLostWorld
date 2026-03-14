@@ -198,7 +198,7 @@ describe('isCurrentPlayerAI', () => {
 describe('executeAITurn', () => {
   it('runs a complete turn and returns valid state', () => {
     const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))
-    let state = makeTestState()
+    const state = makeTestState()
     // Set current player to the AI player (index 1), phase rollDice
     state.currentPlayerIndex = 1
     state.turnPhase = 'rollDice'
@@ -217,7 +217,7 @@ describe('executeAITurn', () => {
 
   it('does not modify the original state', () => {
     const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5]))
-    let state = makeTestState()
+    const state = makeTestState()
     state.currentPlayerIndex = 1
     state.turnPhase = 'rollDice'
 
@@ -232,7 +232,7 @@ describe('executeAITurn', () => {
 
   it('advances the movement track position', () => {
     const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))
-    let state = makeTestState()
+    const state = makeTestState()
     state.currentPlayerIndex = 1
     state.turnPhase = 'rollDice'
 

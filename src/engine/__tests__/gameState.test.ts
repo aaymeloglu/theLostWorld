@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createInitialGameState, type GameState, type GameSetupOptions } from '../gameState'
+import { createInitialGameState, type GameState } from '../gameState'
 
 describe('createInitialGameState', () => {
   it('creates correct number of players for 2-player game', () => {

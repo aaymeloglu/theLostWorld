@@ -3,11 +3,13 @@
  * summaries of other players below.
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import type { PlayerState } from '../engine/gameState'
 import { TOOLS } from '../engine/tools'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
 import styles from './PlayerPanel.module.css'
+
+const EMPTY_EXPANDED_IDS = new Set<number>()
 
 interface PlayerPanelProps {
   players: PlayerState[]
@@ -18,21 +20,29 @@ export function PlayerPanel({ players, currentPlayerIndex }: PlayerPanelProps) {
   const activePlayer = players[currentPlayerIndex]
   const otherPlayers = players.filter((_, i) => i !== currentPlayerIndex)
 
-  // Reset expanded state when active player changes
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
-  useEffect(() => {
-    setExpandedIds(new Set())
-  }, [currentPlayerIndex])
+  const [panelState, setPanelState] = useState(() => ({
+    owner: currentPlayerIndex,
+    expandedIds: new Set<number>(),
+  }))
+  const expandedIds =
+    panelState.owner === currentPlayerIndex
+      ? panelState.expandedIds
+      : EMPTY_EXPANDED_IDS
 
   const toggleExpanded = (playerId: number) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev)
+    setPanelState((prev) => {
+      const next = prev.owner === currentPlayerIndex
+        ? new Set(prev.expandedIds)
+        : new Set<number>()
       if (next.has(playerId)) {
         next.delete(playerId)
       } else {
         next.add(playerId)
       }
-      return next
+      return {
+        owner: currentPlayerIndex,
+        expandedIds: next,
+      }
     })
   }
 

@@ -3,7 +3,7 @@
  * Victorian-themed styling (parchment background, serif fonts).
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import {
   getSaveSlots,
   loadAutoSave,
@@ -23,14 +23,9 @@ interface SaveLoadDialogProps {
 }
 
 export function SaveLoadDialog({ mode, currentState, onLoad, onClose }: SaveLoadDialogProps) {
-  const [slots, setSlots] = useState<(SaveSlotInfo | null)[]>([])
-  const [autoSaveState, setAutoSaveState] = useState<GameState | null>(null)
+  const [slots, setSlots] = useState<(SaveSlotInfo | null)[]>(() => getSaveSlots())
+  const [autoSaveState, setAutoSaveState] = useState<GameState | null>(() => loadAutoSave())
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null)
-
-  useEffect(() => {
-    setSlots(getSaveSlots())
-    setAutoSaveState(loadAutoSave())
-  }, [])
 
   const refreshSlots = () => {
     setSlots(getSaveSlots())

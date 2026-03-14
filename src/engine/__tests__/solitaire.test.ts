@@ -92,7 +92,7 @@ describe('creatureChartLookup', () => {
 
 describe('applySolitaireCreatureMovement — creature placement', () => {
   it('places creature at Watering Place if not on board', () => {
-    let state = makeSolitaireState()
+    const state = makeSolitaireState()
     // Pterodactyl is not in initial placements, so it should be off-board
     state.creaturePositions['pterodactyl'] = ''
 
@@ -103,7 +103,7 @@ describe('applySolitaireCreatureMovement — creature placement', () => {
   })
 
   it('places creature at Watering Place if creature has no position entry', () => {
-    let state = makeSolitaireState()
+    const state = makeSolitaireState()
     delete (state.creaturePositions as Record<string, string>)['pterodactyl']
 
     const result = applySolitaireCreatureMovement(state, 2)
@@ -354,7 +354,6 @@ describe('Move a Creature square — creature moves toward player', () => {
   it('creature moves toward player when on Move a Creature square', () => {
     let state = makeSolitaireState()
     const wateringPlace = getHexesByLandmarkId('wateringPlace')
-    const neighbors = getNeighbors(wateringPlace.id)
 
     // Place creature at watering place
     state.creaturePositions['pterodactyl'] = wateringPlace.id

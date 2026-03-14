@@ -15,7 +15,7 @@
  */
 
 import type { GameState } from './gameState'
-import { MOVEMENT_TRACK, getSquare, getTrackLength } from './board'
+import { getSquare, getTrackLength } from './board'
 
 /**
  * Returns true if the player is allowed to pass through the given corner.

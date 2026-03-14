@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createInitialGameState, type GameState } from '../gameState'
-import { resolveTrackAction, type TrackActionChoice } from '../trackActions'
+import { resolveTrackAction } from '../trackActions'
 import { MOVEMENT_TRACK } from '../board'
 import { getNeighbors } from '../hexMap'
 

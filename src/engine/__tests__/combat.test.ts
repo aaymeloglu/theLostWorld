@@ -6,10 +6,9 @@ import {
   resolveExpeditionCombat,
   initializeChase,
   advanceChase,
-  CHASE_TRACK_LENGTH,
   CHASE_SPECIAL_SPACES,
 } from '../combat'
-import type { WeaponChoice, CombatResult, ExpeditionCombatResult } from '../combat'
+import type { WeaponChoice } from '../combat'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
 import { getCreature } from '../creatures'
 
@@ -78,7 +77,7 @@ describe('calculateExpeditionStrength', () => {
 
   it('adds rifle die rolls', () => {
     const state = makeTestState()
-    let player = { ...state.players[0], tools: ['rifle', 'rifle'], rifleAmmo: [5, 5] }
+    const player = { ...state.players[0], tools: ['rifle', 'rifle'], rifleAmmo: [5, 5] }
     const weapons: WeaponChoice[] = [
       { type: 'rifle', rifleIndex: 0 },
       { type: 'rifle', rifleIndex: 1 },
@@ -89,7 +88,7 @@ describe('calculateExpeditionStrength', () => {
 
   it('enforces max 2 rifles per battle', () => {
     const state = makeTestState()
-    let player = { ...state.players[0], tools: ['rifle', 'rifle', 'rifle'], rifleAmmo: [5, 5, 5] }
+    const player = { ...state.players[0], tools: ['rifle', 'rifle', 'rifle'], rifleAmmo: [5, 5, 5] }
     const weapons: WeaponChoice[] = [
       { type: 'rifle', rifleIndex: 0 },
       { type: 'rifle', rifleIndex: 1 },
@@ -101,7 +100,7 @@ describe('calculateExpeditionStrength', () => {
 
   it('adds ally die rolls', () => {
     const state = makeTestState()
-    let player = { ...state.players[0], allies: ['indianAlly'] }
+    const player = { ...state.players[0], allies: ['indianAlly'] }
     const weapons: WeaponChoice[] = [{ type: 'ally', allyIndex: 0 }]
     // expedition(3) + ally(5) = 8
     expect(calculateExpeditionStrength(player, [3, 5], weapons)).toBe(8)
@@ -365,7 +364,7 @@ describe('Chase Track', () => {
     })
 
     it('creature starts behind based on speed — speed 3 creature at -3', () => {
-      let state = makeTestState()
+      const state = makeTestState()
       state.creaturePositions['pterodactyl'] = 'someHex'
 
       const result = initializeChase(state, 0, 'pterodactyl')
@@ -374,7 +373,7 @@ describe('Chase Track', () => {
     })
 
     it('creature starts behind based on speed — speed 1 creature at -1', () => {
-      let state = makeTestState()
+      const state = makeTestState()
       state.creaturePositions['tyrannosaurus'] = 'someHex'
 
       const result = initializeChase(state, 0, 'tyrannosaurus')
@@ -383,7 +382,7 @@ describe('Chase Track', () => {
     })
 
     it('creature starts behind based on speed — speed 2 creature at -2', () => {
-      let state = makeTestState()
+      const state = makeTestState()
       state.creaturePositions['iguanodon'] = 'someHex'
 
       const result = initializeChase(state, 0, 'iguanodon')
@@ -393,7 +392,7 @@ describe('Chase Track', () => {
 
   describe('advanceChase', () => {
     it('expedition moves first, then creature', () => {
-      let state = makeTestState()
+      const state = makeTestState()
       state.chaseState = {
         fleeingPlayerId: 0,
         pursuingCreatureId: 'tyrannosaurus',
@@ -473,7 +472,7 @@ describe('Chase Track', () => {
     })
 
     it('chase ends when expedition reaches camp (position >= CHASE_TRACK_LENGTH)', () => {
-      let state = makeTestState()
+      const state = makeTestState()
       state.chaseState = {
         fleeingPlayerId: 0,
         pursuingCreatureId: 'pterodactyl',
@@ -493,7 +492,7 @@ describe('Chase Track', () => {
 
     it('dinosaur encounter space causes escape to camp', () => {
       const dinoEncounterPos = CHASE_SPECIAL_SPACES.dinosaurEncounter
-      let state = makeTestState()
+      const state = makeTestState()
       state.chaseState = {
         fleeingPlayerId: 0,
         pursuingCreatureId: 'tyrannosaurus',
@@ -511,7 +510,7 @@ describe('Chase Track', () => {
 
     it('shortcut space jumps expedition ahead 2 spaces', () => {
       const shortcutPos = CHASE_SPECIAL_SPACES.shortcut
-      let state = makeTestState()
+      const state = makeTestState()
       state.chaseState = {
         fleeingPlayerId: 0,
         pursuingCreatureId: 'tyrannosaurus',
@@ -529,7 +528,7 @@ describe('Chase Track', () => {
 
     it('rough terrain moves expedition back 1 space', () => {
       const roughPos = CHASE_SPECIAL_SPACES.roughTerrain
-      let state = makeTestState()
+      const state = makeTestState()
       state.chaseState = {
         fleeingPlayerId: 0,
         pursuingCreatureId: 'tyrannosaurus',

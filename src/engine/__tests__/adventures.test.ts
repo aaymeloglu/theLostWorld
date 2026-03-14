@@ -9,7 +9,6 @@ import {
   getAdventure,
   REPEATABLE_ESCAPE_ADVENTURES,
 } from '../adventureData'
-import type { AdventureChart } from '../adventureData'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
 
 // ---------------------------------------------------------------------------
@@ -68,7 +67,7 @@ describe('Adventure Data', () => {
   })
 
   it('each adventure has 14-16 frames', () => {
-    for (const [id, adventure] of Object.entries(ADVENTURES)) {
+    for (const adventure of Object.values(ADVENTURES)) {
       expect(adventure.totalFrames).toBeGreaterThanOrEqual(14)
       expect(adventure.totalFrames).toBeLessThanOrEqual(16)
       expect(adventure.frames).toHaveLength(adventure.totalFrames)
@@ -80,7 +79,7 @@ describe('Adventure Data', () => {
   })
 
   it('each adventure has at least one battle', () => {
-    for (const [id, adventure] of Object.entries(ADVENTURES)) {
+    for (const adventure of Object.values(ADVENTURES)) {
       const battles = adventure.frames.filter(
         (f) => f.action.type === 'battle',
       )
@@ -89,14 +88,14 @@ describe('Adventure Data', () => {
   })
 
   it('each adventure has at least one camera opportunity', () => {
-    for (const [id, adventure] of Object.entries(ADVENTURES)) {
+    for (const adventure of Object.values(ADVENTURES)) {
       const cameraFrames = adventure.frames.filter((f) => f.hasCamera)
       expect(cameraFrames.length).toBeGreaterThanOrEqual(1)
     }
   })
 
   it('each adventure has a completion frame as the last frame', () => {
-    for (const [id, adventure] of Object.entries(ADVENTURES)) {
+    for (const adventure of Object.values(ADVENTURES)) {
       const lastFrame = adventure.frames[adventure.frames.length - 1]
       expect(lastFrame.isComplete).toBe(true)
     }
@@ -184,7 +183,7 @@ describe('startAdventure', () => {
   })
 
   it('throws if player is not on the correct landmark', () => {
-    let state = makeTestState()
+    const state = makeTestState()
     // Player is at camp, not at Central Lake
     expect(() => startAdventure(state, 0, 'C')).toThrow(
       'Player is not at the correct landmark',

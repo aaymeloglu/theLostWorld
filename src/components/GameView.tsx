@@ -92,7 +92,6 @@ export function GameView({
         <div className={styles.rightPanel}>
           <DiceDisplay
             diceRoll={gameState.currentDiceRoll}
-            onRoll={onRollDice}
             canRoll={gameState.turnPhase === 'rollDice'}
           />
           <div className={styles.rightDivider} />

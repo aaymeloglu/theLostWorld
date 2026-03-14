@@ -11,7 +11,7 @@
 import type { GameState } from './gameState'
 import type { CreatureId } from './creatures'
 import { getCreatureByDiceRoll, CREATURES } from './creatures'
-import { getNeighbors, getHexesByLandmarkId, getHex } from './hexMap'
+import { getNeighbors, getHexesByLandmarkId } from './hexMap'
 import { getHexPath } from './hexMovement'
 import { rollSingleDie } from './dice'
 
