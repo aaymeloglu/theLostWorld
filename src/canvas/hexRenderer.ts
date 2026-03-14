@@ -244,7 +244,7 @@ export function drawTrackSquare(
 
   // VP requirement for corners
   if (isCorner && vpRequired > 0) {
-    ctx.font = `bold 9px "Crimson Text", Georgia, serif`
+    ctx.font = `bold 11px "Crimson Text", Georgia, serif`
     ctx.fillStyle = COLORS.dangerRed
     ctx.fillText(`${vpRequired}VP`, x, y + half - 6)
   }
