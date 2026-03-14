@@ -1,0 +1,45 @@
+/**
+ * CSS custom properties mirroring theme.ts values.
+ * Keep in sync with theme.ts (which is used for canvas rendering and JS logic).
+ */
+
+:root {
+  /* Parchment palette */
+  --color-parchment: #f4e4c1;
+  --color-parchment-light: #faf3e3;
+  --color-parchment-dark: #e8d5a8;
+
+  /* Accent colors */
+  --color-gold: #8b6914;
+  --color-gold-light: #c9a84c;
+  --color-dark-brown: #2d1b00;
+  --color-jungle-green: #4a7c59;
+  --color-jungle-green-light: #6da97e;
+  --color-danger-red: #8b0000;
+  --color-danger-red-light: #b33333;
+
+  /* Board colors */
+  --color-unexplored-green: #2e5435;
+  --color-revealed-gold: #c9a84c;
+  --color-hazard-red: #7a2020;
+  --color-camp-brown: #8b6c42;
+  --color-empty-green: #a8c9a0;
+  --color-track-bg: #d4c4a0;
+  --color-track-border: #8b6914;
+
+  /* Basics */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-shadow: rgba(45, 27, 0, 0.3);
+
+  /* Player colors */
+  --color-player-red: #c0392b;
+  --color-player-blue: #2980b9;
+  --color-player-green: #27ae60;
+  --color-player-yellow: #f1c40f;
+
+  /* Fonts */
+  --font-heading: 'IM Fell English', 'Georgia', serif;
+  --font-body: 'Crimson Text', 'Georgia', serif;
+  --font-mono: 'Courier New', monospace;
+}

@@ -1,0 +1,105 @@
+.container {
+  composes: centeredScreen from '../styles/common.module.css';
+}
+
+.card {
+  composes: card from '../styles/common.module.css';
+  padding: 60px 80px;
+  max-width: 600px;
+  width: 90%;
+  text-align: center;
+  position: relative;
+}
+
+.ornamentTop {
+  font-family: var(--font-heading);
+  color: var(--color-gold);
+  font-size: 18px;
+  margin-bottom: 16px;
+  letter-spacing: 8px;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: 42px;
+  color: var(--color-dark-brown);
+  margin: 0 0 16px;
+  line-height: 1.2;
+  font-weight: 400;
+  text-shadow: 1px 1px 2px rgba(139, 105, 20, 0.2);
+}
+
+.subtitle {
+  font-family: var(--font-body);
+  font-size: 18px;
+  color: var(--color-gold);
+  font-style: italic;
+  margin: 0;
+}
+
+.divider {
+  composes: divider from '../styles/common.module.css';
+  width: 60%;
+  margin: 32px auto;
+}
+
+.buttonGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.button {
+  composes: btnVictorian from '../styles/common.module.css';
+  font-size: 20px;
+  padding: 14px 48px;
+  letter-spacing: 2px;
+  width: 260px;
+}
+
+.buttonDisabled {
+  composes: btnDisabled from '../styles/common.module.css';
+}
+
+.ornamentBottom {
+  font-family: var(--font-heading);
+  color: var(--color-gold);
+  font-size: 18px;
+  margin-top: 32px;
+  letter-spacing: 8px;
+}
+
+.warningOverlay {
+  composes: overlay from '../styles/common.module.css';
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.warningBox {
+  background: var(--color-parchment);
+  border: 2px solid var(--color-danger-red);
+  border-radius: 8px;
+  padding: 24px 32px;
+  text-align: center;
+  max-width: 400px;
+}
+
+.warningText {
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--color-dark-brown);
+  margin: 0 0 16px;
+}
+
+.warningButtons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.warningButton {
+  composes: btnVictorian from '../styles/common.module.css';
+  font-size: 14px;
+  padding: 8px 20px;
+  border-width: 1px;
+}

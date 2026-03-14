@@ -1,0 +1,96 @@
+/**
+ * Shared styles composed into component CSS modules via `composes`.
+ */
+
+/* Full-screen centered container with dark brown gradient background */
+.centeredScreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--color-dark-brown) 0%, #3d2b10 50%, var(--color-dark-brown) 100%);
+  font-family: var(--font-body);
+}
+
+/* Parchment card with gold double border */
+.card {
+  background: linear-gradient(to bottom, var(--color-parchment-light), var(--color-parchment), var(--color-parchment-dark));
+  border-radius: 8px;
+  box-shadow: 0 8px 32px var(--color-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: 3px double var(--color-gold);
+  font-family: var(--font-body);
+}
+
+/* Victorian-themed button: dark brown gradient with gold border */
+.btnVictorian {
+  font-family: var(--font-heading);
+  background: linear-gradient(to bottom, var(--color-dark-brown), #1a0f00);
+  color: var(--color-parchment);
+  border: 2px solid var(--color-gold);
+  border-radius: 4px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.btnDisabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Fixed fullscreen modal overlay */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* Gold gradient horizontal divider */
+.divider {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-gold), transparent);
+  margin: 16px 0;
+}
+
+/* Gold gradient divider — narrow variant */
+.dividerLight {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-gold-light), transparent);
+  margin: 12px 0;
+}
+
+.dividerLightCompact {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-gold-light), transparent);
+  margin: 6px 0;
+}
+
+/* Section heading used in panels */
+.sectionTitle {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  color: var(--color-gold);
+  margin: 0 0 8px;
+  font-weight: 400;
+}
+
+/* Side panel with parchment background */
+.panel {
+  width: 250px;
+  background: linear-gradient(to bottom, var(--color-parchment-light), var(--color-parchment));
+  padding: 16px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Muted italic placeholder text */
+.emptyText {
+  font-size: 13px;
+  color: #999;
+  font-style: italic;
+}

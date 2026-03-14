@@ -1,0 +1,32 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.title {
+  composes: sectionTitle from '../styles/common.module.css';
+}
+
+.scrollArea {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 4px;
+  min-height: 0;
+}
+
+.entry {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-dark-brown);
+  margin: 0 0 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(139, 105, 20, 0.15);
+  line-height: 1.4;
+}
+
+.empty {
+  composes: emptyText from '../styles/common.module.css';
+  margin: 0;
+}

@@ -11,7 +11,8 @@ import { DiceDisplay } from './DiceDisplay'
 import { GameLog } from './GameLog'
 import { ActionPanel } from './ActionPanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
-import { COLORS, FONTS, PLAYER_COLOR_MAP } from '../styles/theme'
+import { PLAYER_COLOR_MAP } from '../styles/theme'
+import styles from './GameView.module.css'
 
 interface GameViewProps {
   gameState: GameState
@@ -32,7 +33,7 @@ export function GameView({
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
-  const playerColor = PLAYER_COLOR_MAP[currentPlayer.color] ?? COLORS.gold
+  const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
 
   const handleTrackSquareClick = (index: number) => {
     if (gameState.turnPhase === 'moveOnTrack') {
@@ -55,17 +56,17 @@ export function GameView({
   }
 
   return (
-    <div style={styles.container}>
+    <div className={styles.container}>
       {/* Top Bar */}
-      <div style={styles.topBar}>
-        <span style={styles.turnInfo}>Turn {gameState.turnNumber}</span>
-        <span style={{ ...styles.currentPlayer, color: playerColor }}>
+      <div className={styles.topBar}>
+        <span className={styles.turnInfo}>Turn {gameState.turnNumber}</span>
+        <span className={styles.currentPlayer} style={{ color: playerColor }}>
           {currentPlayer.name}'s Turn
         </span>
-        <div style={styles.topBarRight}>
-          <span style={styles.phaseInfo}>{formatPhase(gameState.turnPhase)}</span>
+        <div className={styles.topBarRight}>
+          <span className={styles.phaseInfo}>{formatPhase(gameState.turnPhase)}</span>
           <button
-            style={styles.saveLoadButton}
+            className={styles.saveLoadButton}
             onClick={() => setShowSaveLoad('save')}
           >
             Save/Load
@@ -74,7 +75,7 @@ export function GameView({
       </div>
 
       {/* Main content area */}
-      <div style={styles.mainArea}>
+      <div className={styles.mainArea}>
         {/* Left panel: player info */}
         <PlayerPanel players={gameState.players} currentPlayerIndex={gameState.currentPlayerIndex} />
 
@@ -88,13 +89,13 @@ export function GameView({
         />
 
         {/* Right panel: dice and log */}
-        <div style={styles.rightPanel}>
+        <div className={styles.rightPanel}>
           <DiceDisplay
             diceRoll={gameState.currentDiceRoll}
             onRoll={onRollDice}
             canRoll={gameState.turnPhase === 'rollDice'}
           />
-          <div style={styles.rightDivider} />
+          <div className={styles.rightDivider} />
           <GameLog entries={gameState.gameLog} />
         </div>
       </div>
@@ -136,77 +137,4 @@ function formatPhase(phase: string): string {
     endTurn: 'End Turn',
   }
   return labels[phase] ?? phase
-}
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100vh',
-    width: '100vw',
-    overflow: 'hidden',
-    fontFamily: FONTS.body,
-    background: COLORS.parchment,
-  },
-  topBar: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '8px 24px',
-    background: `linear-gradient(to bottom, ${COLORS.darkBrown}, #1a0f00)`,
-    borderBottom: `2px solid ${COLORS.gold}`,
-    color: COLORS.parchment,
-    fontFamily: FONTS.heading,
-    flexShrink: 0,
-  },
-  turnInfo: {
-    fontSize: 14,
-    opacity: 0.8,
-  },
-  currentPlayer: {
-    fontSize: 18,
-    fontWeight: 400,
-  },
-  topBarRight: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 16,
-  },
-  phaseInfo: {
-    fontSize: 14,
-    opacity: 0.8,
-  },
-  saveLoadButton: {
-    fontFamily: FONTS.heading,
-    fontSize: 12,
-    padding: '4px 12px',
-    background: 'transparent',
-    color: COLORS.goldLight,
-    border: `1px solid ${COLORS.goldLight}`,
-    borderRadius: 3,
-    cursor: 'pointer',
-    letterSpacing: 1,
-  },
-  mainArea: {
-    display: 'flex',
-    flex: 1,
-    minHeight: 0,
-  },
-  rightPanel: {
-    width: 250,
-    background: `linear-gradient(to bottom, ${COLORS.parchmentLight}, ${COLORS.parchment})`,
-    borderLeft: `2px solid ${COLORS.gold}`,
-    padding: 16,
-    display: 'flex',
-    flexDirection: 'column',
-    flexShrink: 0,
-    overflowY: 'auto',
-    boxSizing: 'border-box',
-  },
-  rightDivider: {
-    height: 1,
-    background: `linear-gradient(to right, transparent, ${COLORS.goldLight}, transparent)`,
-    margin: '8px 0',
-    flexShrink: 0,
-  },
 }

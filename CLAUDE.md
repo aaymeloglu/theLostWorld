@@ -60,6 +60,17 @@ Full implementation plan: [`docs/plans/2026-03-13-implementation-plan.md`](docs/
 Complete rules reference: [`docs/rules-reference.md`](docs/rules-reference.md)
 Art asset tracker: [`docs/art-needs.md`](docs/art-needs.md)
 
+## CSS / Styling Guidelines
+
+- **All component styles go in CSS Module files** (`ComponentName.module.css`), not inline style objects
+- **CSS custom properties** are defined in `src/styles/theme.css` and imported via `src/index.css`. Use `var(--color-parchment)` etc. in CSS files
+- **`src/styles/theme.ts`** still exists for values needed in JS/canvas code (PLAYER_COLOR_MAP, SQUARE_TYPE_ICONS, COLORS for canvas rendering). Keep it in sync with `theme.css`
+- **Shared styles** live in `src/styles/common.module.css` and are composed into component modules via CSS Modules `composes` syntax
+- **Inline styles are only for truly dynamic values** — e.g. player colors from state, conditional border colors. Static appearance always goes in CSS
+- **Conditional class toggling**: use template literals — `` className={`${styles.btn} ${isActive ? styles.active : ''}`} ``
+- **Do not use** styled-components, emotion, Tailwind, or other CSS-in-JS libraries
+- When creating a new component, create a matching `.module.css` file alongside it
+
 ## Development Guidelines
 
 - Faithfulness to the original board game mechanics is the top priority

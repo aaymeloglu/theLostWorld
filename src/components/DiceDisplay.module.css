@@ -1,0 +1,64 @@
+.container {
+  padding: 12px 0;
+  text-align: center;
+}
+
+.title {
+  composes: sectionTitle from '../styles/common.module.css';
+  margin: 0 0 10px;
+}
+
+.diceRow {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.sum {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--color-dark-brown);
+}
+
+.placeholder {
+  composes: emptyText from '../styles/common.module.css';
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 16px;
+  margin: 0;
+}
+
+/* Die rendering */
+.die {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 52px;
+  height: 52px;
+  background: var(--color-parchment-light);
+  border: 2px solid var(--color-dark-brown);
+  border-radius: 6px;
+  padding: 4px;
+  box-shadow: 2px 2px 6px var(--color-shadow);
+  transition: transform 0.4s;
+  box-sizing: border-box;
+}
+
+.dieRolling {
+  transform: rotate(360deg);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.pip {
+  composes: cell;
+  background: radial-gradient(circle, var(--color-dark-brown) 35%, transparent 36%);
+  border-radius: 50%;
+}
