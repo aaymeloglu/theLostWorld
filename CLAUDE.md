@@ -39,7 +39,18 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 
 ## Tech Stack
 
-TBD -- to be decided as development begins.
+- **React 18 + TypeScript 5** — React for UI chrome, HTML5 Canvas for board rendering
+- **Vite** — bundler and dev server
+- **Vitest** — unit and integration tests
+- **No database** — all state in localStorage (auto-save + 5 manual save slots)
+- **Static hosting** — GitHub Pages, Netlify, or Vercel (free tier)
+
+### Architecture
+
+- `src/engine/` — Pure TypeScript game engine (no React). State machine where `advanceTurn(state, action) => newState`. Fully testable without rendering.
+- `src/components/` — React UI components (menus, card displays, player panels)
+- `src/canvas/` — Canvas rendering for the board (outer track + inner hex plateau)
+- `src/ai/` — AI player module consuming the same GameState interface
 
 ## Development Guidelines
 
