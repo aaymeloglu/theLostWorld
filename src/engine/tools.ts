@@ -212,3 +212,58 @@ export function getTool(id: ToolId): Tool {
 export const ESCAPE_ITEM_TOOLS: ToolId[] = (Object.values(TOOLS) as Tool[])
   .filter((t) => t.isEscapeItem)
   .map((t) => t.id)
+
+// --- Tool Selection ---
+
+export interface ToolSelectionResult {
+  valid: boolean
+  error?: string
+  expandedTools?: ToolId[]
+}
+
+/**
+ * Tools that can be selected during outfitting.
+ * Escape items (rope, tarpaulin) are found during play, not selected.
+ */
+export const SELECTABLE_TOOLS: ToolId[] = (Object.values(TOOLS) as Tool[])
+  .filter((t) => !t.isEscapeItem)
+  .map((t) => t.id)
+
+export function validateToolSelection(picks: ToolId[]): ToolSelectionResult {
+  // Check for escape items
+  for (const pick of picks) {
+    const tool = TOOLS[pick]
+    if (tool.isEscapeItem) {
+      return { valid: false, error: `${tool.name} is an escape item and cannot be selected` }
+    }
+  }
+
+  // Count per-tool and validate max 2
+  const counts: Partial<Record<ToolId, number>> = {}
+  const expandedTools: ToolId[] = []
+
+  for (const pick of picks) {
+    counts[pick] = (counts[pick] ?? 0) + 1
+    if (counts[pick]! > 2) {
+      return { valid: false, error: `Cannot take more than 2 of ${TOOLS[pick].name}` }
+    }
+
+    expandedTools.push(pick)
+
+    // Auto-include set partner
+    const tool = TOOLS[pick]
+    if (tool.setWith) {
+      expandedTools.push(tool.setWith)
+    }
+  }
+
+  if (picks.length !== 8) {
+    return { valid: false, error: `Must select exactly 8 tools (selected ${picks.length})` }
+  }
+
+  return { valid: true, expandedTools }
+}
+
+export const AI_DEFAULT_LOADOUT: ToolId[] = [
+  'rifle', 'rifle', 'camera', 'binoculars', 'machete', 'specimenCage', 'net', 'canoe',
+]
