@@ -1,0 +1,136 @@
+{
+  "id": "N",
+  "name": "Triceratops Hatchery",
+  "landmarkId": "landmark-n",
+  "totalFrames": 15,
+  "usefulTools": [
+    "eggCrate",
+    "lariat"
+  ],
+  "experienceCardBonus": {
+    "eggCrate": 2,
+    "lariat": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "You find a sheltered glade filled with nesting mounds.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "Apatosaurus mothers tend their young nearby.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You observe the nesting behavior from cover.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "Camera opportunity — hatchlings emerging from eggs!",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 5,
+      "description": "You collect shell fragments.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 6,
+      "description": "An Apatosaurus charges to defend its nest!",
+      "action": {
+        "type": "battle",
+        "creatureId": "apatosaurus"
+      }
+    },
+    {
+      "number": 7,
+      "description": "You discover a clutch of perfectly preserved eggs.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 8,
+      "description": "You collect egg specimens.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 9,
+      "description": "A stampede! You must flee!",
+      "action": {
+        "type": "exit"
+      },
+      "isExit": true
+    },
+    {
+      "number": 10,
+      "description": "You find a quiet observation spot.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 11,
+      "description": "An event triggers as a predator approaches.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 12,
+      "description": "A Megalosaurus raids the nests!",
+      "action": {
+        "type": "battle",
+        "creatureId": "megalosaurus"
+      }
+    },
+    {
+      "number": 13,
+      "description": "You film the aftermath of the raid.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 14,
+      "description": "You document the entire hatchery ecosystem.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 15,
+      "description": "Your hatchery research is complete. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

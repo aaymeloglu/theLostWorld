@@ -25,6 +25,7 @@ export interface GameController {
   startGame: (options: GameSetupOptions) => void
   dispatch: (action: TurnAction) => void
   rollDice: () => void
+  rollAdventureDie: () => void
   loadGame: (state: GameState) => void
   saveGame: (slot: number, name?: string) => void
   hasExistingSave: boolean
@@ -131,6 +132,26 @@ export function useGameController(): GameController {
     })
   }, [])
 
+  const rollAdventureDie = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev || prev.turnPhase !== 'adventure') return prev
+      const dieRoll = Math.floor(Math.random() * 6) + 1
+      try {
+        const next = advanceTurn(prev, { type: 'rollAdventureDie', dieRoll })
+        const player = next.players[next.currentPlayerIndex]
+        next.gameLog = [
+          ...next.gameLog,
+          `${player.name} rolls ${dieRoll} on the adventure die.`,
+        ]
+        autoSave(next)
+        return next
+      } catch (e) {
+        console.error('Adventure roll failed:', e)
+        return prev
+      }
+    })
+  }, [])
+
   const loadGame = useCallback((state: GameState) => {
     if (revealEventTimer.current !== null) {
       window.clearTimeout(revealEventTimer.current)
@@ -179,6 +200,7 @@ export function useGameController(): GameController {
     startGame,
     dispatch,
     rollDice,
+    rollAdventureDie,
     loadGame,
     saveGame,
     hasExistingSave,

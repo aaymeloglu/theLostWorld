@@ -11,8 +11,12 @@ import { PlayerPanel } from './PlayerPanel'
 import { DiceDisplay } from './DiceDisplay'
 import { GameLog } from './GameLog'
 import { ActionPanel } from './ActionPanel'
+import { AdventurePanel } from './AdventurePanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
+import { getAdventure } from '../engine/adventureData'
+import { getAvailableAdventureId } from '../engine/adventures'
+import { getExperienceCard } from '../engine/cards'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -21,6 +25,7 @@ interface GameViewProps {
   validHexMoves: string[]
   revealEvent: RevealEvent | null
   onRollDice: () => void
+  onRollAdventureDie: () => void
   onDispatch: (action: TurnAction) => void
   onLoadGame?: (state: GameState) => void
 }
@@ -31,12 +36,31 @@ export function GameView({
   validHexMoves,
   revealEvent,
   onRollDice,
+  onRollAdventureDie,
   onDispatch,
   onLoadGame,
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
+  const activeAdventureId = currentPlayer.currentAdventure
+  const inAdventurePhase = gameState.turnPhase === 'adventure'
+  const availableAdventureId = gameState.turnPhase === 'rollDice'
+    ? getAvailableAdventureId(gameState, gameState.currentPlayerIndex)
+    : null
+  const visibleAdventureId = inAdventurePhase ? activeAdventureId : availableAdventureId
+  const visibleAdventure = visibleAdventureId ? getAdventure(visibleAdventureId) : null
+  const currentFrame = inAdventurePhase && activeAdventureId && currentPlayer.currentAdventureFrame > 0
+    ? visibleAdventure?.frames[currentPlayer.currentAdventureFrame - 1] ?? null
+    : null
+  const adventureCards = currentPlayer.experienceCards.map((cardId) => {
+    const card = getExperienceCard(cardId)
+    return {
+      id: card.id,
+      name: card.name,
+      movementValue: card.movementValue,
+    }
+  })
 
   const handleTrackSquareClick = (index: number) => {
     if (gameState.turnPhase === 'moveOnTrack') {
@@ -87,6 +111,25 @@ export function GameView({
           <strong className={styles.revealTitle}>{revealEvent.title}</strong>
           <span className={styles.revealDescription}>{revealEvent.description}</span>
         </div>
+      )}
+
+      {visibleAdventure && (
+        <AdventurePanel
+          adventureId={visibleAdventure.id}
+          title={visibleAdventure.name}
+          locationLabel={currentPlayer.pawnHexId}
+          frameNumber={currentPlayer.currentAdventureFrame}
+          description={
+            currentFrame?.description
+              ?? `Your expedition is poised to enter ${visibleAdventure.name}.`
+          }
+          isActive={inAdventurePhase}
+          experienceCards={adventureCards}
+          onStartAdventure={() => onDispatch({ type: 'skipToAdventure' })}
+          onRollAdventureDie={onRollAdventureDie}
+          onUseExperienceCard={(cardId) =>
+            onDispatch({ type: 'useAdventureExperienceCard', cardId })}
+        />
       )}
 
       {/* Main content area */}

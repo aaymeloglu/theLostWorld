@@ -1,0 +1,128 @@
+{
+  "id": "B",
+  "name": "Apemen Village",
+  "landmarkId": "landmark-b",
+  "totalFrames": 14,
+  "usefulTools": [
+    "foodStores",
+    "flashlight"
+  ],
+  "experienceCardBonus": {
+    "foodStores": 1,
+    "flashlight": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "You spot crude huts through the undergrowth.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "Apemen sentries watch you warily.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You offer food stores as a peace offering.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "The apemen allow you into their village.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — you film the apemen community.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "A territorial dispute erupts — the apemen attack!",
+      "action": {
+        "type": "battle",
+        "creatureId": "apemen"
+      }
+    },
+    {
+      "number": 7,
+      "description": "You discover cave paintings depicting dinosaurs.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "An apeman elder offers to join your expedition.",
+      "action": {
+        "type": "gainAlly",
+        "allyType": "apemenAlly"
+      }
+    },
+    {
+      "number": 9,
+      "description": "You stumble into a trap. Go back!",
+      "action": {
+        "type": "moveBackward",
+        "frames": 3
+      }
+    },
+    {
+      "number": 10,
+      "description": "You find a hidden chamber with artifacts.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 11,
+      "description": "The apemen show you a dinosaur graveyard.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 12,
+      "description": "You photograph the graveyard.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "Megalosaurus tracks near the village perimeter!",
+      "action": {
+        "type": "battle",
+        "creatureId": "megalosaurus"
+      }
+    },
+    {
+      "number": 14,
+      "description": "The apemen bid you farewell. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

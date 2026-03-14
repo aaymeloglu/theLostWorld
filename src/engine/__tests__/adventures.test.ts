@@ -10,6 +10,9 @@ import {
   REPEATABLE_ESCAPE_ADVENTURES,
 } from '../adventureData'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
+const ADVENTURE_JSON_MODULES = import.meta.glob('../adventures/*.json', {
+  eager: true,
+})
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -56,6 +59,20 @@ function placePlayerAtAdventure(
 // ---------------------------------------------------------------------------
 
 describe('Adventure Data', () => {
+  it('loads adventures from individual json files A through O', () => {
+    const jsonFiles = Object.keys(ADVENTURE_JSON_MODULES)
+      .map((path) => path.split('/').at(-1)!)
+      .sort()
+
+    expect(jsonFiles).toEqual(
+      'ABCDEFGHIJKLMNO'.split('').map((id) => `${id}.json`),
+    )
+
+    for (const id of 'ABCDEFGHIJKLMNO'.split('')) {
+      expect(ADVENTURES[id].id).toBe(id)
+    }
+  })
+
   it('has exactly 15 adventures (A through O)', () => {
     const ids = Object.keys(ADVENTURES)
     expect(ids).toHaveLength(15)

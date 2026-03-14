@@ -1,0 +1,144 @@
+{
+  "id": "M",
+  "name": "Tyrannosaurus Lair",
+  "landmarkId": "landmark-m",
+  "totalFrames": 16,
+  "usefulTools": [
+    "eggCrate",
+    "rifle"
+  ],
+  "experienceCardBonus": {
+    "eggCrate": 2,
+    "rifle": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "Massive claw marks scar the trees ahead.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You find a half-eaten carcass. The T-Rex is near.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You set up a defensible camp.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "A thundering roar echoes through the jungle!",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — T-Rex footprints beside yours!",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "The Tyrannosaurus appears! Battle!",
+      "action": {
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
+      }
+    },
+    {
+      "number": 7,
+      "description": "You discover the lair entrance.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 8,
+      "description": "Inside: intact T-Rex eggs!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      }
+    },
+    {
+      "number": 9,
+      "description": "The ground shakes. Danger!",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "You find bones of previous explorers.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "A second T-Rex defends the nest!",
+      "action": {
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
+      }
+    },
+    {
+      "number": 12,
+      "description": "Camera opportunity — filming the T-Rex up close!",
+      "action": {
+        "type": "filming",
+        "vpAmount": 3
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You collect invaluable tooth specimens.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "You survive the most dangerous lair on the plateau.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 15,
+      "description": "You carefully catalog every discovery.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 16,
+      "description": "You escape the lair alive. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 4
+      },
+      "isComplete": true
+    }
+  ]
+}

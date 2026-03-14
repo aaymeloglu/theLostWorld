@@ -1,0 +1,131 @@
+{
+  "id": "K",
+  "name": "Rocky Tract",
+  "landmarkId": "rockyTract",
+  "totalFrames": 14,
+  "usefulTools": [
+    "binoculars",
+    "rope",
+    "shovel"
+  ],
+  "experienceCardBonus": {
+    "binoculars": 1,
+    "rope": 1,
+    "shovel": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "Jagged rocks stretch in every direction.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You carefully pick your way through the boulders.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You find dinosaur bones wedged between rocks.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 4,
+      "description": "Camera opportunity — a striking rock formation.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 5,
+      "description": "An Ankylosaurus blocks your path!",
+      "action": {
+        "type": "battle",
+        "creatureId": "ankylosaurus"
+      }
+    },
+    {
+      "number": 6,
+      "description": "You discover a hidden valley behind the rocks.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 7,
+      "description": "A rockfall forces you back.",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 8,
+      "description": "You unearth fossils of an unknown species.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 9,
+      "description": "You lose equipment scrambling over rocks.",
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event as you reach the heart of the tract.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "A Megalosaurus hunts in the rocky passes!",
+      "action": {
+        "type": "battle",
+        "creatureId": "megalosaurus"
+      }
+    },
+    {
+      "number": 12,
+      "description": "You photograph the fossilized remains.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You excavate a complete skeleton.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "The rocky tract yields its secrets. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

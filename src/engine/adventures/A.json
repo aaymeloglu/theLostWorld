@@ -1,0 +1,136 @@
+{
+  "id": "A",
+  "name": "Central Lake (Alternate)",
+  "landmarkId": "landmark-a",
+  "totalFrames": 15,
+  "usefulTools": [
+    "canoe",
+    "fishTank"
+  ],
+  "experienceCardBonus": {
+    "canoe": 1,
+    "fishTank": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "You approach the misty shores of the central lake.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "Strange ripples break the surface.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "You wade into the shallows to investigate.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "A camera opportunity — the mist parts to reveal a stunning vista.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 5,
+      "description": "You find ancient carvings on a lakeside boulder.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 6,
+      "description": "A sudden squall forces you to take shelter.",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 7,
+      "description": "The storm clears, revealing an island in the lake.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "An Elasmosaurus surfaces near your canoe!",
+      "action": {
+        "type": "battle",
+        "creatureId": "elasmosaurus"
+      }
+    },
+    {
+      "number": 9,
+      "description": "You reach the island and discover fossils.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "A cave entrance leads underground.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "You photograph rare aquatic plants.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 12,
+      "description": "The cave leads to a second, hidden lake.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 13,
+      "description": "Pterodactyls swoop overhead as you explore.",
+      "action": {
+        "type": "battle",
+        "creatureId": "pterodactyl"
+      }
+    },
+    {
+      "number": 14,
+      "description": "You find a cache of scientific specimens.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 15,
+      "description": "You return to shore with your discoveries. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true
+    }
+  ]
+}

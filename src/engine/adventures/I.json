@@ -1,0 +1,130 @@
+{
+  "id": "I",
+  "name": "Pinnacle",
+  "landmarkId": "pinnacle",
+  "totalFrames": 14,
+  "usefulTools": [
+    "rope",
+    "binoculars"
+  ],
+  "experienceCardBonus": {
+    "rope": 2,
+    "binoculars": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "The Pinnacle looms above the jungle canopy.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You begin the ascent up the sheer rock face.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "A loose handhold! You slip back.",
+      "action": {
+        "type": "moveBackward",
+        "frames": 1
+      }
+    },
+    {
+      "number": 4,
+      "description": "You find ancient carvings in the rock.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — the Lost World spread below you.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "A Pterodactyl swoops at you on the cliff face!",
+      "action": {
+        "type": "battle",
+        "creatureId": "pterodactyl"
+      }
+    },
+    {
+      "number": 7,
+      "description": "You find a cave halfway up the Pinnacle.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 8,
+      "description": "Inside the cave: a Dimetrodon nest!",
+      "action": {
+        "type": "battle",
+        "creatureId": "dimetrodon"
+      }
+    },
+    {
+      "number": 9,
+      "description": "You collect rare mineral samples.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event as the weather shifts.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "You film the panoramic view from near the summit.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 12,
+      "description": "You discover a route to escape the Lost World!",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 2
+      }
+    },
+    {
+      "number": 13,
+      "description": "You plant a flag at the summit.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "You descend with invaluable data. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true,
+      "isEscapeFrame": true
+    }
+  ]
+}

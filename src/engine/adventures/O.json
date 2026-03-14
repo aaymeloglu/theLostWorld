@@ -1,0 +1,146 @@
+{
+  "id": "O",
+  "name": "Megalosaurus Canyon",
+  "landmarkId": "landmark-extra",
+  "totalFrames": 16,
+  "usefulTools": [
+    "rope",
+    "machete",
+    "rifle"
+  ],
+  "experienceCardBonus": {
+    "rope": 1,
+    "machete": 1,
+    "rifle": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "The canyon walls tower on either side.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You find claw marks scoring the canyon walls.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "Deep growls echo through the canyon.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "description": "A Megalosaurus emerges from a side cave!",
+      "action": {
+        "type": "battle",
+        "creatureId": "megalosaurus"
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — the canyon at golden hour.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "You find the bones of a massive dinosaur.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 7,
+      "description": "A rock fall blocks the path!",
+      "action": {
+        "type": "moveBackward",
+        "frames": 3
+      }
+    },
+    {
+      "number": 8,
+      "description": "You discover a hidden side canyon.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 9,
+      "description": "Valuable geological samples abound.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event card as the canyon narrows.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "Another Megalosaurus attacks from ambush!",
+      "action": {
+        "type": "battle",
+        "creatureId": "megalosaurus"
+      }
+    },
+    {
+      "number": 12,
+      "description": "You film the predator hunting.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 13,
+      "description": "You find a complete Megalosaurus skeleton.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 2
+      }
+    },
+    {
+      "number": 14,
+      "description": "You lose a tool climbing a steep section.",
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 15,
+      "description": "The far end of the canyon opens to a vista.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 16,
+      "description": "You have conquered the canyon. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 4
+      },
+      "isComplete": true
+    }
+  ]
+}

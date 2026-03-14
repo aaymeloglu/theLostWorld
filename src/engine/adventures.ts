@@ -46,6 +46,22 @@ function isPlayerAtAdventureLocation(
   return false
 }
 
+/**
+ * Resolve which adventure, if any, the player can start from their current hex.
+ */
+export function getAvailableAdventureId(
+  state: GameState,
+  playerIndex: number,
+): string | null {
+  for (const adventureId of Object.keys(ADVENTURES)) {
+    if (isPlayerAtAdventureLocation(state, playerIndex, adventureId)) {
+      return adventureId
+    }
+  }
+
+  return null
+}
+
 // ---------------------------------------------------------------------------
 // Start Adventure
 // ---------------------------------------------------------------------------

@@ -1,0 +1,130 @@
+{
+  "id": "D",
+  "name": "Geyser",
+  "landmarkId": "landmark-d",
+  "totalFrames": 14,
+  "usefulTools": [
+    "protectiveClothing",
+    "rope"
+  ],
+  "experienceCardBonus": {
+    "protectiveClothing": 1,
+    "rope": 1
+  },
+  "frames": [
+    {
+      "number": 1,
+      "description": "Steam rises from the geyser field ahead.",
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 2,
+      "description": "You carefully navigate the bubbling mud pools.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 3,
+      "description": "A geyser erupts nearby! Scalding water everywhere.",
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 4,
+      "description": "You find mineral deposits of scientific value.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 5,
+      "description": "Camera opportunity — a spectacular eruption!",
+      "action": {
+        "type": "filming",
+        "vpAmount": 2
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 6,
+      "description": "The ground cracks beneath you. Fall back!",
+      "action": {
+        "type": "moveBackward",
+        "frames": 2
+      }
+    },
+    {
+      "number": 7,
+      "description": "A Dimetrodon basks near a warm pool.",
+      "action": {
+        "type": "battle",
+        "creatureId": "dimetrodon"
+      }
+    },
+    {
+      "number": 8,
+      "description": "You discover a cave warmed by geothermal heat.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 9,
+      "description": "Inside the cave, you find preserved specimens.",
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 10,
+      "description": "An event card triggers as the cave rumbles.",
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 11,
+      "description": "You emerge and photograph rare thermal life.",
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 12,
+      "description": "A Stegosaurus wanders into the geyser field.",
+      "action": {
+        "type": "battle",
+        "creatureId": "stegosaurus"
+      }
+    },
+    {
+      "number": 13,
+      "description": "You collect unique geological samples.",
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 14,
+      "description": "You map the entire geyser field. Adventure complete!",
+      "action": {
+        "type": "gainVP",
+        "amount": 3
+      },
+      "isComplete": true,
+      "isEscapeFrame": true
+    }
+  ]
+}

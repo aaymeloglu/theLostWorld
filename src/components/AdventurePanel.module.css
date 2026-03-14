@@ -1,0 +1,99 @@
+.panel {
+  composes: card from '../styles/common.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 12px 24px 0;
+  padding: 16px 18px;
+  border-width: 2px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.title {
+  margin: 4px 0 0;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--color-dark-brown);
+}
+
+.location {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #74552b;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.frameMeta {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(120, 80, 26, 0.12);
+  color: #654314;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.description {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-dark-brown);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primaryButton {
+  composes: btnVictorian from '../styles/common.module.css';
+  padding: 10px 18px;
+  font-size: 15px;
+}
+
+.cardList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cardButton {
+  composes: btnVictorian from '../styles/common.module.css';
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .panel {
+    margin: 10px 12px 0;
+  }
+
+  .header {
+    flex-direction: column;
+  }
+}
