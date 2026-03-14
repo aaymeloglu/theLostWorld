@@ -9,6 +9,8 @@
 import type { GameState } from './gameState'
 import { getSquare } from './board'
 import { getNeighbors } from './hexMap'
+import { getEventCard, getExperienceCard, applyEventEffect } from './cards'
+import { TOOLS } from './tools'
 
 // --- TrackActionChoice discriminated union ---
 
@@ -34,6 +36,7 @@ export function resolveTrackAction(
   action?: TrackActionChoice,
 ): GameState {
   const next = structuredClone(state)
+  next.cardNotification = null
   const player = next.players[next.currentPlayerIndex]
   const square = getSquare(player.movementTrackPosition)
 
@@ -77,26 +80,53 @@ export function resolveTrackAction(
     case 'experience': {
       // Draw one Experience Card from the deck
       if (next.experienceDeck.length === 0 && next.experienceDiscard.length > 0) {
-        // Shuffle discard into deck
         next.experienceDeck = shuffle([...next.experienceDiscard])
         next.experienceDiscard = []
       }
       if (next.experienceDeck.length > 0) {
-        const card = next.experienceDeck.shift()!
-        player.experienceCards.push(card)
+        const cardId = next.experienceDeck.shift()!
+        player.experienceCards.push(cardId)
+        const card = getExperienceCard(cardId)
+        next.gameLog.push(`${player.name} draws ${card.name} (movement ${card.movementValue}).`)
+        next.cardNotification = {
+          cardType: 'experience',
+          cardId,
+          name: card.name,
+          description: `Movement value: ${card.movementValue}${card.specialAbility ? ` | Special: ${card.specialAbility}` : ''}`,
+          immediate: false,
+        }
       }
       break
     }
 
     case 'event': {
-      // Draw one Event Card from the deck
+      // Draw one Event Card from the deck (uses drawEventCard logic from cards.ts)
       if (next.eventDeck.length === 0 && next.eventDiscard.length > 0) {
         next.eventDeck = shuffle([...next.eventDiscard])
         next.eventDiscard = []
       }
       if (next.eventDeck.length > 0) {
-        const card = next.eventDeck.shift()!
-        player.eventCards.push(card)
+        const cardId = next.eventDeck.shift()!
+        const card = getEventCard(cardId)
+
+        if (card.isImmediate) {
+          // Red cards: resolve immediately and discard
+          applyEventEffect(next, next.currentPlayerIndex, card)
+          next.eventDiscard.push(cardId)
+          next.gameLog.push(`${player.name} draws ${card.name} — ${card.description}`)
+        } else {
+          // Black cards: add to player's hand
+          player.eventCards.push(cardId)
+          next.gameLog.push(`${player.name} draws ${card.name}.`)
+        }
+
+        next.cardNotification = {
+          cardType: 'event',
+          cardId,
+          name: card.name,
+          description: card.description,
+          immediate: card.isImmediate,
+        }
       }
       break
     }
@@ -106,9 +136,18 @@ export function resolveTrackAction(
       if (next.toolPile.length > 0) {
         const toolId = next.toolPile.shift()!
         player.tools.push(toolId)
-        // If it's a Rifle, add 5 ammo
         if (toolId === 'rifle') {
           player.rifleAmmo.push(5)
+        }
+        const tool = TOOLS[toolId as keyof typeof TOOLS]
+        const toolName = tool?.name ?? toolId
+        next.gameLog.push(`${player.name} finds ${toolName}!`)
+        next.cardNotification = {
+          cardType: 'tool',
+          cardId: toolId,
+          name: toolName,
+          description: `${tool?.category === 'weapon' ? 'Weapon' : 'Tool'}`,
+          immediate: false,
         }
       }
       break

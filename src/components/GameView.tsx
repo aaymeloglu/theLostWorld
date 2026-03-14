@@ -78,8 +78,12 @@ export function GameView({
       </div>
 
       {revealEvent && (
-        <div className={styles.revealBanner} role="status" aria-live="polite">
-          <span className={styles.revealEyebrow}>New Discovery</span>
+        <div
+          className={`${styles.revealBanner} ${revealEvent.variant === 'event-bad' ? styles.revealBannerBad : revealEvent.variant === 'event-good' ? styles.revealBannerGood : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className={styles.revealEyebrow}>{revealEvent.eyebrow ?? 'New Discovery'}</span>
           <strong className={styles.revealTitle}>{revealEvent.title}</strong>
           <span className={styles.revealDescription}>{revealEvent.description}</span>
         </div>

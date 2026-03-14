@@ -140,12 +140,12 @@ describe('Experience', () => {
   it('draws a card from the deck and adds to player hand', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('experience')
-    state.experienceDeck = ['exp_1', 'exp_2', 'exp_3']
+    state.experienceDeck = ['exp_01', 'exp_02', 'exp_03']
 
     const next = resolveTrackAction(state)
 
-    expect(next.players[0].experienceCards).toEqual(['exp_1'])
-    expect(next.experienceDeck).toEqual(['exp_2', 'exp_3'])
+    expect(next.players[0].experienceCards).toEqual(['exp_01'])
+    expect(next.experienceDeck).toEqual(['exp_02', 'exp_03'])
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 
@@ -154,19 +154,19 @@ describe('Experience', () => {
     state.players[0].movementTrackPosition = squareIndexOfType('experience')
     state.players[0].pawnInCamp = true
     state.players[0].pawnHexId = 'camp'
-    state.experienceDeck = ['exp_1']
+    state.experienceDeck = ['exp_01']
 
     const next = resolveTrackAction(state)
 
     expect(next.players[0].experienceCards).toEqual([])
-    expect(next.experienceDeck).toEqual(['exp_1'])
+    expect(next.experienceDeck).toEqual(['exp_01'])
   })
 
   it('shuffles discard into deck when deck is empty', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('experience')
     state.experienceDeck = []
-    state.experienceDiscard = ['exp_a', 'exp_b', 'exp_c']
+    state.experienceDiscard = ['exp_10', 'exp_11', 'exp_12']
 
     const next = resolveTrackAction(state)
 
@@ -194,15 +194,34 @@ describe('Experience', () => {
 // === Event (section 5.35) ===
 
 describe('Event', () => {
-  it('draws a card from the deck and adds to player hand', () => {
+  it('draws a non-immediate card and adds to player hand', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('event')
-    state.eventDeck = ['evt_1', 'evt_2']
+    // evt_15 and evt_16 are non-immediate (black) cards
+    state.eventDeck = ['evt_15', 'evt_16']
 
     const next = resolveTrackAction(state)
 
-    expect(next.players[0].eventCards).toEqual(['evt_1'])
-    expect(next.eventDeck).toEqual(['evt_2'])
+    expect(next.players[0].eventCards).toEqual(['evt_15'])
+    expect(next.eventDeck).toEqual(['evt_16'])
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('draws an immediate (red) card, resolves it, and discards', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.players[0].victoryPoints = 10
+    // evt_04 is immediate: "Hostile Natives — lose 2 VP"
+    state.eventDeck = ['evt_04']
+
+    const next = resolveTrackAction(state)
+
+    // Immediate card should NOT be in hand
+    expect(next.players[0].eventCards).toEqual([])
+    // Card should be in discard
+    expect(next.eventDiscard).toContain('evt_04')
+    // Effect should have been applied (lose 2 VP)
+    expect(next.players[0].victoryPoints).toBe(8)
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 
@@ -211,25 +230,39 @@ describe('Event', () => {
     state.players[0].movementTrackPosition = squareIndexOfType('event')
     state.players[0].pawnInCamp = true
     state.players[0].pawnHexId = 'camp'
-    state.eventDeck = ['evt_1']
+    state.eventDeck = ['evt_15']
 
     const next = resolveTrackAction(state)
 
     expect(next.players[0].eventCards).toEqual([])
-    expect(next.eventDeck).toEqual(['evt_1'])
+    expect(next.eventDeck).toEqual(['evt_15'])
   })
 
   it('shuffles discard into deck when deck is empty', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('event')
     state.eventDeck = []
-    state.eventDiscard = ['evt_a', 'evt_b']
+    // Use valid non-immediate card IDs
+    state.eventDiscard = ['evt_15', 'evt_16']
 
     const next = resolveTrackAction(state)
 
     expect(next.players[0].eventCards).toHaveLength(1)
     expect(next.eventDiscard).toEqual([])
     expect(next.eventDeck).toHaveLength(1)
+  })
+
+  it('sets cardNotification with drawn card info', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.eventDeck = ['evt_15']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.cardNotification).not.toBeNull()
+    expect(next.cardNotification!.cardType).toBe('event')
+    expect(next.cardNotification!.cardId).toBe('evt_15')
+    expect(next.cardNotification!.immediate).toBe(false)
   })
 })
 
@@ -303,13 +336,13 @@ describe('Max Experience Cards', () => {
   it('allows drawing a 6th card (UI prompt to return one comes later)', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('experience')
-    state.players[0].experienceCards = ['exp_1', 'exp_2', 'exp_3', 'exp_4', 'exp_5']
-    state.experienceDeck = ['exp_6']
+    state.players[0].experienceCards = ['exp_01', 'exp_02', 'exp_03', 'exp_04', 'exp_05']
+    state.experienceDeck = ['exp_06']
 
     const next = resolveTrackAction(state)
 
     // For now, just allow the draw. The "must return one" will be a UI prompt later.
     expect(next.players[0].experienceCards).toHaveLength(6)
-    expect(next.players[0].experienceCards).toContain('exp_6')
+    expect(next.players[0].experienceCards).toContain('exp_06')
   })
 })

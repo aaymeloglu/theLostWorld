@@ -86,6 +86,16 @@ export interface GameState {
   extraTurn: boolean              // true if current player gets an extra turn (Find a Trail)
   volcanoActive: boolean          // true once the Volcano Event Card has been drawn (solitaire)
   gameLog: string[]              // human-readable log of game events
+  cardNotification: CardNotification | null  // transient: last card drawn from track action
+}
+
+/** Transient notification about a card drawn from a track action square. */
+export interface CardNotification {
+  cardType: 'event' | 'experience' | 'tool'
+  cardId: string
+  name: string
+  description: string
+  immediate: boolean             // true if resolved immediately (red event cards)
 }
 
 // --- Setup Options ---
@@ -204,5 +214,6 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     extraTurn: false,
     volcanoActive: false,
     gameLog: [],
+    cardNotification: null,
   }
 }

@@ -16,6 +16,8 @@ export interface RevealEvent {
   id: number
   title: string
   description: string
+  eyebrow?: string
+  variant?: 'discovery' | 'event-bad' | 'event-good' | 'card'
 }
 
 export interface GameController {
@@ -53,6 +55,39 @@ export function useGameController(): GameController {
       if (!prev) return prev
       try {
         const next = advanceTurn(prev, action)
+
+        // Show banner for card draws (track action resolution)
+        if (action.type === 'resolveTrackAction' && next.cardNotification) {
+          const notif = next.cardNotification
+          const variant = notif.cardType === 'event' && notif.immediate
+            ? 'event-bad'
+            : notif.cardType === 'event'
+              ? 'event-good'
+              : 'card'
+          const eyebrow = notif.cardType === 'event'
+            ? (notif.immediate ? 'Event Card — Immediate!' : 'Event Card')
+            : notif.cardType === 'experience'
+              ? 'Experience Card'
+              : 'Tool Found'
+          const event: RevealEvent = {
+            id: revealEventId.current,
+            title: notif.name,
+            description: notif.description,
+            eyebrow,
+            variant,
+          }
+          revealEventId.current += 1
+          setRevealEvent(event)
+          if (revealEventTimer.current !== null) {
+            window.clearTimeout(revealEventTimer.current)
+          }
+          revealEventTimer.current = window.setTimeout(() => {
+            setRevealEvent((current) => (current?.id === event.id ? null : current))
+            revealEventTimer.current = null
+          }, 3500)
+        }
+
+        // Show banner for hex tile reveals
         if (action.type === 'moveOnPlateau') {
           const event = buildRevealEvent(prev, next, action.targetHex, revealEventId.current)
           if (event) {
