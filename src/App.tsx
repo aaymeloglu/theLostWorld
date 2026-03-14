@@ -14,8 +14,10 @@ type AppView = 'menu' | 'setup' | 'playing'
 
 function App() {
   const [view, setView] = useState<AppView>('menu')
-  const { gameState, startGame, dispatch, rollDice, validTrackMoves, validHexMoves } =
-    useGameController()
+  const {
+    gameState, startGame, dispatch, rollDice, loadGame, hasExistingSave,
+    validTrackMoves, validHexMoves,
+  } = useGameController()
 
   const handleNewGame = () => {
     setView('setup')
@@ -32,7 +34,16 @@ function App() {
 
   switch (view) {
     case 'menu':
-      return <MainMenu onNewGame={handleNewGame} />
+      return (
+        <MainMenu
+          onNewGame={handleNewGame}
+          onLoadGame={(state) => {
+            loadGame(state)
+            setView('playing')
+          }}
+          hasExistingSave={hasExistingSave}
+        />
+      )
 
     case 'setup':
       return <GameSetup onStart={handleStartGame} onBack={handleBackToMenu} />
@@ -49,6 +60,7 @@ function App() {
           validHexMoves={validHexMoves}
           onRollDice={rollDice}
           onDispatch={dispatch}
+          onLoadGame={loadGame}
         />
       )
   }

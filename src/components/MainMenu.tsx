@@ -2,13 +2,36 @@
  * Main menu screen with Victorian expedition journal styling.
  */
 
+import { useState } from 'react'
 import { COLORS, FONTS } from '../styles/theme'
+import { loadAutoSave, hasSaveData } from '../engine/saveLoad'
+import { SaveLoadDialog } from './SaveLoadDialog'
+import type { GameState } from '../engine/gameState'
 
 interface MainMenuProps {
   onNewGame: () => void
+  onLoadGame: (state: GameState) => void
+  hasExistingSave: boolean
 }
 
-export function MainMenu({ onNewGame }: MainMenuProps) {
+export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuProps) {
+  const [showLoadDialog, setShowLoadDialog] = useState(false)
+  const [showNewGameWarning, setShowNewGameWarning] = useState(false)
+
+  const autoSaveState = loadAutoSave()
+
+  const handleNewGame = () => {
+    if (autoSaveState) {
+      setShowNewGameWarning(true)
+    } else {
+      onNewGame()
+    }
+  }
+
+  const handleContinue = () => {
+    if (autoSaveState) onLoadGame(autoSaveState)
+  }
+
   return (
     <div style={styles.container}>
       <div style={styles.card}>
@@ -23,16 +46,59 @@ export function MainMenu({ onNewGame }: MainMenuProps) {
         <div style={styles.divider} />
 
         <div style={styles.buttonGroup}>
-          <button style={styles.button} onClick={onNewGame}>
+          {autoSaveState && (
+            <button style={styles.button} onClick={handleContinue}>
+              Continue
+            </button>
+          )}
+
+          <button style={styles.button} onClick={handleNewGame}>
             New Game
           </button>
-          <button style={{ ...styles.button, ...styles.buttonDisabled }} disabled>
+
+          <button
+            style={hasExistingSave ? styles.button : { ...styles.button, ...styles.buttonDisabled }}
+            disabled={!hasExistingSave}
+            onClick={() => setShowLoadDialog(true)}
+          >
             Load Game
           </button>
         </div>
 
+        {showNewGameWarning && (
+          <div style={styles.warningOverlay}>
+            <div style={styles.warningBox}>
+              <p style={styles.warningText}>
+                This will overwrite your current game. Are you sure?
+              </p>
+              <div style={styles.warningButtons}>
+                <button style={styles.warningButton} onClick={onNewGame}>
+                  Yes, start new
+                </button>
+                <button
+                  style={styles.warningButton}
+                  onClick={() => setShowNewGameWarning(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div style={styles.ornamentBottom}>--- * ---</div>
       </div>
+
+      {showLoadDialog && (
+        <SaveLoadDialog
+          mode="load"
+          onLoad={(state) => {
+            setShowLoadDialog(false)
+            onLoadGame(state)
+          }}
+          onClose={() => setShowLoadDialog(false)}
+        />
+      )}
     </div>
   )
 }
@@ -115,5 +181,44 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 18,
     marginTop: 32,
     letterSpacing: 8,
+  },
+  warningOverlay: {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(0, 0, 0, 0.5)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1000,
+  },
+  warningBox: {
+    background: COLORS.parchment,
+    border: `2px solid ${COLORS.dangerRed}`,
+    borderRadius: 8,
+    padding: '24px 32px',
+    textAlign: 'center',
+    maxWidth: 400,
+  },
+  warningText: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    color: COLORS.darkBrown,
+    margin: '0 0 16px',
+  },
+  warningButtons: {
+    display: 'flex',
+    gap: 12,
+    justifyContent: 'center',
+  },
+  warningButton: {
+    fontFamily: FONTS.heading,
+    fontSize: 14,
+    padding: '8px 20px',
+    background: `linear-gradient(to bottom, ${COLORS.darkBrown}, #1a0f00)`,
+    color: COLORS.parchment,
+    border: `1px solid ${COLORS.gold}`,
+    borderRadius: 4,
+    cursor: 'pointer',
+    letterSpacing: 1,
   },
 }

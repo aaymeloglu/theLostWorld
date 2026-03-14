@@ -2,6 +2,7 @@
  * Main in-game layout: top bar, left panel, canvas, right panel, bottom action bar.
  */
 
+import { useState } from 'react'
 import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
 import { BoardCanvas } from '../canvas/BoardCanvas'
@@ -9,6 +10,7 @@ import { PlayerPanel } from './PlayerPanel'
 import { DiceDisplay } from './DiceDisplay'
 import { GameLog } from './GameLog'
 import { ActionPanel } from './ActionPanel'
+import { SaveLoadDialog } from './SaveLoadDialog'
 import { COLORS, FONTS, PLAYER_COLOR_MAP } from '../styles/theme'
 
 interface GameViewProps {
@@ -17,6 +19,7 @@ interface GameViewProps {
   validHexMoves: string[]
   onRollDice: () => void
   onDispatch: (action: TurnAction) => void
+  onLoadGame?: (state: GameState) => void
 }
 
 export function GameView({
@@ -25,7 +28,9 @@ export function GameView({
   validHexMoves,
   onRollDice,
   onDispatch,
+  onLoadGame,
 }: GameViewProps) {
+  const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color] ?? COLORS.gold
 
@@ -57,7 +62,15 @@ export function GameView({
         <span style={{ ...styles.currentPlayer, color: playerColor }}>
           {currentPlayer.name}'s Turn
         </span>
-        <span style={styles.phaseInfo}>{formatPhase(gameState.turnPhase)}</span>
+        <div style={styles.topBarRight}>
+          <span style={styles.phaseInfo}>{formatPhase(gameState.turnPhase)}</span>
+          <button
+            style={styles.saveLoadButton}
+            onClick={() => setShowSaveLoad('save')}
+          >
+            Save/Load
+          </button>
+        </div>
       </div>
 
       {/* Main content area */}
@@ -94,6 +107,18 @@ export function GameView({
         onEndTurn={handleEndTurn}
         diceRoll={gameState.currentDiceRoll}
       />
+
+      {showSaveLoad && (
+        <SaveLoadDialog
+          mode={showSaveLoad}
+          currentState={gameState}
+          onLoad={(state) => {
+            setShowSaveLoad(null)
+            if (onLoadGame) onLoadGame(state)
+          }}
+          onClose={() => setShowSaveLoad(null)}
+        />
+      )}
     </div>
   )
 }
@@ -142,9 +167,25 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 18,
     fontWeight: 400,
   },
+  topBarRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 16,
+  },
   phaseInfo: {
     fontSize: 14,
     opacity: 0.8,
+  },
+  saveLoadButton: {
+    fontFamily: FONTS.heading,
+    fontSize: 12,
+    padding: '4px 12px',
+    background: 'transparent',
+    color: COLORS.goldLight,
+    border: `1px solid ${COLORS.goldLight}`,
+    borderRadius: 3,
+    cursor: 'pointer',
+    letterSpacing: 1,
   },
   mainArea: {
     display: 'flex',

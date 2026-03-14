@@ -9,12 +9,16 @@ import { rollDice as rollDiceEngine } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
+import { autoSave, loadAutoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 
 export interface GameController {
   gameState: GameState | null
   startGame: (options: GameSetupOptions) => void
   dispatch: (action: TurnAction) => void
   rollDice: () => void
+  loadGame: (state: GameState) => void
+  saveGame: (slot: number, name?: string) => void
+  hasExistingSave: boolean
   validTrackMoves: number[]
   validHexMoves: string[]
 }
@@ -33,6 +37,7 @@ export function useGameController(): GameController {
       if (!prev) return prev
       try {
         const next = advanceTurn(prev, action)
+        autoSave(next)
         return next
       } catch (e) {
         console.error('Action failed:', e)
@@ -52,6 +57,7 @@ export function useGameController(): GameController {
           ...next.gameLog,
           `${player.name} rolls ${diceRoll[0]} + ${diceRoll[1]} = ${diceRoll[0] + diceRoll[1]}.`,
         ]
+        autoSave(next)
         return next
       } catch (e) {
         console.error('Roll failed:', e)
@@ -59,6 +65,19 @@ export function useGameController(): GameController {
       }
     })
   }, [])
+
+  const loadGame = useCallback((state: GameState) => {
+    setGameState(state)
+  }, [])
+
+  const saveGame = useCallback((slot: number, name?: string) => {
+    setGameState((prev) => {
+      if (prev) saveToSlot(prev, slot, name)
+      return prev
+    })
+  }, [])
+
+  const hasExistingSave = hasSaveData()
 
   // Compute valid moves based on current phase
   let validTrackMoves: number[] = []
@@ -90,6 +109,9 @@ export function useGameController(): GameController {
     startGame,
     dispatch,
     rollDice,
+    loadGame,
+    saveGame,
+    hasExistingSave,
     validTrackMoves,
     validHexMoves,
   }

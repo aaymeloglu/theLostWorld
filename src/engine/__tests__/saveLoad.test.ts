@@ -1,0 +1,177 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import {
+  autoSave,
+  loadAutoSave,
+  saveToSlot,
+  loadFromSlot,
+  deleteSlot,
+  getSaveSlots,
+  hasSaveData,
+  AUTOSAVE_KEY,
+  SAVE_SLOT_PREFIX,
+  type StorageBackend,
+} from '../saveLoad'
+import { createInitialGameState, type GameState } from '../gameState'
+
+/** Simple in-memory mock of the Web Storage API. */
+function createMockStorage(): StorageBackend & { _data: Map<string, string> } {
+  const data = new Map<string, string>()
+  return {
+    _data: data,
+    getItem(key: string) {
+      return data.get(key) ?? null
+    },
+    setItem(key: string, value: string) {
+      data.set(key, value)
+    },
+    removeItem(key: string) {
+      data.delete(key)
+    },
+  }
+}
+
+function makeTestState(overrides?: Partial<GameState>): GameState {
+  const state = createInitialGameState({
+    playerCount: 2,
+    aiPlayers: [],
+    playerNames: ['Alice', 'Bob'],
+  })
+  return { ...state, ...overrides }
+}
+
+describe('Save/Load Engine', () => {
+  let storage: ReturnType<typeof createMockStorage>
+
+  beforeEach(() => {
+    storage = createMockStorage()
+  })
+
+  describe('autoSave', () => {
+    it('stores state in localStorage', () => {
+      const state = makeTestState()
+      autoSave(state, storage)
+      const stored = storage.getItem(AUTOSAVE_KEY)
+      expect(stored).not.toBeNull()
+      const parsed = JSON.parse(stored!)
+      expect(parsed.turnNumber).toBe(state.turnNumber)
+      expect(parsed.players).toHaveLength(2)
+    })
+  })
+
+  describe('loadAutoSave', () => {
+    it('retrieves and deserializes state correctly', () => {
+      const state = makeTestState({ turnNumber: 7 })
+      autoSave(state, storage)
+      const loaded = loadAutoSave(storage)
+      expect(loaded).not.toBeNull()
+      expect(loaded!.turnNumber).toBe(7)
+      expect(loaded!.players[0].name).toBe('Alice')
+      expect(loaded!.players[1].name).toBe('Bob')
+    })
+
+    it('returns null when no save exists', () => {
+      const loaded = loadAutoSave(storage)
+      expect(loaded).toBeNull()
+    })
+
+    it('returns null for corrupt data (does not throw)', () => {
+      storage.setItem(AUTOSAVE_KEY, '{invalid json!!!}')
+      const loaded = loadAutoSave(storage)
+      expect(loaded).toBeNull()
+    })
+  })
+
+  describe('saveToSlot', () => {
+    it('stores state with metadata', () => {
+      const state = makeTestState({ turnNumber: 5 })
+      saveToSlot(state, 1, 'My Save', storage)
+      const raw = storage.getItem(SAVE_SLOT_PREFIX + '1')
+      expect(raw).not.toBeNull()
+      const parsed = JSON.parse(raw!)
+      expect(parsed.info.slotNumber).toBe(1)
+      expect(parsed.info.name).toBe('My Save')
+      expect(parsed.info.turnNumber).toBe(5)
+      expect(parsed.info.playerCount).toBe(2)
+      expect(parsed.info.currentPlayer).toBe('Alice')
+      expect(parsed.info.victoryPoints).toEqual([0, 0])
+      expect(parsed.info.timestamp).toBeGreaterThan(0)
+      expect(parsed.state.turnNumber).toBe(5)
+    })
+
+    it('defaults name to "Save [slot] - Turn [turn]"', () => {
+      const state = makeTestState({ turnNumber: 3 })
+      saveToSlot(state, 2, undefined, storage)
+      const raw = storage.getItem(SAVE_SLOT_PREFIX + '2')
+      const parsed = JSON.parse(raw!)
+      expect(parsed.info.name).toBe('Save 2 - Turn 3')
+    })
+  })
+
+  describe('loadFromSlot', () => {
+    it('retrieves correct state', () => {
+      const state = makeTestState({ turnNumber: 12 })
+      saveToSlot(state, 3, 'Test', storage)
+      const loaded = loadFromSlot(3, storage)
+      expect(loaded).not.toBeNull()
+      expect(loaded!.turnNumber).toBe(12)
+    })
+
+    it('returns null for empty slot', () => {
+      expect(loadFromSlot(1, storage)).toBeNull()
+    })
+
+    it('returns null for corrupt data', () => {
+      storage.setItem(SAVE_SLOT_PREFIX + '1', 'not json')
+      expect(loadFromSlot(1, storage)).toBeNull()
+    })
+  })
+
+  describe('deleteSlot', () => {
+    it('removes the slot', () => {
+      const state = makeTestState()
+      saveToSlot(state, 1, 'Delete Me', storage)
+      expect(loadFromSlot(1, storage)).not.toBeNull()
+      deleteSlot(1, storage)
+      expect(loadFromSlot(1, storage)).toBeNull()
+    })
+  })
+
+  describe('getSaveSlots', () => {
+    it('returns array of 5 slots, null for empty', () => {
+      const slots = getSaveSlots(storage)
+      expect(slots).toHaveLength(5)
+      expect(slots.every((s) => s === null)).toBe(true)
+    })
+
+    it('returns correct info for populated slots', () => {
+      const state = makeTestState({ turnNumber: 4 })
+      saveToSlot(state, 1, 'Slot One', storage)
+      saveToSlot(state, 3, 'Slot Three', storage)
+      const slots = getSaveSlots(storage)
+      expect(slots[0]).not.toBeNull()
+      expect(slots[0]!.name).toBe('Slot One')
+      expect(slots[0]!.slotNumber).toBe(1)
+      expect(slots[1]).toBeNull()
+      expect(slots[2]).not.toBeNull()
+      expect(slots[2]!.name).toBe('Slot Three')
+      expect(slots[3]).toBeNull()
+      expect(slots[4]).toBeNull()
+    })
+  })
+
+  describe('hasSaveData', () => {
+    it('returns false when empty', () => {
+      expect(hasSaveData(storage)).toBe(false)
+    })
+
+    it('returns true when autosave exists', () => {
+      autoSave(makeTestState(), storage)
+      expect(hasSaveData(storage)).toBe(true)
+    })
+
+    it('returns true when a slot has data', () => {
+      saveToSlot(makeTestState(), 2, 'Test', storage)
+      expect(hasSaveData(storage)).toBe(true)
+    })
+  })
+})
