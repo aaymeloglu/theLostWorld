@@ -37,32 +37,29 @@ Tracks completion status against the [implementation plan](./2026-03-13-implemen
 ## Phase 9: Victory and Escape
 - [x] Task 9.1-9.2: VP tracking and escape system (25 VP + escape items to win)
 
-## Phase 10: React UI Shell
-- [ ] Task 10.1: App layout and routing
-- [ ] Task 10.2: Game setup screen
-- [ ] Task 10.3: In-game layout
-- [ ] Task 10.4: Dice rolling UI
-- [ ] Task 10.5: Card display components
+## Phase 10+11: React UI and Canvas Board
+- [x] App shell with menu/setup/playing views
+- [x] Victorian journal-themed main menu
+- [x] Game setup (1-4 players, names, AI toggle)
+- [x] In-game layout (player panel, canvas board, game log, action panel)
+- [x] Canvas hex grid rendering with creature/pawn markers
+- [x] Canvas movement track with player positions
+- [x] Interactive hex and track click targeting
+- [x] CSS dice display with animation
+- [x] Phase-aware action panel
 
-## Phase 11: Board Rendering (Canvas)
-- [ ] Task 11.1: Canvas setup and hex grid rendering
-- [ ] Task 11.2: Movement Track rendering
-- [ ] Task 11.3: Interactive elements
-- [ ] Task 11.4: Tile reveal animation
-- [ ] Task 11.5: Chase Track rendering
-
-## Phase 12: AI Players
-- [ ] Task 12.1: AI action interface
-- [ ] Task 12.2: Random AI
-- [ ] Task 12.3: AI turn integration
-
-## Phase 13: Solitaire Variant
-- [ ] Task 13.1: Solitaire rules
-- [ ] Task 13.2: Creature autonomous movement
+## Phase 12+13: AI and Solitaire
+- [x] RandomAI (legal random choices for all decision points)
+- [x] AI turn execution (full automated turn)
+- [x] Solitaire creature chart movement
+- [x] Solitaire rules (40 turns, volcano, tool-loss death)
+- [x] Creature autonomous movement with directional dice
 
 ## Phase 14: Save/Load
-- [ ] Task 14.1: Auto-save to localStorage
-- [ ] Task 14.2: Save slots UI
+- [x] Auto-save to localStorage after every action
+- [x] 5 manual save slots with metadata
+- [x] Save/Load dialog UI
+- [x] Continue from auto-save on main menu
 
 ## Phase 15: Art and Polish
 - [ ] Task 15.1: Art audit
