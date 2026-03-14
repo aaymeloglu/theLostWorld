@@ -10,53 +10,13 @@ import type { GameState } from './gameState'
 import {
   ADVENTURES,
   REPEATABLE_ESCAPE_ADVENTURES,
-  type AdventureChart,
   type AdventureFrame,
-  type FrameAction,
 } from './adventureData'
 import { getHex } from './hexMap'
-import { ALL_TILES } from './tiles'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/**
- * Find which adventure IDs are available at a given hex.
- * A hex can host an adventure if:
- *   - It's a landmark with an adventureChartId, OR
- *   - It's an unexplored tile that was revealed and has an adventureChartId
- */
-function getAdventureIdsAtHex(hexId: string): string[] {
-  const ids: string[] = []
-
-  // Check the hex map (visible landmarks)
-  const hex = getHex(hexId)
-  if (hex?.adventureChartId) {
-    ids.push(hex.adventureChartId)
-  }
-
-  // Check tiles (revealed unexplored sites that are landmarks)
-  for (const tile of ALL_TILES) {
-    if (tile.adventureChartId) {
-      const adventure = ADVENTURES[tile.adventureChartId]
-      if (adventure && adventure.landmarkId === tile.id) {
-        // The tile's id matches the adventure's landmarkId
-        // We need to check if this tile is at the player's hex
-        // This happens when the tile has been revealed at this hex
-      }
-    }
-  }
-
-  // Also check: is the hexId itself a landmarkId for any adventure?
-  for (const adventure of Object.values(ADVENTURES)) {
-    if (adventure.landmarkId === hexId && !ids.includes(adventure.id)) {
-      ids.push(adventure.id)
-    }
-  }
-
-  return ids
-}
 
 /**
  * Check if a player is on a hex that hosts the given adventure.
@@ -218,7 +178,7 @@ export function advanceAdventure(
   )
 
   // Resolve frame action
-  const result = resolveFrameAction(newState, playerIndex, frame, adventure)
+  const result = resolveFrameAction(newState, playerIndex, frame)
 
   return result
 }
@@ -230,7 +190,6 @@ function resolveFrameAction(
   state: GameState,
   playerIndex: number,
   frame: AdventureFrame,
-  adventure: AdventureChart,
 ): AdvanceAdventureResult {
   const player = state.players[playerIndex]
   let startedCombat = false

@@ -5,7 +5,6 @@
  * It is fully JSON-serializable for save/load and multiplayer sync.
  */
 
-import type { CreatureId } from './creatures'
 import type { ToolId } from './tools'
 import { TOOLS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'

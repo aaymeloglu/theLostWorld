@@ -3,7 +3,6 @@ import {
   TOOLS,
   getTool,
   ESCAPE_ITEM_TOOLS,
-  type ToolId,
   type ToolCategory,
 } from '../tools'
 

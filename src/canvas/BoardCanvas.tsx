@@ -6,13 +6,13 @@
 
 import { useRef, useEffect, useCallback, useState } from 'react'
 import type { GameState } from '../engine/gameState'
-import { HEX_MAP, getHex } from '../engine/hexMap'
+import { HEX_MAP } from '../engine/hexMap'
 import type { Hex } from '../engine/hexMap'
 import { MOVEMENT_TRACK } from '../engine/board'
 import { CREATURES } from '../engine/creatures'
 import type { CreatureId } from '../engine/creatures'
 import { getTileById } from '../engine/tiles'
-import { COLORS, PLAYER_COLOR_MAP, FONTS } from '../styles/theme'
+import { COLORS, FONTS } from '../styles/theme'
 import {
   hexToPixel,
   pixelToHex,
@@ -21,7 +21,7 @@ import {
   drawHexHighlight,
   drawPlayerPawn,
   drawCreatureMarker,
-  getTrackSquarePosition,
+  getTrackSquareBounds,
   drawTrackSquare,
   drawTrackPlayerMarker,
 } from './hexRenderer'
@@ -36,8 +36,7 @@ interface BoardCanvasProps {
 
 // Layout constants
 const HEX_SIZE = 30
-const TRACK_SQUARE_SIZE = 40
-const TRACK_MARGIN = 50
+const BOARD_PADDING = 20
 
 // Precompute hex array and coord lookup (HEX_MAP is immutable)
 const ALL_HEXES = Object.values(HEX_MAP)
@@ -70,7 +69,7 @@ const LANDMARK_FULL_NAMES: Record<string, string> = {
 // Track square type descriptions
 const SQUARE_TYPE_DESCRIPTIONS: Record<string, string> = {
   climbTree: 'Climb a Tree — peek at a nearby unexplored tile',
-  findTrail: 'Find a Trail — move extra hexes on the plateau',
+  findTrail: 'Find a Path — take an extra turn',
   moveCreature: 'Move a Creature — relocate a dinosaur on the map',
   experience: 'Experience — draw an experience card',
   event: 'Event — draw an event card',
@@ -105,20 +104,21 @@ function hitTest(
   my: number,
   layout: { trackLeft: number; trackTop: number; trackWidth: number; trackHeight: number; hexCenterX: number; hexCenterY: number },
 ): HitResult {
-  // Check track squares
-  const totalSquares = MOVEMENT_TRACK.length
-  for (let i = 0; i < totalSquares; i++) {
-    const [sx, sy] = getTrackSquarePosition(
-      i,
-      totalSquares,
+  for (let i = 0; i < MOVEMENT_TRACK.length; i++) {
+    const bounds = getTrackSquareBounds(
+      MOVEMENT_TRACK[i],
       layout.trackLeft,
       layout.trackTop,
       layout.trackWidth,
       layout.trackHeight,
-      TRACK_SQUARE_SIZE,
     )
-    const half = TRACK_SQUARE_SIZE / 2
-    if (mx >= sx - half && mx <= sx + half && my >= sy - half && my <= sy + half) {
+
+    if (
+      mx >= bounds.left
+      && mx <= bounds.left + bounds.width
+      && my >= bounds.top
+      && my <= bounds.top + bounds.height
+    ) {
       return { type: 'track', index: i }
     }
   }
@@ -181,19 +181,18 @@ export function BoardCanvas({
 
   // Compute layout dimensions
   const getLayout = useCallback((width: number, height: number) => {
-    const trackPadding = TRACK_MARGIN + TRACK_SQUARE_SIZE
-    const hexAreaLeft = trackPadding + 10
-    const hexAreaTop = trackPadding + 10
-    const hexAreaWidth = width - trackPadding * 2 - 20
-    const hexAreaHeight = height - trackPadding * 2 - 20
-    const hexCenterX = hexAreaLeft + hexAreaWidth / 2
-    const hexCenterY = hexAreaTop + hexAreaHeight / 2
+    const trackLeft = BOARD_PADDING
+    const trackTop = BOARD_PADDING
+    const trackWidth = width - BOARD_PADDING * 2
+    const trackHeight = height - BOARD_PADDING * 2
+    const hexCenterX = trackLeft + trackWidth * 0.5
+    const hexCenterY = trackTop + trackHeight * 0.56
 
     return {
-      trackLeft: TRACK_MARGIN,
-      trackTop: TRACK_MARGIN,
-      trackWidth: width - TRACK_MARGIN * 2,
-      trackHeight: height - TRACK_MARGIN * 2,
+      trackLeft,
+      trackTop,
+      trackWidth,
+      trackHeight,
       hexCenterX,
       hexCenterY,
     }
@@ -215,7 +214,7 @@ export function BoardCanvas({
       const layout = getLayout(width, height)
 
       // --- Draw outer movement track ---
-      drawMovementTrack(ctx, layout, width, height)
+      drawMovementTrack(ctx, layout)
 
       // --- Draw inner hex plateau ---
       drawHexPlateau(ctx, layout)
@@ -229,53 +228,38 @@ export function BoardCanvas({
   function drawMovementTrack(
     ctx: CanvasRenderingContext2D,
     layout: ReturnType<typeof getLayout>,
-    width: number,
-    height: number,
   ) {
-    // Draw track border area
+    ctx.fillStyle = COLORS.parchmentLight
+    ctx.fillRect(layout.trackLeft, layout.trackTop, layout.trackWidth, layout.trackHeight)
+
     ctx.strokeStyle = COLORS.gold
     ctx.lineWidth = 2
     ctx.strokeRect(layout.trackLeft, layout.trackTop, layout.trackWidth, layout.trackHeight)
 
-    const totalSquares = MOVEMENT_TRACK.length
-
-    for (let i = 0; i < totalSquares; i++) {
+    for (let i = 0; i < MOVEMENT_TRACK.length; i++) {
       const sq = MOVEMENT_TRACK[i]
-      const [x, y] = getTrackSquarePosition(
-        i,
-        totalSquares,
+      const bounds = getTrackSquareBounds(
+        sq,
         layout.trackLeft,
         layout.trackTop,
         layout.trackWidth,
         layout.trackHeight,
-        TRACK_SQUARE_SIZE,
       )
-
       const isHighlighted = validTrackSet.has(i)
 
-      drawTrackSquare(
-        ctx,
-        x,
-        y,
-        TRACK_SQUARE_SIZE,
-        sq.type,
-        sq.isCorner,
-        isHighlighted,
-        sq.vpRequired,
-      )
+      drawTrackSquare(ctx, sq, bounds, isHighlighted)
 
-      // Draw player markers on this track square
       const playersHere = playersByTrack[i]
       if (playersHere) {
         for (let pi = 0; pi < playersHere.length; pi++) {
           const playerIdx = playersHere[pi]
           drawTrackPlayerMarker(
             ctx,
-            x,
-            y,
+            bounds.centerX,
+            bounds.centerY,
             gameState.players[playerIdx].color,
             pi,
-            5,
+            Math.max(5, Math.min(bounds.width, bounds.height) * 0.12),
           )
         }
       }
@@ -296,9 +280,9 @@ export function BoardCanvas({
       )
 
       // Determine hex color
-      let fillColor = COLORS.emptyGreen
+      let fillColor: string = COLORS.emptyGreen
       let label = ''
-      let labelColor = COLORS.darkBrown
+      let labelColor: string = COLORS.darkBrown
 
       if (hex.isLandmark) {
         fillColor = hex.landmarkId === 'camp' ? COLORS.campBrown : COLORS.revealedGold

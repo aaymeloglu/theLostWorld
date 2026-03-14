@@ -9,7 +9,7 @@
  */
 
 import type { GameState } from './gameState'
-import { getHex, getNeighbors, HEX_MAP } from './hexMap'
+import { getHex, getNeighbors } from './hexMap'
 
 // ─── Helpers ────────────────────────────────────────────────────────
 

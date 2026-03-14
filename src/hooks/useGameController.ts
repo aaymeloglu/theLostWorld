@@ -9,7 +9,7 @@ import { rollDice as rollDiceEngine } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
-import { autoSave, loadAutoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
+import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 
 export interface GameController {
   gameState: GameState | null

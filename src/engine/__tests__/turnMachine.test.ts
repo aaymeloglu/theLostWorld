@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { advanceTurn, type TurnAction } from '../turnMachine'
+import { advanceTurn } from '../turnMachine'
 import { createInitialGameState, type GameState } from '../gameState'
 
 /** Helper: create a minimal 2-player game state starting at rollDice. */

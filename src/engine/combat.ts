@@ -10,7 +10,7 @@
 
 import type { Creature, CreatureId } from './creatures'
 import { CREATURES } from './creatures'
-import type { GameState, PlayerState, ChaseState } from './gameState'
+import type { GameState, PlayerState } from './gameState'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -83,6 +83,7 @@ export function calculateExpeditionStrength(
   dieRolls: number[],
   weaponChoices: WeaponChoice[],
 ): number {
+  void player
   // Count valid weapon choices (max 2 rifles)
   let rifleCount = 0
   const validChoices: WeaponChoice[] = []

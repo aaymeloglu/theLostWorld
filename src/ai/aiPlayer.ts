@@ -13,7 +13,7 @@ import type { WeaponChoice } from '../engine/combat'
 import type { TrackActionChoice } from '../engine/trackActions'
 import { resolveTrackAction } from '../engine/trackActions'
 import { advanceTurn } from '../engine/turnMachine'
-import { rollDice, rollSingleDie } from '../engine/dice'
+import { rollDice } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
@@ -51,7 +51,8 @@ export class RandomAI implements AIDecision {
     this.random = random
   }
 
-  chooseTrackMove(_state: GameState, validMoves: number[]): number {
+  chooseTrackMove(state: GameState, validMoves: number[]): number {
+    void state
     if (validMoves.length === 0) {
       throw new Error('RandomAI: no valid moves to choose from')
     }
@@ -94,7 +95,9 @@ export class RandomAI implements AIDecision {
     return choices
   }
 
-  chooseAdventureOrMove(_state: GameState, _playerIndex: number): 'adventure' | 'move' {
+  chooseAdventureOrMove(state: GameState, playerIndex: number): 'adventure' | 'move' {
+    void state
+    void playerIndex
     // 30% chance to attempt adventure if available
     return this.random() < 0.3 ? 'adventure' : 'move'
   }

@@ -3,7 +3,7 @@
  */
 
 import { useState } from 'react'
-import { loadAutoSave, hasSaveData } from '../engine/saveLoad'
+import { loadAutoSave } from '../engine/saveLoad'
 import { SaveLoadDialog } from './SaveLoadDialog'
 import type { GameState } from '../engine/gameState'
 import styles from './MainMenu.module.css'
