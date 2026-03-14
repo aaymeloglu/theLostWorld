@@ -39,10 +39,23 @@ describe('Hex Map', () => {
       }
     })
 
-    it('camp is at or near the center (0,0)', () => {
+    it('camp is at the bottom of the plateau (-2,4)', () => {
       const camp = getHexesByLandmarkId('camp')
-      expect(camp.coord.q).toBe(0)
-      expect(camp.coord.r).toBe(0)
+      expect(camp.coord.q).toBe(-2)
+      expect(camp.coord.r).toBe(4)
+    })
+
+    it('Watering Place is adjacent to Central Lake', () => {
+      const wp = getHexesByLandmarkId('wateringPlace')
+      const lake = getHexesByLandmarkId('centralLake')
+      const dist = hexDistance(wp.id, lake.id)
+      expect(dist).toBe(1)
+    })
+
+    it('Central Lake is at the center (0,0)', () => {
+      const lake = getHexesByLandmarkId('centralLake')
+      expect(lake.coord.q).toBe(0)
+      expect(lake.coord.r).toBe(0)
     })
 
     it('each landmark has its landmarkId as its hex id', () => {

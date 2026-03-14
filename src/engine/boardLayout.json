@@ -1,0 +1,54 @@
+{
+  "description": "Lost World plateau hex layout — matches the original 1987 Avalon Hill board",
+  "coordinateSystem": "axial (q, r) with pointy-top hex orientation",
+  "gridShape": {
+    "type": "ellipse",
+    "formula": "((q + r/2) / 5)² + (r / 4)² ≤ 1.05",
+    "note": "Wider than tall, matching the original board's landscape oval"
+  },
+  "landmarks": [
+    { "id": "centralLake",   "q":  0, "r":  0, "adventureChartId": "C",    "note": "center" },
+    { "id": "wateringPlace", "q":  0, "r":  1, "adventureChartId": null,   "note": "adjacent to Central Lake, just below" },
+    { "id": "camp",          "q": -2, "r":  4, "adventureChartId": null,   "note": "bottom center, connects to movement track" },
+    { "id": "indianCaves",   "q": -2, "r": -2, "adventureChartId": "F",   "note": "upper-left" },
+    { "id": "rockyTract",    "q":  4, "r": -2, "adventureChartId": "K",   "note": "upper-right" },
+    { "id": "pinnacle",      "q":  2, "r":  2, "adventureChartId": "I",   "note": "lower-right" },
+    { "id": "marsh",         "q":  2, "r":  0, "adventureChartId": null,   "note": "right of center" }
+  ],
+  "unexploredSites": [
+    { "q":  1, "r": -1, "ring": 1 },
+    { "q":  0, "r": -1, "ring": 1 },
+    { "q": -1, "r":  0, "ring": 1 },
+
+    { "q":  2, "r": -1, "ring": 2 },
+    { "q":  1, "r":  1, "ring": 2 },
+    { "q":  0, "r": -2, "ring": 2 },
+    { "q": -1, "r": -1, "ring": 2 },
+    { "q": -2, "r":  0, "ring": 2 },
+    { "q": -1, "r":  2, "ring": 2 },
+
+    { "q":  3, "r": -3, "ring": 3 },
+    { "q":  3, "r": -1, "ring": 3 },
+    { "q":  3, "r":  0, "ring": 3 },
+    { "q":  2, "r":  1, "ring": 3 },
+    { "q":  0, "r":  3, "ring": 3 },
+    { "q": -2, "r":  3, "ring": 3 },
+    { "q": -3, "r":  1, "ring": 3 },
+    { "q":  0, "r": -3, "ring": 3 },
+    { "q": -1, "r": -2, "ring": 3 },
+
+    { "q": -4, "r":  1, "ring": 4 },
+    { "q": -4, "r":  3, "ring": 4 },
+    { "q": -3, "r": -1, "ring": 4 },
+    { "q": -3, "r":  4, "ring": 4 },
+    { "q": -1, "r": -3, "ring": 4 },
+    { "q": -1, "r":  4, "ring": 4 },
+    { "q":  1, "r": -4, "ring": 4 },
+    { "q":  2, "r": -4, "ring": 4 },
+    { "q":  4, "r": -3, "ring": 4 },
+    { "q":  4, "r":  0, "ring": 4 },
+
+    { "q": -5, "r":  1, "ring": 5 },
+    { "q":  5, "r": -1, "ring": 5 }
+  ]
+}
