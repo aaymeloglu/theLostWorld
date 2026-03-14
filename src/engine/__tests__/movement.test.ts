@@ -137,6 +137,30 @@ describe('getValidTrackMoves', () => {
     expect(moves).toEqual([12])
   })
 
+  it('player standing on a blocked corner cannot move forward past it', () => {
+    // Bug: player lands on corner 9 with only 1 VP (needs 3), then on next turn
+    // rolls and moves forward past the gate without being checked.
+    const state = makeState({ position: 9, vp: 1 })
+    const moves = getValidTrackMoves(state, 0, 4)
+    // Should reverse at corner 9 and go backward all 4 steps: 8, 7, 6, 5
+    // NOT at square 13 (moving freely past the gate)
+    expect(moves).not.toContain(13)
+    expect(moves).toEqual([5])
+  })
+
+  it('player standing on a blocked corner with dice 2 reverses correctly', () => {
+    const state = makeState({ position: 9, vp: 0 })
+    const moves = getValidTrackMoves(state, 0, 2)
+    // All movement goes backward since they can't pass forward
+    expect(moves).toEqual([7])
+  })
+
+  it('player standing on a passable corner moves forward normally', () => {
+    const state = makeState({ position: 9, vp: 3 })
+    const moves = getValidTrackMoves(state, 0, 3)
+    expect(moves).toEqual([12])
+  })
+
   it('records corner as unlocked when passing through', () => {
     const state = makeState({ position: 7, vp: 3 })
     const moves = getValidTrackMoves(state, 0, 4)

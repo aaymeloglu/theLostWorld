@@ -54,6 +54,19 @@ function simulatePath(
   let forward = true
   const path: number[] = []
 
+  // If the player is already standing on a corner they can't pass,
+  // they must reverse immediately (they landed here on a previous turn).
+  // Exception: the Start square's VP gate only applies when wrapping around
+  // the board, not when departing it at game start.
+  const currentSquare = getSquare(current)
+  if (
+    currentSquare.isCorner &&
+    !currentSquare.isStart &&
+    !canPassCorner(state, playerIndex, current)
+  ) {
+    forward = false
+  }
+
   for (let step = 0; step < diceSum; step++) {
     // Compute next square in current direction
     const next = forward
