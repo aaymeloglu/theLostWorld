@@ -8,9 +8,9 @@ import {
 } from '../tools'
 
 describe('Tool data', () => {
-  it('has the correct number of tools (19 individual items)', () => {
+  it('has the correct number of tools (21 individual items)', () => {
     const toolIds = Object.keys(TOOLS)
-    expect(toolIds).toHaveLength(19)
+    expect(toolIds).toHaveLength(21)
   })
 
   describe('weapons', () => {
@@ -41,11 +41,11 @@ describe('Tool data', () => {
   })
 
   describe('set pairings', () => {
-    it('Horse and Protective Clothing are sets', () => {
-      const horse = getTool('horse')
+    it('Hose and Protective Clothing are sets', () => {
+      const hose = getTool('hose')
       const protectiveClothing = getTool('protectiveClothing')
-      expect(horse.setWith).toBe('protectiveClothing')
-      expect(protectiveClothing.setWith).toBe('horse')
+      expect(hose.setWith).toBe('protectiveClothing')
+      expect(protectiveClothing.setWith).toBe('hose')
     })
 
     it('Food Stores and Flashlight are sets', () => {
@@ -118,8 +118,8 @@ describe('Tool data', () => {
       expect(eggCrate.usefulIn).toContain('apatosaurus')
     })
 
-    it('Italian Caves Map is useful in Indian Caves', () => {
-      const map = getTool('italianCavesMap')
+    it('Indian Caves Map is useful in Indian Caves', () => {
+      const map = getTool('indianCavesMap')
       expect(map.usefulIn).toContain('indianCaves')
     })
 
@@ -141,6 +141,18 @@ describe('Tool data', () => {
     it('Flashlight is useful in Indian Caves', () => {
       const flashlight = getTool('flashlight')
       expect(flashlight.usefulIn).toContain('indianCaves')
+    })
+
+    it('Camera is a tool', () => {
+      const camera = getTool('camera')
+      expect(camera.category).toBe('tool')
+      expect(camera.name).toBe('Camera')
+    })
+
+    it('Pick is a tool useful in Lava Pit', () => {
+      const pick = getTool('pick')
+      expect(pick.category).toBe('tool')
+      expect(pick.usefulIn).toContain('lavaPit')
     })
 
     it('Fish Tank is useful in Central Lake', () => {

@@ -7,7 +7,7 @@
 
 import type { CreatureId } from './creatures'
 import type { ToolId } from './tools'
-import { TOOLS } from './tools'
+import { TOOLS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
 import { createExperienceDeck, createEventDeck } from './cards'
@@ -29,7 +29,7 @@ export type TurnPhase =
 
 export type PlayerColor = 'red' | 'blue' | 'green' | 'yellow'
 
-const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
+export const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
 
 export interface PlayerState {
   id: number
@@ -46,7 +46,6 @@ export interface PlayerState {
   rifleAmmo: number[]            // ammo remaining per rifle (e.g., [5, 5] for 2 rifles)
   allies: string[]               // 'indianAlly' | 'apemenAlly' with usage count
   escapeItems: string[]          // 'lostMap' | 'tarpaulin' | 'rope'
-  hasCamera: boolean
   lostTurn: boolean              // flipped on side, skip next turn
   currentAdventure: string | null  // adventure chart ID if in adventure
   currentAdventureFrame: number    // 0 if not in adventure
@@ -97,6 +96,7 @@ export interface GameSetupOptions {
   aiPlayers: number[]           // indices of AI-controlled players
   playerNames?: string[]        // optional custom names
   solitaire?: boolean
+  toolSelections?: ToolId[][]   // one array per player (picks before expansion)
 }
 
 // --- Initial creature placements ---
@@ -144,7 +144,6 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     rifleAmmo: [],
     allies: [],
     escapeItems: [],
-    hasCamera: false,
     lostTurn: false,
     currentAdventure: null,
     currentAdventureFrame: 0,
@@ -152,6 +151,23 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     turnsSinceStart: 0,
     cornersUnlocked: [],
   }))
+
+  // Apply tool selections
+  if (options.toolSelections) {
+    for (let i = 0; i < players.length; i++) {
+      const picks = options.toolSelections[i]
+      if (picks) {
+        const result = validateToolSelection(picks)
+        if (result.valid && result.expandedTools) {
+          players[i].tools = result.expandedTools
+          // Initialize rifle ammo (5 clips per rifle)
+          players[i].rifleAmmo = picks
+            .filter((t) => t === 'rifle')
+            .map(() => 5)
+        }
+      }
+    }
+  }
 
   // Assign tiles to unexplored hexes
   const unexploredHexIds = getUnexploredSiteHexIds()
