@@ -5,12 +5,20 @@
 import type { TurnPhase } from '../engine/gameState'
 import styles from './ActionPanel.module.css'
 
+interface ClimbTreePeek {
+  hexId: string
+  tileName: string
+  tileType: string
+}
+
 interface ActionPanelProps {
   phase: TurnPhase
   onRollDice: () => void
   onResolveTrackAction: () => void
   onEndTurn: () => void
   diceRoll: [number, number] | null
+  isClimbTree?: boolean
+  climbTreePeek?: ClimbTreePeek | null
 }
 
 export function ActionPanel({
@@ -19,6 +27,8 @@ export function ActionPanel({
   onResolveTrackAction,
   onEndTurn,
   diceRoll,
+  isClimbTree,
+  climbTreePeek,
 }: ActionPanelProps) {
   const renderContent = () => {
     switch (phase) {
@@ -42,6 +52,25 @@ export function ActionPanel({
         )
 
       case 'resolveTrackAction':
+        if (isClimbTree && climbTreePeek) {
+          return (
+            <>
+              <div className={styles.instruction}>
+                You peeked and found: <strong>{climbTreePeek.tileName}</strong>
+              </div>
+              <button className={styles.actionButton} onClick={onResolveTrackAction}>
+                Done Peeking
+              </button>
+            </>
+          )
+        }
+        if (isClimbTree) {
+          return (
+            <div className={styles.instruction}>
+              Select an unexplored tile on the map to peek at
+            </div>
+          )
+        }
         return (
           <button className={styles.actionButton} onClick={onResolveTrackAction}>
             Resolve Action

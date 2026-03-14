@@ -2,10 +2,12 @@
  * Main in-game layout: top bar, left panel, canvas, right panel, bottom action bar.
  */
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
 import type { RevealEvent } from '../hooks/useGameController'
+import { getSquare } from '../engine/board'
+import { getTileById } from '../engine/tiles'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import { PlayerPanel } from './PlayerPanel'
 import { DiceDisplay } from './DiceDisplay'
@@ -35,8 +37,15 @@ export function GameView({
   onLoadGame,
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
+  const [climbTreePeek, setClimbTreePeek] = useState<{ hexId: string; tileName: string; tileType: string } | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
+
+  // Detect if the current resolveTrackAction is a climbTree
+  const isClimbTreePhase =
+    gameState.turnPhase === 'resolveTrackAction' &&
+    !currentPlayer.pawnInCamp &&
+    getSquare(currentPlayer.movementTrackPosition).type === 'climbTree'
 
   const handleTrackSquareClick = (index: number) => {
     if (gameState.turnPhase === 'moveOnTrack') {
@@ -44,13 +53,23 @@ export function GameView({
     }
   }
 
-  const handleHexClick = (hexId: string) => {
+  const handleHexClick = useCallback((hexId: string) => {
     if (gameState.turnPhase === 'moveOnPlateau') {
       onDispatch({ type: 'moveOnPlateau', targetHex: hexId })
+    } else if (isClimbTreePhase && !climbTreePeek) {
+      // Peek at the unexplored tile
+      const tileId = gameState.unexploredTileAssignments[hexId]
+      if (tileId && !gameState.revealedHexes[hexId]) {
+        const tile = getTileById(tileId)
+        setClimbTreePeek({ hexId, tileName: tile.name, tileType: tile.type })
+      }
     }
-  }
+  }, [gameState, isClimbTreePhase, climbTreePeek, onDispatch])
 
   const handleResolveTrackAction = () => {
+    if (isClimbTreePhase && climbTreePeek) {
+      setClimbTreePeek(null)
+    }
     onDispatch({ type: 'resolveTrackAction' })
   }
 
@@ -99,6 +118,7 @@ export function GameView({
           gameState={gameState}
           validTrackMoves={validTrackMoves}
           validHexMoves={validHexMoves}
+          peekedHexId={climbTreePeek?.hexId}
           onTrackSquareClick={handleTrackSquareClick}
           onHexClick={handleHexClick}
         />
@@ -121,6 +141,8 @@ export function GameView({
         onResolveTrackAction={handleResolveTrackAction}
         onEndTurn={handleEndTurn}
         diceRoll={gameState.currentDiceRoll}
+        isClimbTree={isClimbTreePhase}
+        climbTreePeek={climbTreePeek}
       />
 
       {showSaveLoad && (
