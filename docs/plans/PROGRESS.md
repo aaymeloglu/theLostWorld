@@ -3,21 +3,21 @@
 Tracks completion status against the [implementation plan](./2026-03-13-implementation-plan.md).
 
 ## Phase 1: Project Scaffolding
-- [ ] Task 1.1: Initialize Vite + React + TypeScript project
+- [x] Task 1.1: Initialize Vite + React + TypeScript project
 
 ## Phase 2: Core Data Types and Game Constants
-- [ ] Task 2.1: Creature data
-- [ ] Task 2.2: Tool and weapon data
-- [ ] Task 2.3: Board topology — Movement Track
-- [ ] Task 2.4: Board topology — Lost World hex map
-- [ ] Task 2.5: Unexplored Site tiles
+- [x] Task 2.1: Creature data (12 creatures, stats from Creature Chart)
+- [x] Task 2.2: Tool and weapon data (19 tools, sets, escape items)
+- [x] Task 2.3: Board topology — Movement Track (48 squares, 4 VP-gated corners)
+- [x] Task 2.4: Board topology — Lost World hex map (61 hexes, 7 landmarks, 30 unexplored sites)
+- [x] Task 2.5: Unexplored Site tiles (30 tiles: 11 landmarks, 4 hazards, 5 discoveries, 10 nothing)
 
 ## Phase 3: Game State and Turn Machine
-- [ ] Task 3.1: Core GameState type
-- [ ] Task 3.2: Dice rolling
-- [ ] Task 3.3: Turn state machine
-- [ ] Task 3.4: Movement Track movement rules
-- [ ] Task 3.5: Lost World hex movement
+- [x] Task 3.1: Core GameState type (full state, initialization, JSON serializable)
+- [x] Task 3.2: Dice rolling (injectable randomness for testing)
+- [x] Task 3.3: Turn state machine (pure function, phase transitions, player cycling)
+- [x] Task 3.4: Movement Track movement rules (VP-gated corners, reversal logic)
+- [x] Task 3.5: Lost World hex movement (BFS pathfinding, blocking rules, Canoe check)
 
 ## Phase 4: Movement Track Actions
 - [ ] Task 4.1: Climb a Tree
