@@ -36,7 +36,7 @@ interface BoardCanvasProps {
 
 // Layout constants
 const HEX_SIZE = 30
-const TRACK_SQUARE_SIZE = 28
+const TRACK_SQUARE_SIZE = 40
 const TRACK_MARGIN = 50
 
 // Precompute hex array and coord lookup (HEX_MAP is immutable)
