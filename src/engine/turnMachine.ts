@@ -7,6 +7,7 @@
 
 import type { GameState, TurnPhase } from './gameState'
 import { getHex } from './hexMap'
+import { applyHazardReentry, revealTile } from './exploration'
 
 // --- TurnAction discriminated union ---
 
@@ -73,8 +74,9 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     case 'moveOnPlateau': {
       player.pawnHexId = action.targetHex
       player.pawnInCamp = action.targetHex === 'camp'
-      next.turnPhase = 'endTurn'
-      break
+      const afterArrival = resolvePlateauArrival(next, action.targetHex)
+      afterArrival.turnPhase = 'endTurn'
+      return afterArrival
     }
 
     case 'resolveEncounter': {
@@ -96,12 +98,30 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     }
 
     case 'endTurn': {
+      if (next.extraTurn) {
+        next.extraTurn = false
+        next.currentDiceRoll = null
+        next.turnPhase = 'rollDice'
+        break
+      }
       advanceToNextPlayer(next)
       break
     }
   }
 
   return next
+}
+
+function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
+  if (state.unexploredTileAssignments[targetHex] && !state.revealedHexes[targetHex]) {
+    return revealTile(state, targetHex)
+  }
+
+  if (state.revealedHexes[targetHex]?.startsWith('hazard')) {
+    return applyHazardReentry(state, targetHex)
+  }
+
+  return state
 }
 
 // --- End turn: advance to next player ---

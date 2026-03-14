@@ -2,7 +2,7 @@
  * Game controller hook — manages game state and dispatches actions.
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { createInitialGameState, type GameState, type GameSetupOptions } from '../engine/gameState'
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice as rollDiceEngine } from '../engine/dice'
@@ -10,6 +10,13 @@ import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
+import { getTileById } from '../engine/tiles'
+
+export interface RevealEvent {
+  id: number
+  title: string
+  description: string
+}
 
 export interface GameController {
   gameState: GameState | null
@@ -21,14 +28,23 @@ export interface GameController {
   hasExistingSave: boolean
   validTrackMoves: number[]
   validHexMoves: string[]
+  revealEvent: RevealEvent | null
 }
 
 export function useGameController(): GameController {
   const [gameState, setGameState] = useState<GameState | null>(null)
+  const [revealEvent, setRevealEvent] = useState<RevealEvent | null>(null)
+  const revealEventId = useRef(1)
+  const revealEventTimer = useRef<number | null>(null)
 
   const startGame = useCallback((options: GameSetupOptions) => {
     const state = createInitialGameState(options)
     state.gameLog.push('The expedition begins! Welcome to the Lost World.')
+    if (revealEventTimer.current !== null) {
+      window.clearTimeout(revealEventTimer.current)
+      revealEventTimer.current = null
+    }
+    setRevealEvent(null)
     setGameState(state)
   }, [])
 
@@ -37,6 +53,20 @@ export function useGameController(): GameController {
       if (!prev) return prev
       try {
         const next = advanceTurn(prev, action)
+        if (action.type === 'moveOnPlateau') {
+          const event = buildRevealEvent(prev, next, action.targetHex, revealEventId.current)
+          if (event) {
+            revealEventId.current += 1
+            setRevealEvent(event)
+            if (revealEventTimer.current !== null) {
+              window.clearTimeout(revealEventTimer.current)
+            }
+            revealEventTimer.current = window.setTimeout(() => {
+              setRevealEvent((current) => (current?.id === event.id ? null : current))
+              revealEventTimer.current = null
+            }, 2800)
+          }
+        }
         autoSave(next)
         return next
       } catch (e) {
@@ -67,6 +97,11 @@ export function useGameController(): GameController {
   }, [])
 
   const loadGame = useCallback((state: GameState) => {
+    if (revealEventTimer.current !== null) {
+      window.clearTimeout(revealEventTimer.current)
+      revealEventTimer.current = null
+    }
+    setRevealEvent(null)
     setGameState(state)
   }, [])
 
@@ -114,5 +149,35 @@ export function useGameController(): GameController {
     hasExistingSave,
     validTrackMoves,
     validHexMoves,
+    revealEvent,
   }
+}
+
+function buildRevealEvent(
+  previous: GameState,
+  next: GameState,
+  targetHex: string,
+  eventId: number,
+): RevealEvent | null {
+  const unexploredTileId = previous.unexploredTileAssignments[targetHex]
+  if (unexploredTileId) {
+    const tile = getTileById(unexploredTileId)
+    return {
+      id: eventId,
+      title: tile.name,
+      description: next.gameLog.at(-1) ?? `Expedition discovers ${tile.name}.`,
+    }
+  }
+
+  const revealedTileId = next.revealedHexes[targetHex]
+  if (revealedTileId?.startsWith('hazard') && next.gameLog.length > previous.gameLog.length) {
+    const tile = getTileById(revealedTileId)
+    return {
+      id: eventId,
+      title: tile.name,
+      description: next.gameLog.at(-1) ?? `Expedition enters ${tile.name}.`,
+    }
+  }
+
+  return null
 }
