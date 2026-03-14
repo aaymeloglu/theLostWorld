@@ -10,10 +10,9 @@ import { GameView } from './components/GameView'
 import { useGameController } from './hooks/useGameController'
 import { AI_DEFAULT_LOADOUT } from './engine/tools'
 import { PLAYER_COLOR_MAP } from './styles/theme'
-import type { GameSetupOptions, PlayerColor } from './engine/gameState'
+import { PLAYER_COLORS } from './engine/gameState'
+import type { GameSetupOptions } from './engine/gameState'
 import type { ToolId } from './engine/tools'
-
-const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
 
 type AppView = 'menu' | 'setup' | 'toolSelection' | 'playing'
 

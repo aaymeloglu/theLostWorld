@@ -29,7 +29,7 @@ export type TurnPhase =
 
 export type PlayerColor = 'red' | 'blue' | 'green' | 'yellow'
 
-const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
+export const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
 
 export interface PlayerState {
   id: number
@@ -96,7 +96,7 @@ export interface GameSetupOptions {
   aiPlayers: number[]           // indices of AI-controlled players
   playerNames?: string[]        // optional custom names
   solitaire?: boolean
-  toolSelections?: string[][]   // one ToolId[] per player (picks before expansion)
+  toolSelections?: ToolId[][]   // one array per player (picks before expansion)
 }
 
 // --- Initial creature placements ---
@@ -157,9 +157,9 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     for (let i = 0; i < players.length; i++) {
       const picks = options.toolSelections[i]
       if (picks) {
-        const result = validateToolSelection(picks as ToolId[])
+        const result = validateToolSelection(picks)
         if (result.valid && result.expandedTools) {
-          players[i].tools = result.expandedTools as string[]
+          players[i].tools = result.expandedTools
           // Initialize rifle ammo (5 clips per rifle)
           players[i].rifleAmmo = picks
             .filter((t) => t === 'rifle')

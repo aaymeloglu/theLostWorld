@@ -8,7 +8,7 @@ import {
 } from '../tools'
 
 describe('Tool data', () => {
-  it('has the correct number of tools (19 individual items)', () => {
+  it('has the correct number of tools (21 individual items)', () => {
     const toolIds = Object.keys(TOOLS)
     expect(toolIds).toHaveLength(21)
   })

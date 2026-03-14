@@ -43,9 +43,11 @@ function getDisplayTools() {
   return display
 }
 
+const DISPLAY_TOOLS = getDisplayTools()
+
 export function ToolSelection({ playerName, playerColor, onConfirm }: ToolSelectionProps) {
   const [counts, setCounts] = useState<Partial<Record<ToolId, number>>>({})
-  const displayTools = getDisplayTools()
+  const displayTools = DISPLAY_TOOLS
 
   const totalPicks = Object.values(counts).reduce((sum, c) => sum + (c ?? 0), 0)
 
