@@ -198,14 +198,24 @@ export function hexDistance(a: string, b: string): number {
   return axialDistance(hexA.coord, hexB.coord)
 }
 
+// Precomputed lookups
+const landmarkIdToHex = new Map<LandmarkId, Hex>()
+const unexploredSiteHexIds: string[] = []
+for (const hex of Object.values(hexMap)) {
+  if (hex.landmarkId) {
+    landmarkIdToHex.set(hex.landmarkId, hex)
+  }
+  if (!hex.isLandmark && !hex.initiallyVisible && unexploredCoordKeys.has(coordKey(hex.coord.q, hex.coord.r))) {
+    unexploredSiteHexIds.push(hex.id)
+  }
+}
+
 export function getHexesByLandmarkId(landmarkId: LandmarkId): Hex {
-  const hex = Object.values(HEX_MAP).find((h) => h.landmarkId === landmarkId)
+  const hex = landmarkIdToHex.get(landmarkId)
   if (!hex) throw new Error(`Landmark not found: ${landmarkId}`)
   return hex
 }
 
 export function getUnexploredSiteHexIds(): string[] {
-  return Object.values(HEX_MAP)
-    .filter((h) => !h.isLandmark && !h.initiallyVisible && unexploredCoordKeys.has(coordKey(h.coord.q, h.coord.r)))
-    .map((h) => h.id)
+  return unexploredSiteHexIds
 }

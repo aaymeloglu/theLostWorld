@@ -115,15 +115,11 @@ const INITIAL_CREATURE_PLACEMENTS: Record<string, string> = {
  * Excludes tarpaulin (found as a discovery tile on the plateau).
  * One marker per tool type.
  */
+import { shuffle } from './utils'
+
 function createShuffledToolPile(): string[] {
   const toolIds = Object.keys(TOOLS).filter((id) => id !== 'tarpaulin') as ToolId[]
-  // Fisher-Yates shuffle
-  const pile = [...toolIds]
-  for (let i = pile.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[pile[i], pile[j]] = [pile[j], pile[i]]
-  }
-  return pile
+  return shuffle(toolIds)
 }
 
 // --- Initialization ---

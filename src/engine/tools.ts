@@ -191,6 +191,8 @@ export function getTool(id: ToolId): Tool {
 }
 
 /**
- * Tools that double as escape items (Rope and Tarpaulin).
+ * Tools that double as escape items (derived from isEscapeItem flag).
  */
-export const ESCAPE_ITEM_TOOLS: ToolId[] = ['rope', 'tarpaulin']
+export const ESCAPE_ITEM_TOOLS: ToolId[] = (Object.values(TOOLS) as Tool[])
+  .filter((t) => t.isEscapeItem)
+  .map((t) => t.id)

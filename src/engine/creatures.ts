@@ -134,19 +134,20 @@ export function getCreature(id: CreatureId): Creature {
 }
 
 /**
+ * Precomputed dice roll → creature lookup (derived from creature data).
+ * Only includes rolls 2-9; rolls 10+ return null.
+ */
+const DICE_ROLL_MAP: Record<number, CreatureId> = {}
+for (const creature of Object.values(CREATURES)) {
+  if (creature.diceRoll !== null && creature.diceRoll <= 9) {
+    DICE_ROLL_MAP[creature.diceRoll] = creature.id
+  }
+}
+
+/**
  * Map a dice roll (2d6 sum) to the creature it spawns.
  * Returns null for rolls 10-12 (10 = player chooses Indians/Apemen, 11-12 = no creature).
  */
 export function getCreatureByDiceRoll(roll: number): CreatureId | null {
-  const diceRollMap: Record<number, CreatureId> = {
-    2: 'pterodactyl',
-    3: 'dimetrodon',
-    4: 'arthropleura',
-    5: 'iguanodon',
-    6: 'megalosaurus',
-    7: 'stegosaurus',
-    8: 'tyrannosaurus',
-    9: 'apatosaurus',
-  }
-  return diceRollMap[roll] ?? null
+  return DICE_ROLL_MAP[roll] ?? null
 }

@@ -223,17 +223,13 @@ export const ALL_TILES: UnexploredTile[] = [
   ...nothingHereTiles,
 ]
 
+import { shuffle } from './utils'
+
 /**
- * Returns a shuffled copy of all 30 tiles using Fisher-Yates shuffle.
- * Does not mutate ALL_TILES.
+ * Returns a shuffled copy of all 30 tiles. Does not mutate ALL_TILES.
  */
 export function createShuffledTileDeck(): UnexploredTile[] {
-  const deck = [...ALL_TILES]
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[deck[i], deck[j]] = [deck[j], deck[i]]
-  }
-  return deck
+  return shuffle(ALL_TILES)
 }
 
 /**

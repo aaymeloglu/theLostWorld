@@ -78,7 +78,7 @@ export function resolveTrackAction(
       // Draw one Experience Card from the deck
       if (next.experienceDeck.length === 0 && next.experienceDiscard.length > 0) {
         // Shuffle discard into deck
-        next.experienceDeck = shuffleArray([...next.experienceDiscard])
+        next.experienceDeck = shuffle([...next.experienceDiscard])
         next.experienceDiscard = []
       }
       if (next.experienceDeck.length > 0) {
@@ -91,7 +91,7 @@ export function resolveTrackAction(
     case 'event': {
       // Draw one Event Card from the deck
       if (next.eventDeck.length === 0 && next.eventDiscard.length > 0) {
-        next.eventDeck = shuffleArray([...next.eventDiscard])
+        next.eventDeck = shuffle([...next.eventDiscard])
         next.eventDiscard = []
       }
       if (next.eventDeck.length > 0) {
@@ -124,14 +124,4 @@ export function resolveTrackAction(
   return next
 }
 
-/**
- * Fisher-Yates shuffle (returns a new array).
- */
-function shuffleArray<T>(arr: T[]): T[] {
-  const result = [...arr]
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[result[i], result[j]] = [result[j], result[i]]
-  }
-  return result
-}
+import { shuffle } from './utils'
