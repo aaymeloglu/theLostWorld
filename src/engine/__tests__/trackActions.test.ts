@@ -1,0 +1,315 @@
+import { describe, it, expect } from 'vitest'
+import { createInitialGameState, type GameState } from '../gameState'
+import { resolveTrackAction, type TrackActionChoice } from '../trackActions'
+import { MOVEMENT_TRACK } from '../board'
+import { getNeighbors } from '../hexMap'
+
+/**
+ * Helper: create a 2-player game state and move player 0 out of camp
+ * so track actions take effect.
+ */
+function makeTestState(overrides?: Partial<GameState>): GameState {
+  const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+  // Move player out of camp so actions are not skipped
+  state.players[0].pawnInCamp = false
+  state.players[0].pawnHexId = 'hex_1_0'
+  state.turnPhase = 'resolveTrackAction'
+  if (overrides) {
+    Object.assign(state, overrides)
+  }
+  return state
+}
+
+/**
+ * Helper: find the index of the first square with a given type.
+ */
+function squareIndexOfType(type: string): number {
+  return MOVEMENT_TRACK.findIndex((s) => s.type === type)
+}
+
+// === Climb a Tree (section 5.31) ===
+
+describe('Climb a Tree', () => {
+  it('advances to moveOnPlateau (peeking is UI-only, no state change)', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('climbTree')
+
+    const next = resolveTrackAction(state, { type: 'climbTree', targetHex: 'hex_2_0' })
+
+    expect(next.turnPhase).toBe('moveOnPlateau')
+    // State should be essentially unchanged aside from phase
+    expect(next.players[0].experienceCards).toEqual([])
+    expect(next.players[0].tools).toEqual([])
+  })
+
+  it('is skipped when pawn is in Camp', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('climbTree')
+    state.players[0].pawnInCamp = true
+    state.players[0].pawnHexId = 'camp'
+
+    const next = resolveTrackAction(state)
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+})
+
+// === Find a Trail (section 5.32) ===
+
+describe('Find a Trail', () => {
+  it('sets extraTurn flag', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTrail')
+
+    const next = resolveTrackAction(state)
+
+    expect(next.extraTurn).toBe(true)
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('is skipped when pawn is in Camp (extraTurn stays false)', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTrail')
+    state.players[0].pawnInCamp = true
+    state.players[0].pawnHexId = 'camp'
+
+    const next = resolveTrackAction(state)
+
+    expect(next.extraTurn).toBe(false)
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+})
+
+// === Move a Creature (section 5.33) ===
+
+describe('Move a Creature', () => {
+  it('moves creature to an adjacent hex', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('moveCreature')
+    // Place a creature on a known hex
+    state.creaturePositions['pterodactyl'] = 'camp'
+    const campNeighbors = getNeighbors('camp')
+    expect(campNeighbors.length).toBeGreaterThan(0)
+    const targetHex = campNeighbors[0]
+
+    const next = resolveTrackAction(state, {
+      type: 'moveCreature',
+      creatureId: 'pterodactyl',
+      targetHex,
+    })
+
+    expect(next.creaturePositions['pterodactyl']).toBe(targetHex)
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('throws if target hex is not adjacent to creature', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('moveCreature')
+    state.creaturePositions['pterodactyl'] = 'camp'
+
+    expect(() =>
+      resolveTrackAction(state, {
+        type: 'moveCreature',
+        creatureId: 'pterodactyl',
+        targetHex: 'hex_4_0', // far away, not adjacent to camp
+      }),
+    ).toThrow(/not adjacent/)
+  })
+
+  it('is skipped when pawn is in Camp', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('moveCreature')
+    state.players[0].pawnInCamp = true
+    state.players[0].pawnHexId = 'camp'
+    state.creaturePositions['pterodactyl'] = 'camp'
+
+    const next = resolveTrackAction(state, {
+      type: 'moveCreature',
+      creatureId: 'pterodactyl',
+      targetHex: 'hex_1_0',
+    })
+
+    // Creature should NOT have moved
+    expect(next.creaturePositions['pterodactyl']).toBe('camp')
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+})
+
+// === Experience (section 5.34) ===
+
+describe('Experience', () => {
+  it('draws a card from the deck and adds to player hand', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('experience')
+    state.experienceDeck = ['exp_1', 'exp_2', 'exp_3']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].experienceCards).toEqual(['exp_1'])
+    expect(next.experienceDeck).toEqual(['exp_2', 'exp_3'])
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('is skipped when pawn is in Camp', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('experience')
+    state.players[0].pawnInCamp = true
+    state.players[0].pawnHexId = 'camp'
+    state.experienceDeck = ['exp_1']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].experienceCards).toEqual([])
+    expect(next.experienceDeck).toEqual(['exp_1'])
+  })
+
+  it('shuffles discard into deck when deck is empty', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('experience')
+    state.experienceDeck = []
+    state.experienceDiscard = ['exp_a', 'exp_b', 'exp_c']
+
+    const next = resolveTrackAction(state)
+
+    // Player should have drawn one card
+    expect(next.players[0].experienceCards).toHaveLength(1)
+    // Discard should be empty (shuffled into deck)
+    expect(next.experienceDiscard).toEqual([])
+    // Remaining deck should have 2 cards (3 shuffled in, 1 drawn)
+    expect(next.experienceDeck).toHaveLength(2)
+  })
+
+  it('does nothing if both deck and discard are empty', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('experience')
+    state.experienceDeck = []
+    state.experienceDiscard = []
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].experienceCards).toEqual([])
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+})
+
+// === Event (section 5.35) ===
+
+describe('Event', () => {
+  it('draws a card from the deck and adds to player hand', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.eventDeck = ['evt_1', 'evt_2']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].eventCards).toEqual(['evt_1'])
+    expect(next.eventDeck).toEqual(['evt_2'])
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('is skipped when pawn is in Camp', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.players[0].pawnInCamp = true
+    state.players[0].pawnHexId = 'camp'
+    state.eventDeck = ['evt_1']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].eventCards).toEqual([])
+    expect(next.eventDeck).toEqual(['evt_1'])
+  })
+
+  it('shuffles discard into deck when deck is empty', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.eventDeck = []
+    state.eventDiscard = ['evt_a', 'evt_b']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].eventCards).toHaveLength(1)
+    expect(next.eventDiscard).toEqual([])
+    expect(next.eventDeck).toHaveLength(1)
+  })
+})
+
+// === Find a Tool (section 5.36) ===
+
+describe('Find a Tool', () => {
+  it('draws from tool pile and adds to player tools', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTool')
+    state.toolPile = ['binoculars', 'rope', 'canoe']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].tools).toEqual(['binoculars'])
+    expect(next.toolPile).toEqual(['rope', 'canoe'])
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('adds rifle ammo when drawing a Rifle', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTool')
+    state.toolPile = ['rifle', 'binoculars']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].tools).toEqual(['rifle'])
+    expect(next.players[0].rifleAmmo).toEqual([5])
+  })
+
+  it('is skipped when pawn is in Camp', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTool')
+    state.players[0].pawnInCamp = true
+    state.players[0].pawnHexId = 'camp'
+    state.toolPile = ['binoculars']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].tools).toEqual([])
+    expect(next.toolPile).toEqual(['binoculars'])
+  })
+
+  it('has no effect when tool pile is empty', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTool')
+    state.toolPile = []
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].tools).toEqual([])
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('tracks multiple rifles with separate ammo entries', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTool')
+    state.players[0].tools = ['rifle']
+    state.players[0].rifleAmmo = [5]
+    state.toolPile = ['rifle']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].tools).toEqual(['rifle', 'rifle'])
+    expect(next.players[0].rifleAmmo).toEqual([5, 5])
+  })
+})
+
+// === Max 5 Experience Cards rule (section 14.4) ===
+
+describe('Max Experience Cards', () => {
+  it('allows drawing a 6th card (UI prompt to return one comes later)', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('experience')
+    state.players[0].experienceCards = ['exp_1', 'exp_2', 'exp_3', 'exp_4', 'exp_5']
+    state.experienceDeck = ['exp_6']
+
+    const next = resolveTrackAction(state)
+
+    // For now, just allow the draw. The "must return one" will be a UI prompt later.
+    expect(next.players[0].experienceCards).toHaveLength(6)
+    expect(next.players[0].experienceCards).toContain('exp_6')
+  })
+})
