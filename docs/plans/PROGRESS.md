@@ -20,40 +20,22 @@ Tracks completion status against the [implementation plan](./2026-03-13-implemen
 - [x] Task 3.5: Lost World hex movement (BFS pathfinding, blocking rules, Canoe check)
 
 ## Phase 4: Movement Track Actions
-- [ ] Task 4.1: Climb a Tree
-- [ ] Task 4.2: Find a Trail
-- [ ] Task 4.3: Move a Creature
-- [ ] Task 4.4: Experience
-- [ ] Task 4.5: Event
-- [ ] Task 4.6: Find a Tool
+- [x] Task 4.1-4.6: All 6 track actions (Climb Tree, Find Trail, Move Creature, Experience, Event, Find Tool)
 
 ## Phase 5: Exploration
-- [ ] Task 5.1: Tile reveal system
-- [ ] Task 5.2: Landmark discovery
-- [ ] Task 5.3: Hazard resolution
-- [ ] Task 5.4: Discovery tiles
-- [ ] Task 5.5: Nothing Here tiles
+- [x] Task 5.1-5.5: Full tile reveal system (landmarks, hazards, discoveries, nothing here, shortcut)
 
 ## Phase 6: Adventures
-- [ ] Task 6.1: Adventure data model
-- [ ] Task 6.2: Adventure state machine
-- [ ] Task 6.3: Beyond Final Frame rule
-- [ ] Task 6.4: Beyond First Frame rule
+- [x] Task 6.1-6.4: Adventure system (15 charts, frame navigation, completion, repetition rules)
 
 ## Phase 7: Combat
-- [ ] Task 7.1: Creature combat
-- [ ] Task 7.2: Expedition vs Expedition combat
-- [ ] Task 7.3: Battle strength calculation
-- [ ] Task 7.4: Chase Track
+- [x] Task 7.1-7.4: Combat and Chase Track (creature/expedition combat, weapons, chase mechanics)
 
 ## Phase 8: Cards
-- [ ] Task 8.1: Experience Card deck
-- [ ] Task 8.2: Event Card deck
-- [ ] Task 8.3: Card play mechanics
+- [x] Task 8.1-8.3: Card decks and play mechanics (26 experience, 34 event, escape items)
 
 ## Phase 9: Victory and Escape
-- [ ] Task 9.1: Escape the Plateau
-- [ ] Task 9.2: VP tracking
+- [x] Task 9.1-9.2: VP tracking and escape system (25 VP + escape items to win)
 
 ## Phase 10: React UI Shell
 - [ ] Task 10.1: App layout and routing
