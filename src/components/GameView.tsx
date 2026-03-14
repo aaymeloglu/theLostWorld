@@ -76,7 +76,7 @@ export function GameView({
       {/* Main content area */}
       <div style={styles.mainArea}>
         {/* Left panel: player info */}
-        <PlayerPanel player={currentPlayer} />
+        <PlayerPanel players={gameState.players} currentPlayerIndex={gameState.currentPlayerIndex} />
 
         {/* Center: Canvas board */}
         <BoardCanvas
