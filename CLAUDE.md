@@ -52,6 +52,14 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 - `src/canvas/` — Canvas rendering for the board (outer track + inner hex plateau)
 - `src/ai/` — AI player module consuming the same GameState interface
 
+## Progress
+
+Current implementation status is tracked in [`docs/plans/PROGRESS.md`](docs/plans/PROGRESS.md). Check it before starting work to see what's done and what's next.
+
+Full implementation plan: [`docs/plans/2026-03-13-implementation-plan.md`](docs/plans/2026-03-13-implementation-plan.md)
+Complete rules reference: [`docs/rules-reference.md`](docs/rules-reference.md)
+Art asset tracker: [`docs/art-needs.md`](docs/art-needs.md)
+
 ## Development Guidelines
 
 - Faithfulness to the original board game mechanics is the top priority
