@@ -1,0 +1,173 @@
+/**
+ * Hex movement validation for the inner Lost World plateau.
+ *
+ * Implements BFS-based movement with blocking rules:
+ * - Unexplored (face-down) tiles: can enter but cannot pass through
+ * - Creature hexes: can enter but cannot pass through
+ * - Central Lake: requires 'canoe' tool to enter
+ * - Lakeshore hexes: freely accessible
+ */
+
+import type { GameState } from './gameState'
+import { getHex, getNeighbors, HEX_MAP } from './hexMap'
+
+// ─── Helpers ────────────────────────────────────────────────────────
+
+/**
+ * Returns hex IDs that still have face-down (unexplored) tiles.
+ * A hex is unexplored if it is in unexploredTileAssignments but NOT in revealedHexes.
+ */
+export function getHexesWithUnexploredTiles(state: GameState): string[] {
+  return Object.keys(state.unexploredTileAssignments).filter(
+    (hexId) => !(hexId in state.revealedHexes),
+  )
+}
+
+/**
+ * Returns a map of hexId -> creatureIds for all hexes with creatures on the board.
+ * Creatures with empty string position (off-board) are excluded.
+ */
+export function getHexesWithCreatures(state: GameState): Record<string, string[]> {
+  const result: Record<string, string[]> = {}
+  for (const [creatureId, hexId] of Object.entries(state.creaturePositions)) {
+    if (!hexId) continue // off-board
+    if (!result[hexId]) {
+      result[hexId] = []
+    }
+    result[hexId].push(creatureId)
+  }
+  return result
+}
+
+// ─── Movement validation ────────────────────────────────────────────
+
+/**
+ * Checks whether a hex blocks passage (can be entered but not passed through).
+ */
+function isBlockingHex(hexId: string, unexploredSet: Set<string>, creatureHexes: Set<string>): boolean {
+  return unexploredSet.has(hexId) || creatureHexes.has(hexId)
+}
+
+/**
+ * Checks whether a hex can be entered at all.
+ * Central Lake requires the player to have a canoe.
+ */
+function canEnterHex(hexId: string, hasCanoe: boolean): boolean {
+  const hex = getHex(hexId)
+  if (!hex) return false
+  if (hex.landmarkId === 'centralLake' && !hasCanoe) return false
+  return true
+}
+
+/**
+ * Returns all hex IDs the player's pawn can reach within `movementAllowance` steps.
+ * Always includes the current position (move 0 hexes).
+ *
+ * Uses BFS. Movement stops at hexes with unexplored tiles or creatures
+ * (can enter but cannot continue past them).
+ */
+export function getValidHexMoves(
+  state: GameState,
+  playerIndex: number,
+  movementAllowance: number,
+): string[] {
+  const player = state.players[playerIndex]
+  const startHex = player.pawnHexId
+  const hasCanoe = player.tools.includes('canoe')
+
+  const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
+  const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
+
+  // BFS
+  const visited = new Set<string>([startHex])
+  // Queue entries: [hexId, stepsUsed]
+  const queue: [string, number][] = [[startHex, 0]]
+
+  while (queue.length > 0) {
+    const [currentHex, steps] = queue.shift()!
+
+    // If we're at max depth, don't explore further
+    if (steps >= movementAllowance) continue
+
+    // If this hex blocks passage (unexplored tile or creature) and it's not the start,
+    // we cannot continue past it
+    if (currentHex !== startHex && isBlockingHex(currentHex, unexploredSet, creatureHexes)) {
+      continue
+    }
+
+    for (const neighbor of getNeighbors(currentHex)) {
+      if (visited.has(neighbor)) continue
+      if (!canEnterHex(neighbor, hasCanoe)) continue
+
+      visited.add(neighbor)
+      queue.push([neighbor, steps + 1])
+    }
+  }
+
+  return Array.from(visited)
+}
+
+/**
+ * Quick check if a specific hex is reachable within the given movement allowance.
+ */
+export function isHexReachable(
+  state: GameState,
+  playerIndex: number,
+  targetHex: string,
+  movementAllowance: number,
+): boolean {
+  const validMoves = getValidHexMoves(state, playerIndex, movementAllowance)
+  return validMoves.includes(targetHex)
+}
+
+/**
+ * Returns a valid shortest path between two hexes, or null if unreachable.
+ * Respects the same movement constraints (unexplored tiles, creatures block passage;
+ * Central Lake requires canoe).
+ *
+ * The `state` is used to determine blocking conditions. The caller is responsible
+ * for providing tools context (the state should reflect the current player's tools
+ * if canoe access matters — for pathfinding we check all players' tools against
+ * the state's player 0 by default, but the path itself is state-aware).
+ */
+export function getHexPath(
+  fromHex: string,
+  toHex: string,
+  state: GameState,
+): string[] | null {
+  if (fromHex === toHex) return [fromHex]
+
+  // Determine canoe access: check if any player at fromHex has canoe
+  // For general pathfinding, we check player 0's tools (caller should set up state)
+  const hasCanoe = state.players.some((p) => p.tools.includes('canoe'))
+
+  const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
+  const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
+
+  // BFS with path tracking
+  const visited = new Set<string>([fromHex])
+  const queue: [string, string[]][] = [[fromHex, [fromHex]]]
+
+  while (queue.length > 0) {
+    const [currentHex, path] = queue.shift()!
+
+    // If current hex blocks passage (and is not the start), cannot continue
+    if (currentHex !== fromHex && isBlockingHex(currentHex, unexploredSet, creatureHexes)) {
+      // We already added this hex as a destination — but can't go further
+      continue
+    }
+
+    for (const neighbor of getNeighbors(currentHex)) {
+      if (visited.has(neighbor)) continue
+      if (!canEnterHex(neighbor, hasCanoe)) continue
+
+      const newPath = [...path, neighbor]
+      if (neighbor === toHex) return newPath
+
+      visited.add(neighbor)
+      queue.push([neighbor, newPath])
+    }
+  }
+
+  return null // unreachable
+}

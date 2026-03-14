@@ -1,0 +1,324 @@
+import { describe, it, expect } from 'vitest'
+import { createInitialGameState, type GameState } from '../gameState'
+import { revealTile, applyHazardReentry, isHexExplored, getRevealedLandmarks } from '../exploration'
+
+/**
+ * Helper: create a 2-player test state with a specific tile placed at a known hex.
+ */
+function makeTestState(tileId: string, hexId = 'hex_1_0'): GameState {
+  const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+  state.players[0].pawnInCamp = false
+  state.players[0].pawnHexId = hexId
+
+  // Clear existing assignments and set up the one we want
+  state.unexploredTileAssignments = { [hexId]: tileId }
+  state.revealedHexes = {}
+
+  return state
+}
+
+// === Landmark tiles ===
+
+describe('Landmark tile reveal', () => {
+  it('places creature in the hex', () => {
+    const state = makeTestState('landmark-a') // Pterodactyl Rookery
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.creaturePositions['pterodactyl']).toBe('hex_1_0')
+  })
+
+  it('awards VP when vpOnDiscovery > 0', () => {
+    const state = makeTestState('landmark-a')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].victoryPoints).toBe(1)
+  })
+
+  it('marks hex as revealed', () => {
+    const state = makeTestState('landmark-a')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.revealedHexes['hex_1_0']).toBe('landmark-a')
+    expect(next.unexploredTileAssignments['hex_1_0']).toBeUndefined()
+  })
+
+  it('adds log entry with landmark name, creature, and VP', () => {
+    const state = makeTestState('landmark-a')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.gameLog).toHaveLength(1)
+    expect(next.gameLog[0]).toContain('Pterodactyl Rookery')
+    expect(next.gameLog[0]).toContain('Pterodactyl')
+    expect(next.gameLog[0]).toContain('+1 VP')
+  })
+})
+
+// === Hazard tiles ===
+
+describe('Hazard tile reveal', () => {
+  it('Bamboo Brake sets lostTurn to true', () => {
+    const state = makeTestState('hazard-bamboo')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].lostTurn).toBe(true)
+  })
+
+  it('Carnivorous Plant Patch sets lostTurn AND loses a tool', () => {
+    const state = makeTestState('hazard-plant')
+    state.players[0].tools = ['machete', 'rope']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].lostTurn).toBe(true)
+    expect(next.players[0].tools).toEqual(['machete'])
+  })
+
+  it('Pit Trap loses a tool', () => {
+    const state = makeTestState('hazard-pit')
+    state.players[0].tools = ['binoculars', 'shovel']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].lostTurn).toBe(false)
+    expect(next.players[0].tools).toEqual(['binoculars'])
+  })
+
+  it('Pit Trap with no tools does not crash', () => {
+    const state = makeTestState('hazard-pit')
+    state.players[0].tools = []
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual([])
+  })
+
+  it('hazard tile stays face-up (remains in revealedHexes)', () => {
+    const state = makeTestState('hazard-bamboo')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.revealedHexes['hex_1_0']).toBe('hazard-bamboo')
+    expect(next.unexploredTileAssignments['hex_1_0']).toBeUndefined()
+  })
+
+  it('adds log entry with hazard name', () => {
+    const state = makeTestState('hazard-bamboo')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.gameLog[0]).toContain('Bamboo Brake')
+  })
+})
+
+// === Lava Pit re-entry ===
+
+describe('Lava Pit re-entry', () => {
+  it('triggers loseTool again on re-entry', () => {
+    // First: reveal the lava pit
+    const state = makeTestState('hazard-lava')
+    state.players[0].tools = ['machete', 'shovel', 'rope']
+    const afterReveal = revealTile(state, 'hex_1_0')
+
+    expect(afterReveal.players[0].tools).toEqual(['machete', 'shovel'])
+    expect(afterReveal.revealedHexes['hex_1_0']).toBe('hazard-lava')
+
+    // Second: re-enter the hex
+    const afterReentry = applyHazardReentry(afterReveal, 'hex_1_0')
+
+    expect(afterReentry.players[0].tools).toEqual(['machete'])
+  })
+})
+
+// === Discovery tiles ===
+
+describe('Discovery tile reveal', () => {
+  it('Tarpaulin is added to escapeItems', () => {
+    const state = makeTestState('discovery-tarpaulin')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].escapeItems).toContain('tarpaulin')
+  })
+
+  it('Lost Map is added to escapeItems', () => {
+    const state = makeTestState('discovery-map')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].escapeItems).toContain('lostMap')
+  })
+
+  it('Rope is added to escapeItems', () => {
+    const state = makeTestState('discovery-rope')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].escapeItems).toContain('rope')
+  })
+
+  it('discovery tile is removed from play (not in revealedHexes or unexploredTileAssignments)', () => {
+    const state = makeTestState('discovery-tarpaulin')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.revealedHexes['hex_1_0']).toBeUndefined()
+    expect(next.unexploredTileAssignments['hex_1_0']).toBeUndefined()
+  })
+
+  it('adds log entry with discovery name', () => {
+    const state = makeTestState('discovery-tarpaulin')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.gameLog[0]).toContain('Tarpaulin')
+  })
+})
+
+// === Abandoned Camp ===
+
+describe('Abandoned Camp reveal', () => {
+  it('draws 3 tools from the pile', () => {
+    const state = makeTestState('discovery-camp')
+    state.toolPile = ['machete', 'shovel', 'binoculars', 'rope', 'canoe']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual(['machete', 'shovel', 'binoculars'])
+    expect(next.toolPile).toEqual(['rope', 'canoe'])
+  })
+
+  it('draws whatever is available when < 3 tools in pile', () => {
+    const state = makeTestState('discovery-camp')
+    state.toolPile = ['machete']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual(['machete'])
+    expect(next.toolPile).toEqual([])
+  })
+
+  it('draws 0 tools when pile is empty', () => {
+    const state = makeTestState('discovery-camp')
+    state.toolPile = []
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual([])
+  })
+
+  it('handles rifles by adding ammo', () => {
+    const state = makeTestState('discovery-camp')
+    state.toolPile = ['rifle', 'machete', 'shovel']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual(['rifle', 'machete', 'shovel'])
+    expect(next.players[0].rifleAmmo).toEqual([5])
+  })
+
+  it('adds log entry', () => {
+    const state = makeTestState('discovery-camp')
+    state.toolPile = ['machete', 'shovel', 'binoculars']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.gameLog[0]).toContain('Abandoned Camp')
+  })
+})
+
+// === Shortcut ===
+
+describe('Shortcut tile reveal', () => {
+  it('sets extraTurn to true', () => {
+    const state = makeTestState('discovery-shortcut')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.extraTurn).toBe(true)
+  })
+
+  it('tile is removed from play', () => {
+    const state = makeTestState('discovery-shortcut')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.revealedHexes['hex_1_0']).toBeUndefined()
+    expect(next.unexploredTileAssignments['hex_1_0']).toBeUndefined()
+  })
+
+  it('adds log entry', () => {
+    const state = makeTestState('discovery-shortcut')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.gameLog[0]).toContain('shortcut')
+  })
+})
+
+// === Nothing Here ===
+
+describe('Nothing Here tile reveal', () => {
+  it('hex becomes traversable (not in revealedHexes or unexploredTileAssignments)', () => {
+    const state = makeTestState('nothing-1')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.revealedHexes['hex_1_0']).toBeUndefined()
+    expect(next.unexploredTileAssignments['hex_1_0']).toBeUndefined()
+  })
+
+  it('adds log entry', () => {
+    const state = makeTestState('nothing-1')
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.gameLog[0]).toContain('Nothing here')
+  })
+})
+
+// === Error cases ===
+
+describe('Error cases', () => {
+  it('throws when hex has no unexplored tile', () => {
+    const state = makeTestState('landmark-a')
+    state.unexploredTileAssignments = {} // no tiles assigned
+
+    expect(() => revealTile(state, 'hex_1_0')).toThrow()
+  })
+
+  it('throws when hex has already been explored', () => {
+    const state = makeTestState('landmark-a')
+    state.revealedHexes['hex_1_0'] = 'landmark-a' // already revealed
+
+    expect(() => revealTile(state, 'hex_1_0')).toThrow()
+  })
+})
+
+// === Helper functions ===
+
+describe('isHexExplored', () => {
+  it('returns true for a revealed hex', () => {
+    const state = makeTestState('landmark-a')
+    state.revealedHexes['hex_1_0'] = 'landmark-a'
+
+    expect(isHexExplored(state, 'hex_1_0')).toBe(true)
+  })
+
+  it('returns true for a hex that was never unexplored', () => {
+    const state = makeTestState('landmark-a')
+    delete state.unexploredTileAssignments['hex_1_0']
+
+    expect(isHexExplored(state, 'hex_1_0')).toBe(true)
+  })
+
+  it('returns false for an unexplored hex', () => {
+    const state = makeTestState('landmark-a')
+
+    expect(isHexExplored(state, 'hex_1_0')).toBe(false)
+  })
+})
+
+describe('getRevealedLandmarks', () => {
+  it('returns hex IDs of all revealed landmark hexes', () => {
+    const state = makeTestState('landmark-a')
+    state.revealedHexes = {
+      'hex_1_0': 'landmark-a',
+      'hex_2_0': 'landmark-b',
+      'hex_3_0': 'hazard-bamboo',
+    }
+
+    const landmarks = getRevealedLandmarks(state)
+
+    expect(landmarks).toContain('hex_1_0')
+    expect(landmarks).toContain('hex_2_0')
+    expect(landmarks).not.toContain('hex_3_0')
+    expect(landmarks).toHaveLength(2)
+  })
+
+  it('returns empty array when no landmarks revealed', () => {
+    const state = makeTestState('landmark-a')
+    state.revealedHexes = {}
+
+    expect(getRevealedLandmarks(state)).toEqual([])
+  })
+})

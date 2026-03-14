@@ -1,0 +1,547 @@
+import { describe, it, expect } from 'vitest'
+import {
+  calculateCreatureStrength,
+  calculateExpeditionStrength,
+  resolveCombat,
+  resolveExpeditionCombat,
+  initializeChase,
+  advanceChase,
+  CHASE_TRACK_LENGTH,
+  CHASE_SPECIAL_SPACES,
+} from '../combat'
+import type { WeaponChoice, CombatResult, ExpeditionCombatResult } from '../combat'
+import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
+import { getCreature } from '../creatures'
+
+/**
+ * Helper: create a minimal 2-player game state for combat tests.
+ */
+function makeTestState(overrides?: Partial<GameState>): GameState {
+  const state = createInitialGameState({
+    playerCount: 2,
+    aiPlayers: [],
+    playerNames: ['Alice', 'Bob'],
+  })
+  return { ...state, ...overrides }
+}
+
+/**
+ * Helper: give a player specific tools / cards for testing.
+ */
+function equipPlayer(
+  state: GameState,
+  playerIndex: number,
+  equip: Partial<PlayerState>,
+): GameState {
+  const players = state.players.map((p, i) =>
+    i === playerIndex ? { ...p, ...equip } : p,
+  )
+  return { ...state, players }
+}
+
+// ---------------------------------------------------------------------------
+// Battle Strength
+// ---------------------------------------------------------------------------
+
+describe('calculateCreatureStrength', () => {
+  it('returns base strength + die roll for a normal creature', () => {
+    const trex = getCreature('tyrannosaurus')
+    // T-Rex strength 6 + die 4 = 10
+    expect(calculateCreatureStrength(trex, 4)).toBe(10)
+  })
+
+  it('returns base strength + die roll for a weak creature', () => {
+    const ptero = getCreature('pterodactyl')
+    // Pterodactyl strength 2 + die 3 = 5
+    expect(calculateCreatureStrength(ptero, 3)).toBe(5)
+  })
+
+  it('uses normal strength when variableStrength creature is NOT at home', () => {
+    const indians = getCreature('indians')
+    // normal=5, die=3 => 8
+    expect(calculateCreatureStrength(indians, 3, false)).toBe(8)
+  })
+
+  it('uses home strength when variableStrength creature IS at home', () => {
+    const indians = getCreature('indians')
+    // home=7, die=3 => 10
+    expect(calculateCreatureStrength(indians, 3, true)).toBe(10)
+  })
+})
+
+describe('calculateExpeditionStrength', () => {
+  it('returns single die roll when no weapons used', () => {
+    const state = makeTestState()
+    const player = state.players[0]
+    expect(calculateExpeditionStrength(player, [4], [])).toBe(4)
+  })
+
+  it('adds rifle die rolls', () => {
+    const state = makeTestState()
+    let player = { ...state.players[0], tools: ['rifle', 'rifle'], rifleAmmo: [5, 5] }
+    const weapons: WeaponChoice[] = [
+      { type: 'rifle', rifleIndex: 0 },
+      { type: 'rifle', rifleIndex: 1 },
+    ]
+    // 3 dice: expedition(4) + rifle0(3) + rifle1(5) = 12
+    expect(calculateExpeditionStrength(player, [4, 3, 5], weapons)).toBe(12)
+  })
+
+  it('enforces max 2 rifles per battle', () => {
+    const state = makeTestState()
+    let player = { ...state.players[0], tools: ['rifle', 'rifle', 'rifle'], rifleAmmo: [5, 5, 5] }
+    const weapons: WeaponChoice[] = [
+      { type: 'rifle', rifleIndex: 0 },
+      { type: 'rifle', rifleIndex: 1 },
+      { type: 'rifle', rifleIndex: 2 },  // this one should be ignored
+    ]
+    // Only 2 rifles counted + base = 3 dice total
+    expect(calculateExpeditionStrength(player, [4, 3, 5, 2], weapons)).toBe(12)
+  })
+
+  it('adds ally die rolls', () => {
+    const state = makeTestState()
+    let player = { ...state.players[0], allies: ['indianAlly'] }
+    const weapons: WeaponChoice[] = [{ type: 'ally', allyIndex: 0 }]
+    // expedition(3) + ally(5) = 8
+    expect(calculateExpeditionStrength(player, [3, 5], weapons)).toBe(8)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Creature Combat
+// ---------------------------------------------------------------------------
+
+describe('resolveCombat', () => {
+  it('expedition wins when stronger', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [5],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['pterodactyl'] = 'someHex'
+
+    const weapons: WeaponChoice[] = [{ type: 'rifle', rifleIndex: 0 }]
+    // Expedition: die(6) + rifle(6) = 12 vs Pterodactyl: 2 + 1 = 3
+    const result = resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6])
+
+    expect(result.outcome).toBe('win')
+    expect(result.startChase).toBe(false)
+    expect(result.expeditionStrength).toBeGreaterThan(result.creatureStrength)
+  })
+
+  it('expedition loses when weaker — chase initiated', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['tyrannosaurus'] = 'someHex'
+
+    // Expedition: die(1) = 1 vs T-Rex: 6 + 6 = 12
+    const result = resolveCombat(state, 'tyrannosaurus', 0, [], 6, [1])
+
+    expect(result.outcome).toBe('lose')
+    expect(result.startChase).toBe(true)
+    expect(result.state.turnPhase).toBe('chase')
+    expect(result.state.chaseState).not.toBeNull()
+    expect(result.state.players[0].lostTurn).toBe(true)
+  })
+
+  it('draw means expedition stays, no chase', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['pterodactyl'] = 'someHex'
+
+    // Expedition: die(5) = 5 vs Pterodactyl: 2 + 3 = 5
+    const result = resolveCombat(state, 'pterodactyl', 0, [], 3, [5])
+
+    expect(result.outcome).toBe('draw')
+    expect(result.startChase).toBe(false)
+  })
+
+  it('gas bomb causes auto-win and is removed from inventory', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['gasBomb'],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['tyrannosaurus'] = 'someHex'
+
+    const weapons: WeaponChoice[] = [{ type: 'gasBomb' }]
+    const result = resolveCombat(state, 'tyrannosaurus', 0, weapons, 6, [1])
+
+    expect(result.outcome).toBe('win')
+    expect(result.startChase).toBe(false)
+    // Gas bomb should be removed
+    expect(result.state.players[0].tools).not.toContain('gasBomb')
+  })
+
+  it('rifle ammo is consumed on use', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [3],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['pterodactyl'] = 'someHex'
+
+    const weapons: WeaponChoice[] = [{ type: 'rifle', rifleIndex: 0 }]
+    const result = resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6])
+
+    expect(result.state.players[0].rifleAmmo[0]).toBe(2)
+  })
+
+  it('rifle with 1 ammo left is removed after use', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [1],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['pterodactyl'] = 'someHex'
+
+    const weapons: WeaponChoice[] = [{ type: 'rifle', rifleIndex: 0 }]
+    const result = resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6])
+
+    // Rifle should be removed since ammo is now 0
+    expect(result.state.players[0].tools).not.toContain('rifle')
+    expect(result.state.players[0].rifleAmmo).toHaveLength(0)
+  })
+
+  it('enforces max 2 rifles per battle', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['rifle', 'rifle', 'rifle'],
+      rifleAmmo: [5, 5, 5],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state.creaturePositions['pterodactyl'] = 'someHex'
+
+    const weapons: WeaponChoice[] = [
+      { type: 'rifle', rifleIndex: 0 },
+      { type: 'rifle', rifleIndex: 1 },
+      { type: 'rifle', rifleIndex: 2 },
+    ]
+    const result = resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6, 6, 6])
+
+    // Only first 2 rifles should have ammo decremented
+    expect(result.state.players[0].rifleAmmo[0]).toBe(4)
+    expect(result.state.players[0].rifleAmmo[1]).toBe(4)
+    expect(result.state.players[0].rifleAmmo[2]).toBe(5) // unchanged
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Expedition vs Expedition Combat
+// ---------------------------------------------------------------------------
+
+describe('resolveExpeditionCombat', () => {
+  it('attacker wins and takes item from defender', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state = equipPlayer(state, 1, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+      experienceCards: ['expCard1'],
+    })
+
+    // Attacker: die(6) = 6 vs Defender: die(1) = 1
+    const result = resolveExpeditionCombat(state, 0, 1, [], [], [6], [1])
+
+    expect(result.outcome).toBe('attackerWins')
+    expect(result.attackerStrength).toBe(6)
+    expect(result.defenderStrength).toBe(1)
+    // Winner takes one item from loser
+    expect(result.state.players[0].experienceCards).toContain('expCard1')
+    expect(result.state.players[1].experienceCards).not.toContain('expCard1')
+    // Loser returns to camp and loses next turn
+    expect(result.state.players[1].pawnInCamp).toBe(true)
+    expect(result.state.players[1].pawnHexId).toBe('camp')
+    expect(result.state.players[1].lostTurn).toBe(true)
+  })
+
+  it('defender wins and takes item from attacker', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+      tools: ['binoculars'],
+    })
+    state = equipPlayer(state, 1, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+
+    // Attacker: die(1) = 1 vs Defender: die(6) = 6
+    const result = resolveExpeditionCombat(state, 0, 1, [], [], [1], [6])
+
+    expect(result.outcome).toBe('defenderWins')
+    // Loser (attacker) returns to camp
+    expect(result.state.players[0].pawnInCamp).toBe(true)
+    expect(result.state.players[0].pawnHexId).toBe('camp')
+    expect(result.state.players[0].lostTurn).toBe(true)
+    // Winner takes a non-weapon tool
+    expect(result.state.players[1].tools).toContain('binoculars')
+    expect(result.state.players[0].tools).not.toContain('binoculars')
+  })
+
+  it('draw has no effect', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+      experienceCards: ['expCard1'],
+    })
+    state = equipPlayer(state, 1, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+      experienceCards: ['expCard2'],
+    })
+
+    const result = resolveExpeditionCombat(state, 0, 1, [], [], [3], [3])
+
+    expect(result.outcome).toBe('draw')
+    // No items change hands
+    expect(result.state.players[0].experienceCards).toEqual(['expCard1'])
+    expect(result.state.players[1].experienceCards).toEqual(['expCard2'])
+    // Nobody returns to camp
+    expect(result.state.players[0].pawnInCamp).toBe(false)
+    expect(result.state.players[1].pawnInCamp).toBe(false)
+  })
+
+  it('gas bomb cannot be used against expeditions', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['gasBomb'],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+    state = equipPlayer(state, 1, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+
+    const weapons: WeaponChoice[] = [{ type: 'gasBomb' }]
+
+    expect(() =>
+      resolveExpeditionCombat(state, 0, 1, weapons, [], [6], [1]),
+    ).toThrow(/gas bomb/i)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Chase Track
+// ---------------------------------------------------------------------------
+
+describe('Chase Track', () => {
+  describe('initializeChase', () => {
+    it('places expedition at position 0', () => {
+      let state = makeTestState()
+      state = equipPlayer(state, 0, {
+        pawnHexId: 'someHex',
+        pawnInCamp: false,
+      })
+      state.creaturePositions['pterodactyl'] = 'someHex'
+
+      const result = initializeChase(state, 0, 'pterodactyl')
+
+      expect(result.chaseState).not.toBeNull()
+      expect(result.chaseState!.expeditionPosition).toBe(0)
+      expect(result.chaseState!.fleeingPlayerId).toBe(0)
+      expect(result.chaseState!.pursuingCreatureId).toBe('pterodactyl')
+    })
+
+    it('creature starts behind based on speed — speed 3 creature at -3', () => {
+      let state = makeTestState()
+      state.creaturePositions['pterodactyl'] = 'someHex'
+
+      const result = initializeChase(state, 0, 'pterodactyl')
+      // Pterodactyl speed = 3, so creature at -3
+      expect(result.chaseState!.creaturePosition).toBe(-3)
+    })
+
+    it('creature starts behind based on speed — speed 1 creature at -1', () => {
+      let state = makeTestState()
+      state.creaturePositions['tyrannosaurus'] = 'someHex'
+
+      const result = initializeChase(state, 0, 'tyrannosaurus')
+      // T-Rex speed = 1, so creature at -1
+      expect(result.chaseState!.creaturePosition).toBe(-1)
+    })
+
+    it('creature starts behind based on speed — speed 2 creature at -2', () => {
+      let state = makeTestState()
+      state.creaturePositions['iguanodon'] = 'someHex'
+
+      const result = initializeChase(state, 0, 'iguanodon')
+      expect(result.chaseState!.creaturePosition).toBe(-2)
+    })
+  })
+
+  describe('advanceChase', () => {
+    it('expedition moves first, then creature', () => {
+      let state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 0,
+        creaturePosition: -1,
+      }
+      state.turnPhase = 'chase'
+
+      // Expedition rolls 3, creature rolls 2
+      const result = advanceChase(state, 3, 2)
+
+      expect(result.chaseState!.expeditionPosition).toBe(3)
+      expect(result.chaseState!.creaturePosition).toBe(1) // -1 + 2
+    })
+
+    it('creature catching expedition causes item loss', () => {
+      let state = makeTestState()
+      state = equipPlayer(state, 0, {
+        tools: ['binoculars'],
+      })
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 2,
+        creaturePosition: 1,
+      }
+      state.turnPhase = 'chase'
+
+      // Expedition rolls 1, creature rolls 5 => creature catches up
+      // Expedition: 2+1=3, Creature: 1+5=6 (catches at 3)
+      const result = advanceChase(state, 1, 5)
+
+      // Should have lost a tool or experience card
+      const player = result.players[0]
+      const totalItems = player.tools.length + player.experienceCards.length
+      expect(totalItems).toBeLessThan(1 + 0) // started with 1 tool, 0 cards
+    })
+
+    it('creature catching expedition when no items: lose 1 VP', () => {
+      let state = makeTestState()
+      state = equipPlayer(state, 0, {
+        tools: [],
+        experienceCards: [],
+        victoryPoints: 3,
+      })
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 2,
+        creaturePosition: 1,
+      }
+      state.turnPhase = 'chase'
+
+      const result = advanceChase(state, 1, 5)
+
+      expect(result.players[0].victoryPoints).toBe(2)
+    })
+
+    it('VP cannot go below 0 from chase', () => {
+      let state = makeTestState()
+      state = equipPlayer(state, 0, {
+        tools: [],
+        experienceCards: [],
+        victoryPoints: 0,
+      })
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 2,
+        creaturePosition: 1,
+      }
+      state.turnPhase = 'chase'
+
+      const result = advanceChase(state, 1, 5)
+
+      expect(result.players[0].victoryPoints).toBe(0)
+    })
+
+    it('chase ends when expedition reaches camp (position >= CHASE_TRACK_LENGTH)', () => {
+      let state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'pterodactyl',
+        expeditionPosition: 13,
+        creaturePosition: 5,
+      }
+      state.turnPhase = 'chase'
+
+      // Expedition rolls 4 => 13+4=17 >= 15
+      const result = advanceChase(state, 4, 2)
+
+      expect(result.chaseState).toBeNull()
+      expect(result.players[0].pawnInCamp).toBe(true)
+      expect(result.players[0].pawnHexId).toBe('camp')
+      expect(result.turnPhase).not.toBe('chase')
+    })
+
+    it('dinosaur encounter space causes escape to camp', () => {
+      const dinoEncounterPos = CHASE_SPECIAL_SPACES.dinosaurEncounter
+      let state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: dinoEncounterPos - 2,
+        creaturePosition: dinoEncounterPos - 5,
+      }
+      state.turnPhase = 'chase'
+
+      // Expedition rolls exactly enough to hit the dinosaur encounter
+      const result = advanceChase(state, 2, 1)
+
+      expect(result.chaseState).toBeNull()
+      expect(result.players[0].pawnInCamp).toBe(true)
+    })
+
+    it('shortcut space jumps expedition ahead 2 spaces', () => {
+      const shortcutPos = CHASE_SPECIAL_SPACES.shortcut
+      let state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: shortcutPos - 1,
+        creaturePosition: -1,
+      }
+      state.turnPhase = 'chase'
+
+      // Expedition rolls 1 to land on shortcut
+      const result = advanceChase(state, 1, 1)
+
+      // Should be at shortcut + 2
+      expect(result.chaseState!.expeditionPosition).toBe(shortcutPos + 2)
+    })
+
+    it('rough terrain moves expedition back 1 space', () => {
+      const roughPos = CHASE_SPECIAL_SPACES.roughTerrain
+      let state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: roughPos - 1,
+        creaturePosition: -1,
+      }
+      state.turnPhase = 'chase'
+
+      // Expedition rolls 1 to land on rough terrain
+      const result = advanceChase(state, 1, 1)
+
+      expect(result.chaseState!.expeditionPosition).toBe(roughPos - 1)
+    })
+  })
+})

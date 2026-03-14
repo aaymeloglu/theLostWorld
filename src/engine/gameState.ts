@@ -1,0 +1,193 @@
+/**
+ * Core game state types and initialization for Dinosaurs of the Lost World.
+ *
+ * GameState is the central type — every game action reads it and produces a new one.
+ * It is fully JSON-serializable for save/load and multiplayer sync.
+ */
+
+import type { CreatureId } from './creatures'
+import type { ToolId } from './tools'
+import { TOOLS } from './tools'
+import { getUnexploredSiteHexIds } from './hexMap'
+import { createShuffledTileDeck } from './tiles'
+import { createExperienceDeck, createEventDeck } from './cards'
+
+// --- Turn Phase ---
+
+export type TurnPhase =
+  | 'rollDice'           // Player must roll 2d6
+  | 'moveOnTrack'        // Player chooses where to move on Movement Track
+  | 'resolveTrackAction' // Resolve the action on the landed square
+  | 'moveOnPlateau'      // Move pawn on Lost World hexes
+  | 'resolveEncounter'   // Resolve encounter/adventure in current hex
+  | 'combat'             // Battle in progress
+  | 'chase'              // Chase Track sequence
+  | 'adventure'          // Currently in an Adventure
+  | 'endTurn'            // Cleanup, advance to next player
+
+// --- Player State ---
+
+export type PlayerColor = 'red' | 'blue' | 'green' | 'yellow'
+
+const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
+
+export interface PlayerState {
+  id: number
+  name: string
+  color: PlayerColor
+  isAI: boolean
+  victoryPoints: number
+  movementTrackPosition: number  // index into MOVEMENT_TRACK
+  pawnHexId: string              // current hex on Lost World
+  pawnInCamp: boolean            // true at start and when sent back to camp
+  experienceCards: string[]      // card IDs
+  eventCards: string[]           // card IDs
+  tools: string[]                // ToolId[]
+  rifleAmmo: number[]            // ammo remaining per rifle (e.g., [5, 5] for 2 rifles)
+  allies: string[]               // 'indianAlly' | 'apemenAlly' with usage count
+  escapeItems: string[]          // 'lostMap' | 'tarpaulin' | 'rope'
+  hasCamera: boolean
+  lostTurn: boolean              // flipped on side, skip next turn
+  currentAdventure: string | null  // adventure chart ID if in adventure
+  currentAdventureFrame: number    // 0 if not in adventure
+  completedAdventures: string[]    // adventure IDs completed (can't repeat)
+  turnsSinceStart: number          // for solitaire tracking
+  cornersUnlocked: number[]        // corner indices the player has passed through (each can be passed only once)
+}
+
+// --- Chase State ---
+
+export interface ChaseState {
+  fleeingPlayerId: number
+  pursuingCreatureId: string
+  expeditionPosition: number     // position on chase track
+  creaturePosition: number       // position on chase track
+}
+
+// --- Game State ---
+
+export interface GameState {
+  players: PlayerState[]
+  currentPlayerIndex: number
+  turnPhase: TurnPhase
+  turnNumber: number
+  revealedHexes: Record<string, string>  // hexId -> tileId (revealed tiles)
+  unexploredTileAssignments: Record<string, string>  // hexId -> tileId (face-down assignments)
+  creaturePositions: Record<string, string>  // creatureId -> hexId (or '' if off-board)
+  toolPile: string[]             // remaining face-down tool markers
+  experienceDeck: string[]
+  experienceDiscard: string[]
+  eventDeck: string[]
+  eventDiscard: string[]
+  currentDiceRoll: [number, number] | null
+  chaseState: ChaseState | null
+  gameOver: boolean
+  winnerId: number | null
+  solitaire: boolean
+  maxTurns: number               // 40 for solitaire, Infinity for normal
+  extraTurn: boolean              // true if current player gets an extra turn (Find a Trail)
+  volcanoActive: boolean          // true once the Volcano Event Card has been drawn (solitaire)
+  gameLog: string[]              // human-readable log of game events
+}
+
+// --- Setup Options ---
+
+export interface GameSetupOptions {
+  playerCount: number           // 1-4
+  aiPlayers: number[]           // indices of AI-controlled players
+  playerNames?: string[]        // optional custom names
+  solitaire?: boolean
+}
+
+// --- Initial creature placements ---
+
+const INITIAL_CREATURE_PLACEMENTS: Record<string, string> = {
+  indians: 'indianCaves',
+  elasmosaurus: 'centralLake',
+  dimetrodon: 'marsh',
+  ankylosaurus: 'rockyTract',
+}
+
+// --- Tool pile creation ---
+
+/**
+ * Creates the shuffled tool pile of 18 tool markers.
+ * Excludes tarpaulin (found as a discovery tile on the plateau).
+ * One marker per tool type.
+ */
+import { shuffle } from './utils'
+
+function createShuffledToolPile(): string[] {
+  const toolIds = Object.keys(TOOLS).filter((id) => id !== 'tarpaulin') as ToolId[]
+  return shuffle(toolIds)
+}
+
+// --- Initialization ---
+
+export function createInitialGameState(options: GameSetupOptions): GameState {
+  const { playerCount, aiPlayers, playerNames, solitaire = false } = options
+  const aiSet = new Set(aiPlayers)
+
+  // Create players
+  const players: PlayerState[] = Array.from({ length: playerCount }, (_, i) => ({
+    id: i,
+    name: playerNames?.[i] ?? `Expedition ${i + 1}`,
+    color: PLAYER_COLORS[i],
+    isAI: aiSet.has(i),
+    victoryPoints: 0,
+    movementTrackPosition: 0,
+    pawnHexId: 'camp',
+    pawnInCamp: true,
+    experienceCards: [],
+    eventCards: [],
+    tools: [],
+    rifleAmmo: [],
+    allies: [],
+    escapeItems: [],
+    hasCamera: false,
+    lostTurn: false,
+    currentAdventure: null,
+    currentAdventureFrame: 0,
+    completedAdventures: [],
+    turnsSinceStart: 0,
+    cornersUnlocked: [],
+  }))
+
+  // Assign tiles to unexplored hexes
+  const unexploredHexIds = getUnexploredSiteHexIds()
+  const shuffledTiles = createShuffledTileDeck()
+  const unexploredTileAssignments: Record<string, string> = {}
+  for (let i = 0; i < unexploredHexIds.length; i++) {
+    unexploredTileAssignments[unexploredHexIds[i]] = shuffledTiles[i].id
+  }
+
+  // Place initial creatures
+  const creaturePositions: Record<string, string> = {}
+  for (const [creatureId, hexId] of Object.entries(INITIAL_CREATURE_PLACEMENTS)) {
+    creaturePositions[creatureId] = hexId
+  }
+
+  return {
+    players,
+    currentPlayerIndex: 0,
+    turnPhase: 'rollDice',
+    turnNumber: 1,
+    revealedHexes: {},
+    unexploredTileAssignments,
+    creaturePositions,
+    toolPile: createShuffledToolPile(),
+    experienceDeck: createExperienceDeck(),
+    experienceDiscard: [],
+    eventDeck: createEventDeck(),
+    eventDiscard: [],
+    currentDiceRoll: null,
+    chaseState: null,
+    gameOver: false,
+    winnerId: null,
+    solitaire,
+    maxTurns: solitaire ? 40 : Number.MAX_SAFE_INTEGER,
+    extraTurn: false,
+    volcanoActive: false,
+    gameLog: [],
+  }
+}
