@@ -67,7 +67,7 @@ Shuffle both decks of cards separately and place them face down near the gameboa
 ### 2.6 OUTFITTING THE EXPEDITION
 Before the game begins, each player uses pencil and paper to secretly record the Tools his Expedition will carry into the Lost World. He may choose any eight Tools from the Tools List printed on the back cover of the rule-book (and the back of Adventure Chart 0). The Tools Chart lists which Landmark each Tool is useful in, and also summarizes all the useful Tools for each Landmark.
 
-**2.61 SETS:** A player may start with more than one of the same Tool (weapons are considered Tools) but never more than two of each, and each Tool selected counts against his total initial allowance of eight Tools. The Horse and Protective Clothing comprise one Tool as a set; players who pick it have the use of both items. The same is true of the Food Stores and Flashlight set.
+**2.61 SETS:** A player may start with more than one of the same Tool (weapons are considered Tools) but never more than two of each, and each Tool selected counts against his total initial allowance of eight Tools. The Hose and Protective Clothing comprise one Tool as a set; players who pick it have the use of both items. The same is true of the Food Stores and Flashlight set.
 
 **2.62 WEAPONS:** Each Rifle has five clips of ammunition. Allies are also treated as "weapons" but can be used only three times each. A weapon lasts only as long as there is ammunition for it and is lost immediately upon use of all its ammunition. Players must record the use of ammunition for their weapons on their note sheet by drawing five circles after each Rifle (or three circles after each Ally) and crossing out one circle each time that weapon is used. Gas Bombs can be used only once and are removed as soon as they are used.
 
@@ -372,17 +372,19 @@ Note: A player's choice decides which creature to move on a dice roll matching t
 | Food Stores & Appetizers | Apatosaurus (2), Iguanodon (1) | Tool (set with Flashlight) |
 | Gas Bomb | — | Weapon (single use, creatures only) |
 | Flashlight | Indian Caves (3) | Tool (set with Food Stores) |
-| Italian Caves Map | Indian Caves | Tool |
+| Indian Caves Map | Indian Caves | Tool |
 | Lariat | Event card (1), various | Tool |
 | Hook | Lava Pit (1) | Tool |
-| Protective Clothing | — | Tool (set with Horse) |
+| Protective Clothing | — | Tool (set with Hose) |
 | Machete | Stegosaurus Meadow (1), various | Tool |
 | Net | Pterodactyl Rookery | Tool |
 | Rifle | — | Weapon (5 clips ammo) |
 | Shovel | — | Tool |
 | Specimen Cage | — | Tool |
 | Tarpaulin | — | Tool / Escape Item |
-| Horse | Protective Clothing (set) | Tool |
+| Hose | Protective Clothing (set) | Tool |
+| Camera | Most Adventures | Tool |
+| Pick | Lava Pit (1) | Tool |
 
 ### LANDMARKS: USEFUL TOOLS
 
@@ -393,7 +395,7 @@ Note: A player's choice decides which creature to move on a dice roll matching t
 | C - Central Lake | Fish Tank (2), Binoculars (1) |
 | D - Geyser | Hose & Protective Clothing (1, 1) |
 | E - Iguanodon | Canoe (1), Fish Tank (1) |
-| F - Indian Caves | Flashlight (3), Italian Caves Map (1) |
+| F - Indian Caves | Flashlight (3), Indian Caves Map (1) |
 | G - Specimen Meadow | Specimen Cage (2), Hose (1) |
 | H - Pterodactyl | Net (1), Binoculars (1), Rifle (1) |
 | I - Pinnacle | Machete (1), Egg Crate (1), Net (1), Lariat (1) |
