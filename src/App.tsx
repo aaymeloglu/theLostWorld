@@ -1,16 +1,21 @@
 /**
- * App shell — state-based view switching between menu, setup, and playing.
+ * App shell — state-based view switching between menu, setup, tool selection, and playing.
  */
 
 import { useState } from 'react'
 import { MainMenu } from './components/MainMenu'
 import { GameSetup } from './components/GameSetup'
+import { ToolSelection } from './components/ToolSelection'
 import { GameView } from './components/GameView'
 import { useGameController } from './hooks/useGameController'
-import type { GameSetupOptions } from './engine/gameState'
+import { AI_DEFAULT_LOADOUT } from './engine/tools'
+import { PLAYER_COLOR_MAP } from './styles/theme'
+import type { GameSetupOptions, PlayerColor } from './engine/gameState'
+import type { ToolId } from './engine/tools'
 
+const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
 
-type AppView = 'menu' | 'setup' | 'playing'
+type AppView = 'menu' | 'setup' | 'toolSelection' | 'playing'
 
 function App() {
   const [view, setView] = useState<AppView>('menu')
@@ -19,13 +24,58 @@ function App() {
     validTrackMoves, validHexMoves,
   } = useGameController()
 
+  const [pendingSetup, setPendingSetup] = useState<GameSetupOptions | null>(null)
+  const [toolSelections, setToolSelections] = useState<ToolId[][]>([])
+  const [currentSelectingPlayer, setCurrentSelectingPlayer] = useState(0)
+
   const handleNewGame = () => {
     setView('setup')
   }
 
   const handleStartGame = (options: GameSetupOptions) => {
-    startGame(options)
-    setView('playing')
+    setPendingSetup(options)
+    setToolSelections([])
+
+    const aiSet = new Set(options.aiPlayers)
+    const firstHuman = Array.from({ length: options.playerCount }, (_, i) => i)
+      .find((i) => !aiSet.has(i))
+
+    if (firstHuman === undefined) {
+      const allDefaults = Array.from({ length: options.playerCount }, () => [...AI_DEFAULT_LOADOUT])
+      startGame({ ...options, toolSelections: allDefaults })
+      setView('playing')
+    } else {
+      setCurrentSelectingPlayer(firstHuman)
+      setView('toolSelection')
+    }
+  }
+
+  const handleToolConfirm = (picks: ToolId[]) => {
+    if (!pendingSetup) return
+    const aiSet = new Set(pendingSetup.aiPlayers)
+
+    const newSelections = [...toolSelections]
+    newSelections[currentSelectingPlayer] = picks
+
+    let nextHuman: number | undefined
+    for (let i = currentSelectingPlayer + 1; i < pendingSetup.playerCount; i++) {
+      if (!aiSet.has(i)) {
+        nextHuman = i
+        break
+      }
+    }
+
+    if (nextHuman !== undefined) {
+      setToolSelections(newSelections)
+      setCurrentSelectingPlayer(nextHuman)
+    } else {
+      const finalSelections: ToolId[][] = []
+      for (let i = 0; i < pendingSetup.playerCount; i++) {
+        finalSelections[i] = aiSet.has(i) ? [...AI_DEFAULT_LOADOUT] : newSelections[i]
+      }
+      startGame({ ...pendingSetup, toolSelections: finalSelections })
+      setView('playing')
+    }
   }
 
   const handleBackToMenu = () => {
@@ -47,6 +97,22 @@ function App() {
 
     case 'setup':
       return <GameSetup onStart={handleStartGame} onBack={handleBackToMenu} />
+
+    case 'toolSelection': {
+      if (!pendingSetup) {
+        setView('menu')
+        return null
+      }
+      const playerName = pendingSetup.playerNames?.[currentSelectingPlayer] ?? `Expedition ${currentSelectingPlayer + 1}`
+      const playerColor = PLAYER_COLOR_MAP[PLAYER_COLORS[currentSelectingPlayer]]
+      return (
+        <ToolSelection
+          playerName={playerName}
+          playerColor={playerColor}
+          onConfirm={handleToolConfirm}
+        />
+      )
+    }
 
     case 'playing':
       if (!gameState) {
