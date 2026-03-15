@@ -85,9 +85,10 @@ function applyLandmark(
   }
 
   // Log
-  const creatureName = tile.creatureId ? CREATURES[tile.creatureId as CreatureId]?.name ?? tile.creatureId : 'unknown creature'
+  const creatureName = tile.creatureId ? CREATURES[tile.creatureId as CreatureId]?.name ?? tile.creatureId : null
+  const creaturePart = creatureName ? ` ${creatureName} appears.` : ''
   const vpPart = tile.vpOnDiscovery > 0 ? ` +${tile.vpOnDiscovery} VP` : ''
-  state.gameLog.push(`Expedition discovers ${tile.name}! ${creatureName} appears.${vpPart}`)
+  state.gameLog.push(`Expedition discovers ${tile.name}!${creaturePart}${vpPart}`)
 
   return state
 }
