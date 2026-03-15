@@ -2,6 +2,8 @@
 
 A web-based faithful adaptation of **Dinosaurs of the Lost World**, the 1987 Avalon Hill board game based on Arthur Conan Doyle's classic novel *The Lost World*.
 
+**Play now at [the-lost-world.vercel.app](https://the-lost-world.vercel.app/)**
+
 ## Quick Start
 
 ```bash
