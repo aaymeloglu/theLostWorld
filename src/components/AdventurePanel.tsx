@@ -9,7 +9,6 @@ interface AdventureCardOption {
 interface AdventurePanelProps {
   adventureId: string
   title: string
-  locationLabel: string
   frameNumber: number
   description: string
   isActive: boolean
@@ -22,7 +21,6 @@ interface AdventurePanelProps {
 export function AdventurePanel({
   adventureId,
   title,
-  locationLabel,
   frameNumber,
   description,
   isActive,
@@ -38,7 +36,6 @@ export function AdventurePanel({
           <div className={styles.eyebrow}>{`Adventure ${adventureId}`}</div>
           <h2 className={styles.title}>{title}</h2>
         </div>
-        <div className={styles.location}>{locationLabel}</div>
       </div>
 
       <div className={styles.body}>

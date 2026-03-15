@@ -179,7 +179,6 @@ export function GameView({
           <AdventurePanel
             adventureId={visibleAdventure.id}
             title={visibleAdventure.name}
-            locationLabel={currentPlayer.pawnHexId}
             frameNumber={currentPlayer.currentAdventureFrame}
             description={
               currentFrame?.description
