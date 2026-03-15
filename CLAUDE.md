@@ -43,7 +43,7 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 - **Vite** — bundler and dev server
 - **Vitest** — unit and integration tests
 - **No database** — all state in localStorage (auto-save + 5 manual save slots)
-- **Static hosting** — GitHub Pages, Netlify, or Vercel (free tier)
+- **Deployed on Vercel** — auto-deploys from `main`; live at [the-lost-world.vercel.app](https://the-lost-world.vercel.app/). Keep the build Vercel-compatible (no server-side runtime, no custom server, output must be static files from `vite build`)
 
 ### Architecture
 
