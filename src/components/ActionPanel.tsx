@@ -3,12 +3,23 @@
  */
 
 import type { TurnPhase } from '../engine/gameState'
+import type { MovementTrackSquareType } from '../engine/board'
 import styles from './ActionPanel.module.css'
 
 interface ClimbTreePeek {
   hexId: string
   tileName: string
   tileType: string
+}
+
+const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
+  climbTree: 'Climb a Tree',
+  findTrail: 'Find a Trail',
+  moveCreature: 'Move a Creature',
+  experience: 'Draw Experience Card',
+  event: 'Draw Event Card',
+  findTool: 'Find a Tool',
+  start: 'Start',
 }
 
 interface ActionPanelProps {
@@ -19,6 +30,8 @@ interface ActionPanelProps {
   diceRoll: [number, number] | null
   isClimbTree?: boolean
   climbTreePeek?: ClimbTreePeek | null
+  trackSquareType?: MovementTrackSquareType
+  pawnInCamp?: boolean
 }
 
 export function ActionPanel({
@@ -29,6 +42,8 @@ export function ActionPanel({
   diceRoll,
   isClimbTree,
   climbTreePeek,
+  trackSquareType,
+  pawnInCamp,
 }: ActionPanelProps) {
   const renderContent = () => {
     switch (phase) {
@@ -71,9 +86,22 @@ export function ActionPanel({
             </div>
           )
         }
+        if (pawnInCamp) {
+          const label = trackSquareType ? SQUARE_TYPE_LABELS[trackSquareType] : 'Action'
+          return (
+            <>
+              <div className={styles.instruction}>
+                {label} — skipped while your pawn is in Camp
+              </div>
+              <button className={styles.actionButton} onClick={onResolveTrackAction}>
+                Continue
+              </button>
+            </>
+          )
+        }
         return (
           <button className={styles.actionButton} onClick={onResolveTrackAction}>
-            Resolve Action
+            {trackSquareType ? SQUARE_TYPE_LABELS[trackSquareType] : 'Resolve Action'}
           </button>
         )
 

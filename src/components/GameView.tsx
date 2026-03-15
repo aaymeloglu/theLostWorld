@@ -186,6 +186,8 @@ export function GameView({
         diceRoll={gameState.currentDiceRoll}
         isClimbTree={isClimbTreePhase}
         climbTreePeek={climbTreePeek}
+        trackSquareType={getSquare(currentPlayer.movementTrackPosition).type}
+        pawnInCamp={currentPlayer.pawnInCamp}
       />
 
       {showSaveLoad && (
