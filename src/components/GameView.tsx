@@ -132,27 +132,26 @@ export function GameView({
         </div>
       )}
 
-      {visibleAdventure && (
-        <AdventurePanel
-          adventureId={visibleAdventure.id}
-          title={visibleAdventure.name}
-          locationLabel={currentPlayer.pawnHexId}
-          frameNumber={currentPlayer.currentAdventureFrame}
-          description={
-            currentFrame?.description
-              ?? `Your expedition is poised to enter ${visibleAdventure.name}.`
-          }
-          isActive={inAdventurePhase}
-          experienceCards={adventureCards}
-          onStartAdventure={() => onDispatch({ type: 'skipToAdventure' })}
-          onRollAdventureDie={onRollAdventureDie}
-          onUseExperienceCard={(cardId) =>
-            onDispatch({ type: 'useAdventureExperienceCard', cardId })}
-        />
-      )}
-
       {/* Main content area */}
       <div className={styles.mainArea}>
+        {visibleAdventure && (
+          <AdventurePanel
+            adventureId={visibleAdventure.id}
+            title={visibleAdventure.name}
+            locationLabel={currentPlayer.pawnHexId}
+            frameNumber={currentPlayer.currentAdventureFrame}
+            description={
+              currentFrame?.description
+                ?? `Your expedition is poised to enter ${visibleAdventure.name}.`
+            }
+            isActive={inAdventurePhase}
+            experienceCards={adventureCards}
+            onStartAdventure={() => onDispatch({ type: 'skipToAdventure' })}
+            onRollAdventureDie={onRollAdventureDie}
+            onUseExperienceCard={(cardId) =>
+              onDispatch({ type: 'useAdventureExperienceCard', cardId })}
+          />
+        )}
         {/* Left panel: player info */}
         <PlayerPanel players={gameState.players} currentPlayerIndex={gameState.currentPlayerIndex} />
 
