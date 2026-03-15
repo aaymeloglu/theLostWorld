@@ -28,22 +28,27 @@ Track all visual assets needed for the game. Status: `needed` | `sourced` | `pla
 | 5 Discovery tile faces | needed | Tarpaulin, Lost Map, Rope, Abandoned Camp, Shortcut |
 | ~10 Nothing Here tile faces | needed | Various "nothing found" designs |
 
-## Creature Art (10 creatures)
+## Creature Art (14 creatures)
 
-| Creature | Front | Back | Status |
-|----------|-------|------|--------|
-| Pterodactyl | needed | needed | |
-| Dimetrodon | needed | needed | |
-| Arthropleura | needed | needed | |
-| Iguanodon | needed | needed | |
-| Megalosaurus | needed | needed | |
-| Stegosaurus | needed | needed | |
-| Tyrannosaurus | needed | needed | |
-| Apatosaurus | needed | needed | |
-| Indians | needed | needed | |
-| Apemen | needed | needed | |
-| Elasmosaurus | needed | needed | |
-| Ankylosaurus | needed | needed | |
+| Creature | Icon (hex marker) | Portrait (tooltip) | Status |
+|----------|-------------------|-------------------|--------|
+| Pterodactyl | generated | generated | Silhouette icon + vintage portrait |
+| Dimetrodon | generated | generated | Silhouette icon + vintage portrait |
+| Arthropleura | generated | generated | Silhouette icon + vintage portrait |
+| Iguanodon | generated | generated | Silhouette icon + vintage portrait |
+| Megalosaurus | generated | generated | Silhouette icon + vintage portrait |
+| Stegosaurus | generated | generated | Silhouette icon + vintage portrait |
+| Tyrannosaurus | generated | generated | Silhouette icon + vintage portrait |
+| Apatosaurus | generated | generated | Silhouette icon + vintage portrait |
+| Indians | generated | generated | Silhouette icon + vintage portrait |
+| Apemen | generated | generated | Silhouette icon + vintage portrait |
+| Elasmosaurus | generated | generated | Silhouette icon + vintage portrait |
+| Ankylosaurus | generated | generated | Silhouette icon + vintage portrait |
+| Phorusrhacos | generated | generated | Silhouette icon + vintage portrait |
+| Triceratops | generated | generated | Silhouette icon + vintage portrait |
+
+All creature icons are bold black silhouettes on warm beige, optimized for ~16px display.
+All creature portraits are vintage natural history illustrations. Files in `public/assets/dinosaurs/`.
 
 ## Expedition Figures (4 colors)
 
@@ -125,8 +130,10 @@ Track all visual assets needed for the game. Status: `needed` | `sourced` | `pla
 
 ## Generation Queue (for Nano Banana)
 
-Assets that cannot be sourced from archives go here for AI generation:
+Assets that cannot be sourced from archives go here for AI generation.
+See [`docs/art-prompts.md`](art-prompts.md) for full prompt templates.
 
-| Asset | Style Reference | Prompt Notes | Status |
-|-------|----------------|-------------|--------|
-| (none yet) | | | |
+| Asset | Style Reference | Status |
+|-------|----------------|--------|
+| 14 creature icons | Bold black silhouettes on beige | generated |
+| 14 creature portraits | Vintage natural history illustrations | generated |

@@ -7,6 +7,8 @@
 import { COLORS, PLAYER_COLOR_MAP } from '../styles/theme'
 import type { MovementTrackSquare } from '../engine/board'
 import type { HexCoord } from '../engine/hexMap'
+import type { CreatureId } from '../engine/creatures'
+import { getCreatureIcon } from './creatureImages'
 
 const TRACK_FILL_BY_TYPE: Record<MovementTrackSquare['type'], string> = {
   climbTree: '#c9794b',
@@ -153,7 +155,8 @@ export function drawPlayerPawn(
 }
 
 /**
- * Draw a creature marker as a colored circle with first letter.
+ * Draw a creature marker — uses preloaded icon image if available,
+ * falls back to colored circle with first letter.
  */
 export function drawCreatureMarker(
   ctx: CanvasRenderingContext2D,
@@ -161,20 +164,41 @@ export function drawCreatureMarker(
   cy: number,
   creatureName: string,
   radius: number = 10,
+  creatureId?: CreatureId,
 ) {
-  ctx.beginPath()
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
-  ctx.fillStyle = COLORS.dangerRed
-  ctx.fill()
-  ctx.strokeStyle = '#000'
-  ctx.lineWidth = 1
-  ctx.stroke()
+  const icon = creatureId ? getCreatureIcon(creatureId) : null
 
-  ctx.fillStyle = COLORS.white
-  ctx.font = `bold ${radius}px "Crimson Text", Georgia, serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(creatureName[0].toUpperCase(), cx, cy)
+  if (icon) {
+    const size = radius * 2.4
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(cx, cy, radius + 1, 0, Math.PI * 2)
+    ctx.clip()
+    ctx.drawImage(icon, cx - size / 2, cy - size / 2, size, size)
+    ctx.restore()
+
+    // Draw border ring
+    ctx.beginPath()
+    ctx.arc(cx, cy, radius + 1, 0, Math.PI * 2)
+    ctx.strokeStyle = COLORS.darkBrown
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+  } else {
+    // Fallback: colored circle with first letter
+    ctx.beginPath()
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+    ctx.fillStyle = COLORS.dangerRed
+    ctx.fill()
+    ctx.strokeStyle = '#000'
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.fillStyle = COLORS.white
+    ctx.font = `bold ${radius}px "Crimson Text", Georgia, serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(creatureName[0].toUpperCase(), cx, cy)
+  }
 }
 
 // --- Movement track square drawing ---

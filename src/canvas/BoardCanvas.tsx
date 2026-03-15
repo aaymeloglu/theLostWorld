@@ -25,6 +25,7 @@ import {
   drawTrackSquare,
   drawTrackPlayerMarker,
 } from './hexRenderer'
+import { preloadCreatureIcons, getCreaturePortraitUrl } from './creatureImages'
 
 interface BoardCanvasProps {
   gameState: GameState
@@ -89,6 +90,7 @@ interface TooltipState {
   x: number
   y: number
   lines: string[]
+  creatureIds?: CreatureId[]
 }
 
 type HitResult =
@@ -146,6 +148,12 @@ export function BoardCanvas({
   const containerRef = useRef<HTMLDivElement>(null)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const rafPending = useRef(false)
+  const [iconsReady, setIconsReady] = useState(false)
+
+  // Preload creature icons on mount
+  useEffect(() => {
+    preloadCreatureIcons().then(() => setIconsReady(true))
+  }, [])
 
   // Build a set of hexIds with unexplored tiles
   const unexploredSet = new Set(
@@ -224,7 +232,7 @@ export function BoardCanvas({
       ctx.restore()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gameState, validTrackMoves, validHexMoves, peekedHexId],
+    [gameState, validTrackMoves, validHexMoves, peekedHexId, iconsReady],
   )
 
   function drawMovementTrack(
@@ -355,6 +363,7 @@ export function BoardCanvas({
             py + offsetY,
             creature?.name ?? creatureId,
             7,
+            creatureId as CreatureId,
           )
         }
       }
@@ -477,11 +486,13 @@ export function BoardCanvas({
 
         // Show creatures
         const creatures = creaturesByHex[hoveredHex.id]
+        const tooltipCreatureIds: CreatureId[] = []
         if (creatures && creatures.length > 0) {
           for (const cId of creatures) {
             const c = CREATURES[cId as CreatureId]
             if (c) {
               lines.push(`${c.name} (str ${c.strength}, spd ${c.speed})`)
+              tooltipCreatureIds.push(cId as CreatureId)
             }
           }
         }
@@ -494,7 +505,7 @@ export function BoardCanvas({
           }
         }
 
-        setTooltip({ x: mx, y: my, lines })
+        setTooltip({ x: mx, y: my, lines, creatureIds: tooltipCreatureIds.length > 0 ? tooltipCreatureIds : undefined })
       })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -567,13 +578,36 @@ export function BoardCanvas({
             color: COLORS.darkBrown,
             whiteSpace: 'nowrap',
             boxShadow: `1px 2px 6px ${COLORS.shadow}`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
           }}
         >
-          {tooltip.lines.map((line, i) => (
-            <div key={i} style={{ fontWeight: i === 0 ? 'bold' : 'normal' }}>
-              {line}
+          <div>
+            {tooltip.lines.map((line, i) => (
+              <div key={i} style={{ fontWeight: i === 0 ? 'bold' : 'normal' }}>
+                {line}
+              </div>
+            ))}
+          </div>
+          {tooltip.creatureIds && tooltip.creatureIds.length > 0 && (
+            <div style={{ display: 'flex', gap: 4 }}>
+              {tooltip.creatureIds.map((cId) => (
+                <img
+                  key={cId}
+                  src={getCreaturePortraitUrl(cId)}
+                  alt={cId}
+                  style={{
+                    width: 64,
+                    height: 85,
+                    objectFit: 'cover',
+                    borderRadius: 4,
+                    border: `1px solid ${COLORS.gold}`,
+                  }}
+                />
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>
