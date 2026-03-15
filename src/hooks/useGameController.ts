@@ -195,6 +195,7 @@ export function useGameController(): GameController {
     }
 
     // Climb a Tree: highlight unexplored hexes as peekable targets
+    // Move a Creature: highlight hexes with creatures
     if (gameState.turnPhase === 'resolveTrackAction') {
       const player = gameState.players[gameState.currentPlayerIndex]
       if (!player.pawnInCamp) {
@@ -202,6 +203,10 @@ export function useGameController(): GameController {
         if (square.type === 'climbTree') {
           validHexMoves = Object.keys(gameState.unexploredTileAssignments).filter(
             (hexId) => !gameState.revealedHexes[hexId],
+          )
+        } else if (square.type === 'moveCreature') {
+          validHexMoves = Object.values(gameState.creaturePositions).filter(
+            (hexId) => hexId !== '',
           )
         }
       }

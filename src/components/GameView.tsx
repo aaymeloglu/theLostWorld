@@ -8,11 +8,12 @@ import type { TurnAction } from '../engine/turnMachine'
 import type { RevealEvent } from '../hooks/useGameController'
 import { getSquare } from '../engine/board'
 import { getTileById } from '../engine/tiles'
+import { getNeighbors } from '../engine/hexMap'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import { PlayerPanel } from './PlayerPanel'
 import { DiceDisplay } from './DiceDisplay'
 import { GameLog } from './GameLog'
-import { ActionPanel } from './ActionPanel'
+import { ActionPanel, type MoveCreatureSelection } from './ActionPanel'
 import { AdventurePanel } from './AdventurePanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
@@ -44,6 +45,7 @@ export function GameView({
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const [climbTreePeek, setClimbTreePeek] = useState<{ hexId: string; tileName: string; tileType: string } | null>(null)
+  const [moveCreatureSelection, setMoveCreatureSelection] = useState<MoveCreatureSelection | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
   const activeAdventureId = currentPlayer.currentAdventure
@@ -71,6 +73,17 @@ export function GameView({
     !currentPlayer.pawnInCamp &&
     getSquare(currentPlayer.movementTrackPosition).type === 'climbTree'
 
+  // Detect if the current resolveTrackAction is a moveCreature
+  const isMoveCreaturePhase =
+    gameState.turnPhase === 'resolveTrackAction' &&
+    !currentPlayer.pawnInCamp &&
+    getSquare(currentPlayer.movementTrackPosition).type === 'moveCreature'
+
+  // Override validHexMoves when a creature is selected (show adjacent hexes as targets)
+  const effectiveValidHexMoves = isMoveCreaturePhase && moveCreatureSelection && !moveCreatureSelection.targetHex
+    ? getNeighbors(moveCreatureSelection.fromHex)
+    : validHexMoves
+
   const handleTrackSquareClick = (index: number) => {
     if (gameState.turnPhase === 'moveOnTrack') {
       onDispatch({ type: 'moveOnTrack', targetSquare: index })
@@ -87,12 +100,40 @@ export function GameView({
         const tile = getTileById(tileId)
         setClimbTreePeek({ hexId, tileName: tile.name, tileType: tile.type })
       }
+    } else if (isMoveCreaturePhase) {
+      if (!moveCreatureSelection) {
+        // Step 1: select a creature
+        const entry = Object.entries(gameState.creaturePositions).find(
+          ([, pos]) => pos === hexId,
+        )
+        if (entry) {
+          setMoveCreatureSelection({ creatureId: entry[0], fromHex: hexId })
+        }
+      } else if (!moveCreatureSelection.targetHex) {
+        // Step 2: select target hex
+        const neighbors = getNeighbors(moveCreatureSelection.fromHex)
+        if (neighbors.includes(hexId)) {
+          setMoveCreatureSelection({ ...moveCreatureSelection, targetHex: hexId })
+        }
+      }
     }
-  }, [gameState, isClimbTreePhase, climbTreePeek, onDispatch])
+  }, [gameState, isClimbTreePhase, climbTreePeek, isMoveCreaturePhase, moveCreatureSelection, onDispatch])
 
   const handleResolveTrackAction = () => {
     if (isClimbTreePhase && climbTreePeek) {
       setClimbTreePeek(null)
+    }
+    if (isMoveCreaturePhase && moveCreatureSelection?.targetHex) {
+      onDispatch({
+        type: 'resolveTrackAction',
+        choice: {
+          type: 'moveCreature',
+          creatureId: moveCreatureSelection.creatureId,
+          targetHex: moveCreatureSelection.targetHex,
+        },
+      })
+      setMoveCreatureSelection(null)
+      return
     }
     onDispatch({ type: 'resolveTrackAction' })
   }
@@ -159,7 +200,7 @@ export function GameView({
         <BoardCanvas
           gameState={gameState}
           validTrackMoves={validTrackMoves}
-          validHexMoves={validHexMoves}
+          validHexMoves={effectiveValidHexMoves}
           peekedHexId={climbTreePeek?.hexId}
           onTrackSquareClick={handleTrackSquareClick}
           onHexClick={handleHexClick}
@@ -187,6 +228,9 @@ export function GameView({
         climbTreePeek={climbTreePeek}
         trackSquareType={getSquare(currentPlayer.movementTrackPosition).type}
         pawnInCamp={currentPlayer.pawnInCamp}
+        isMoveCreature={isMoveCreaturePhase}
+        moveCreatureSelection={moveCreatureSelection}
+        onCancelMoveCreature={() => setMoveCreatureSelection(null)}
       />
 
       {showSaveLoad && (
