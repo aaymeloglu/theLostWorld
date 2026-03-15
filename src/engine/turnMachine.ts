@@ -9,6 +9,7 @@ import type { GameState, TurnPhase } from './gameState'
 import { advanceAdventure, getAvailableAdventureId, startAdventure } from './adventures'
 import { getExperienceCard, playExperienceCard } from './cards'
 import { applyHazardReentry, revealTile } from './exploration'
+import { getHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare } from './trackActions'
 
 // --- TurnAction discriminated union ---
