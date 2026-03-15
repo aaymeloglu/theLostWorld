@@ -27,6 +27,7 @@ export interface CombatResult {
   creatureStrength: number
   expeditionStrength: number
   startChase: boolean
+  attackAvoided: boolean
 }
 
 export interface ExpeditionCombatResult {
@@ -129,6 +130,31 @@ export function resolveCombat(
   let newState = structuredClone(state)
   const player = newState.players[defendingPlayerIndex]
 
+  if (player.avoidNextAttack) {
+    player.avoidNextAttack = false
+    return {
+      state: newState,
+      outcome: 'draw',
+      creatureStrength: 0,
+      expeditionStrength: 0,
+      startChase: false,
+      attackAvoided: true,
+    }
+  }
+
+  if (
+    player.protectedFromAttacksIn.includes(player.pawnHexId)
+  ) {
+    return {
+      state: newState,
+      outcome: 'draw',
+      creatureStrength: 0,
+      expeditionStrength: 0,
+      startChase: false,
+      attackAvoided: true,
+    }
+  }
+
   // Check for gas bomb — auto-win
   const hasGasBomb = weaponChoices.some((w) => w.type === 'gasBomb')
   if (hasGasBomb) {
@@ -144,6 +170,7 @@ export function resolveCombat(
       creatureStrength: 0,
       expeditionStrength: 0,
       startChase: false,
+      attackAvoided: false,
     }
   }
 
@@ -179,6 +206,7 @@ export function resolveCombat(
     creatureStrength,
     expeditionStrength,
     startChase,
+    attackAvoided: false,
   }
 }
 

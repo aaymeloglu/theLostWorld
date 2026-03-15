@@ -4,6 +4,7 @@
 
 export type ToolId =
   | 'binoculars'
+  | 'pole'
   | 'rope'
   | 'canoe'
   | 'eggCrate'
@@ -47,6 +48,13 @@ export const TOOLS: Record<ToolId, Tool> = {
     category: 'tool',
     maxCount: 2,
     usefulIn: ['rockyTract', 'centralLake'],
+  },
+  pole: {
+    id: 'pole',
+    name: 'Pole',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: [],
   },
   rope: {
     id: 'rope',

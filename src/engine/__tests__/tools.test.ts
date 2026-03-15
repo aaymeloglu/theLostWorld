@@ -7,9 +7,9 @@ import {
 } from '../tools'
 
 describe('Tool data', () => {
-  it('has the correct number of tools (21 individual items)', () => {
+  it('has the correct number of tools (22 individual items)', () => {
     const toolIds = Object.keys(TOOLS)
-    expect(toolIds).toHaveLength(21)
+    expect(toolIds).toHaveLength(22)
   })
 
   describe('weapons', () => {
@@ -146,6 +146,12 @@ describe('Tool data', () => {
       const camera = getTool('camera')
       expect(camera.category).toBe('tool')
       expect(camera.name).toBe('Camera')
+    })
+
+    it('Pole is a tool', () => {
+      const pole = getTool('pole')
+      expect(pole.category).toBe('tool')
+      expect(pole.name).toBe('Pole')
     })
 
     it('Pick is a tool useful in Lava Pit', () => {

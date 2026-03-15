@@ -8,8 +8,10 @@ import {
   drawEventCard,
   playExperienceCard,
   playEventCard,
+  resolvePendingEvent,
 } from '../cards'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
+import { getHex, getHexesByLandmarkId, getNeighbors } from '../hexMap'
 
 /**
  * Helper: create a test game state with real card decks.
@@ -127,9 +129,81 @@ describe('Event Cards data', () => {
 
   it('has a Volcano Erupts card', () => {
     const volcanoCards = EVENT_CARDS.filter(
-      (c) => c.effect.type === 'volcanoErupts',
+      (c) => c.effect.type === 'volcanoAreaEvacuation',
     )
     expect(volcanoCards.length).toBe(1)
+  })
+
+  it('stores real rules text and typed effects for pictured cards', () => {
+    const picturedCards = [
+      ['evt_08', 'Lava Pit', 'adventureMoveBonus'],
+      ['evt_11', 'Experience Card', 'choiceLoseExperienceOrReturnToCamp'],
+      ['evt_13', 'Lakeshore hex', 'conditionalGainVP'],
+      ['evt_15', 'non-weapon Tool', 'loseNonWeaponTool'],
+      ['evt_21', 'Carnivorous Plant Patch', 'activateEscapeItem'],
+      ['evt_25', 'Rocky Tract', 'avoidAttackWhileInRegion'],
+      ['evt_27', 'same hex', 'stealFromExpedition'],
+      ['evt_28', 'Bamboo Brake', 'craftBattleBonus'],
+      ['evt_30', 'player on your right', 'forcedExpeditionMovement'],
+    ] as const
+
+    for (const [id, textSnippet, effectType] of picturedCards) {
+      const card = EVENT_CARDS.find((entry) => entry.id === id)
+      expect(card).toBeDefined()
+      expect(card?.rulesText).toContain(textSnippet)
+      expect(card?.effect.type).toBe(effectType)
+    }
+
+    expect(EVENT_CARDS.find((card) => card.id === 'evt_21')?.name).not.toBe('Lost Map')
+    expect(EVENT_CARDS.find((card) => card.id === 'evt_25')?.name).not.toBe('Dinosaur Egg')
+    expect(EVENT_CARDS.find((card) => card.id === 'evt_30')?.name).not.toBe('Survival Skills')
+  })
+
+  it('matches the printed full event deck', () => {
+    const fullDeckExpectations = [
+      ['evt_01', 'Triceratops Hatchery', 'summonDefenderCreature', false],
+      ['evt_02', 'Stegosaurus Meadow', 'summonDefenderCreature', false],
+      ['evt_03', 'Iguanodon Glade', 'summonDefenderCreature', false],
+      ['evt_04', 'malaria', 'choiceLoseExperienceOrReturnToCamp', true],
+      ['evt_05', 'Apemen steal your provisions', 'conditionalReturnToCampAndLoseTurn', true],
+      ['evt_06', 'Capture Bothriolepis', 'conditionalGainVPWithTool', false],
+      ['evt_07', 'Faithful guide Zambo', 'gainChosenToolAtHex', false],
+      ['evt_08', 'Lava Pit', 'adventureMoveBonus', false],
+      ['evt_09', 'lose your compass', 'persistentPlateauMovementPenalty', true],
+      ['evt_10', 'Something is tracking you', 'choiceReturnToCampOrBattleCreature', true],
+      ['evt_11', 'rumored jewels', 'choiceLoseExperienceOrReturnToCamp', true],
+      ['evt_12', 'poisonous gas', 'craftGasBombs', false],
+      ['evt_13', 'Lakeshore hex', 'conditionalGainVP', false],
+      ['evt_14', 'Capture Mesosaurus', 'conditionalGainVPWithTool', false],
+      ['evt_15', 'stampedes toward you', 'loseNonWeaponTool', true],
+      ['evt_16', 'volcano erupts', 'volcanoAreaEvacuation', true],
+      ['evt_17', 'Indians and Apemen war', 'interveneInAllyBattle', true],
+      ['evt_18', 'poisonous moth attacks', 'conditionalToolAvoidsPenalty', true],
+      ['evt_19', 'sacred burial grounds', 'forcedCreatureBattleLoseFutureAlliance', true],
+      ['evt_20', 'captured by Apemen', 'capturedByApemen', true],
+      ['evt_21', 'Carnivorous Plant Patch', 'activateEscapeItem', false],
+      ['evt_22', 'Indian prince', 'activateEscapeItem', false],
+      ['evt_23', 'balloon', 'activateEscapeItem', false],
+      ['evt_24', 'Out of water', 'persistentWaterRequirement', true],
+      ['evt_25', 'Crevices offer refuge', 'avoidAttackWhileInRegion', false],
+      ['evt_26', 'Indians are being attacked', 'aidIndiansUnderAttack', true],
+      ['evt_27', 'Sneak up on any other Expedition', 'stealFromExpedition', false],
+      ['evt_28', 'Bamboo Brake', 'craftBattleBonus', false],
+      ['evt_29', 'You are not alone', 'choiceReturnToCampOrRollEncounter', true],
+      ['evt_30', 'Lost!', 'forcedExpeditionMovement', true],
+      ['evt_31', 'tallest tree', 'peekUnexploredSites', true],
+      ['evt_32', 'miraculous healing powers', 'conditionalGainVPAtHexWithAlly', false],
+      ['evt_33', 'Pterodactyl swoops down', 'randomLoseVP', true],
+      ['evt_34', 'Movement Track for the remainder', 'persistentNoTrackExperienceCards', true],
+    ] as const
+
+    for (const [id, textSnippet, effectType, isImmediate] of fullDeckExpectations) {
+      const card = EVENT_CARDS.find((entry) => entry.id === id)
+      expect(card).toBeDefined()
+      expect(card?.rulesText).toContain(textSnippet)
+      expect(card?.effect.type).toBe(effectType)
+      expect(card?.isImmediate).toBe(isImmediate)
+    }
   })
 })
 
@@ -222,6 +296,256 @@ describe('drawEventCard', () => {
       expect(result.players[0].victoryPoints).toBeLessThan(10)
     }
   })
+
+  it('creates a pending resolution for immediate cards that need more input', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_30'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].eventCards).not.toContain('evt_30')
+    expect(result.eventDiscard).not.toContain('evt_30')
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'forcedExpeditionMovement',
+      cardId: 'evt_30',
+      playerIndex: 0,
+    })
+  })
+
+  it('creates a pending tool-loss resolution for evt_15', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { tools: ['camera', 'rifle'] })
+    state = { ...state, eventDeck: ['evt_15'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.eventDiscard).not.toContain('evt_15')
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'loseNonWeaponTool',
+      cardId: 'evt_15',
+      playerIndex: 0,
+    })
+  })
+
+  it('creates a pending resolution for evt_04 just like evt_11', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      experienceCards: ['exp_01', 'exp_02'],
+    })
+    state = { ...state, eventDeck: ['evt_04'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'choiceLoseExperienceOrReturnToCamp',
+      cardId: 'evt_04',
+      playerIndex: 0,
+    })
+    expect(result.eventDiscard).not.toContain('evt_04')
+  })
+
+  it('resolves evt_05 immediately unless allied with the Apemen', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = { ...state, eventDeck: ['evt_05'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].pawnHexId).toBe('camp')
+    expect(result.players[0].pawnInCamp).toBe(true)
+    expect(result.players[0].lostTurn).toBe(true)
+    expect(result.eventDiscard).toContain('evt_05')
+  })
+
+  it('ignores evt_05 when the player already has Apemen allies', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      allies: ['apemenAlly'],
+    })
+    state = { ...state, eventDeck: ['evt_05'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].pawnHexId).toBe('hex_1_0')
+    expect(result.players[0].lostTurn).toBe(false)
+    expect(result.eventDiscard).toContain('evt_05')
+  })
+
+  it('applies the evt_09 plateau movement penalty immediately', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_09'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].plateauMovementPenalty).toBe(1)
+    expect(result.eventDiscard).toContain('evt_09')
+  })
+
+  it('creates a pending choice for evt_10', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_10'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'choiceReturnToCampOrBattleCreature',
+      cardId: 'evt_10',
+      playerIndex: 0,
+    })
+  })
+
+  it('evacuates nearby expeditions when evt_16 is drawn after the Lava Pit is discovered', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_3_-2',
+      pawnInCamp: false,
+    })
+    state = withPlayerCards(state, 1, {
+      pawnHexId: 'hex_4_-2',
+      pawnInCamp: false,
+    })
+    state = {
+      ...state,
+      revealedHexes: {
+        'hex_3_-1': 'hazard-lava',
+      },
+      eventDeck: ['evt_16'],
+    }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].pawnHexId).toBe('camp')
+    expect(result.players[0].lostTurn).toBe(true)
+    expect(result.players[1].pawnHexId).toBe('camp')
+    expect(result.players[1].lostTurn).toBe(true)
+  })
+
+  it('creates a pending resolution for evt_17', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_17'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'interveneInAllyBattle',
+      cardId: 'evt_17',
+      playerIndex: 0,
+    })
+  })
+
+  it('returns the player to camp on evt_18 without a Pole', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      tools: ['camera'],
+    })
+    state = { ...state, eventDeck: ['evt_18'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].pawnHexId).toBe('camp')
+    expect(result.players[0].lostTurn).toBe(true)
+  })
+
+  it('captures the player on evt_20 unless they have Apemen allies', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = { ...state, eventDeck: ['evt_20'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].capturedByApemen).toBe(true)
+    expect(result.eventDiscard).toContain('evt_20')
+  })
+
+  it('sets the evt_24 water requirement and exits the current adventure', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'landmark-e',
+      pawnInCamp: false,
+      currentAdventure: 'E',
+      currentAdventureFrame: 3,
+    })
+    state = { ...state, eventDeck: ['evt_24'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].mustEndTurnInWater).toBe(true)
+    expect(result.players[0].currentAdventure).toBeNull()
+    expect(result.players[0].currentAdventureFrame).toBe(0)
+  })
+
+  it('creates a pending resolution for evt_26', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_26'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'aidIndiansUnderAttack',
+      cardId: 'evt_26',
+      playerIndex: 0,
+    })
+  })
+
+  it('creates a pending resolution for evt_29', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_29'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'choiceReturnToCampOrRollEncounter',
+      cardId: 'evt_29',
+      playerIndex: 0,
+    })
+  })
+
+  it('creates a pending resolution for evt_31', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_31'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'peekUnexploredSites',
+      cardId: 'evt_31',
+      playerIndex: 0,
+    })
+  })
+
+  it('creates a pending resolution for evt_33', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { victoryPoints: 6 })
+    state = { ...state, eventDeck: ['evt_33'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'randomLoseVP',
+      cardId: 'evt_33',
+      playerIndex: 0,
+    })
+  })
+
+  it('blocks future movement-track Experience Card play after evt_34', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_34'] }
+
+    const result = drawEventCard(state, 0)
+
+    expect(result.players[0].cannotPlayTrackExperienceCards).toBe(true)
+    expect(result.eventDiscard).toContain('evt_34')
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -280,7 +604,16 @@ describe('playEventCard', () => {
     // evt_21 is an escape item
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_21'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
     })
+    state = {
+      ...state,
+      revealedHexes: {
+        ...state.revealedHexes,
+        hex_1_0: 'hazard-plant',
+      },
+    }
 
     const result = playEventCard(state, 0, 'evt_21')
     expect(result.players[0].eventCards).not.toContain('evt_21')
@@ -288,5 +621,652 @@ describe('playEventCard', () => {
     expect(result.players[0].escapeItems).toContain('evt_21')
     // Should NOT be in event discard
     expect(result.eventDiscard).not.toContain('evt_21')
+  })
+
+  it('only allows evt_21 in the Carnivorous Plant Patch', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_21'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+
+    expect(() => playEventCard(state, 0, 'evt_21')).toThrow(
+      'Card can only be played in Carnivorous Plant Patch',
+    )
+  })
+
+  it('activates evt_21 as an escape item in the Carnivorous Plant Patch', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_21'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = {
+      ...state,
+      revealedHexes: {
+        ...state.revealedHexes,
+        hex_1_0: 'hazard-plant',
+      },
+    }
+
+    const result = playEventCard(state, 0, 'evt_21')
+
+    expect(result.players[0].eventCards).not.toContain('evt_21')
+    expect(result.players[0].escapeItems).toContain('evt_21')
+    expect(result.eventDiscard).not.toContain('evt_21')
+  })
+
+  it('only allows evt_25 while in Rocky Tract', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_25'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+
+    expect(() => playEventCard(state, 0, 'evt_25')).toThrow(
+      'Card can only be played in Rocky Tract',
+    )
+  })
+
+  it('applies Rocky Tract attack protection when evt_25 is played there', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_25'],
+      pawnHexId: 'rockyTract',
+      pawnInCamp: false,
+    })
+
+    const result = playEventCard(state, 0, 'evt_25')
+
+    expect(result.players[0].eventCards).not.toContain('evt_25')
+    expect(result.players[0].protectedFromAttacksIn).toContain('rockyTract')
+    expect(result.eventDiscard).toContain('evt_25')
+  })
+
+  it('only allows evt_08 while in the Lava Pit adventure', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_08'],
+      currentAdventure: 'C',
+      currentAdventureFrame: 2,
+      pawnHexId: 'centralLake',
+      pawnInCamp: false,
+    })
+
+    expect(() => playEventCard(state, 0, 'evt_08')).toThrow(
+      'Card can only be played in the Lava Pit adventure',
+    )
+  })
+
+  it('stores the next Lava Pit movement bonus when evt_08 is played', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_08'],
+      currentAdventure: 'O',
+      currentAdventureFrame: 3,
+      pawnHexId: 'landmark-extra',
+      pawnInCamp: false,
+    })
+
+    const result = playEventCard(state, 0, 'evt_08')
+
+    expect(result.players[0].eventCards).not.toContain('evt_08')
+    expect(result.players[0].nextAdventureMoveBonus).toEqual({
+      adventureId: 'O',
+      maxFrames: 6,
+    })
+    expect(result.eventDiscard).toContain('evt_08')
+  })
+
+  it('only allows evt_13 after both required adventures and in a Lakeshore hex', () => {
+    const centralLake = getHexesByLandmarkId('centralLake')
+    const lakeshoreHex = getNeighbors(centralLake.id)
+      .map((hexId) => getHex(hexId))
+      .find((hex) => hex?.isLakeshore)?.id
+
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_13'],
+      completedAdventures: ['N'],
+      pawnHexId: lakeshoreHex ?? 'hex_1_0',
+      pawnInCamp: false,
+    })
+
+    expect(() => playEventCard(state, 0, 'evt_13')).toThrow(
+      'Card requires completed adventures N and K in a Lakeshore hex',
+    )
+  })
+
+  it('awards 4 VP when evt_13 is played after the required adventures in a Lakeshore hex', () => {
+    const centralLake = getHexesByLandmarkId('centralLake')
+    const lakeshoreHex = getNeighbors(centralLake.id)
+      .map((hexId) => getHex(hexId))
+      .find((hex) => hex?.isLakeshore)?.id
+
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_13'],
+      completedAdventures: ['N', 'K'],
+      victoryPoints: 5,
+      pawnHexId: lakeshoreHex ?? 'hex_1_0',
+      pawnInCamp: false,
+    })
+
+    const result = playEventCard(state, 0, 'evt_13')
+
+    expect(result.players[0].victoryPoints).toBe(9)
+    expect(result.players[0].eventCards).not.toContain('evt_13')
+    expect(result.eventDiscard).toContain('evt_13')
+  })
+
+  it('only allows evt_27 when sharing a non-camp hex and out of rifle ammunition', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_27'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      rifleAmmo: [1],
+      tools: ['rifle'],
+    })
+    state = withPlayerCards(state, 1, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+
+    expect(() => playEventCard(state, 0, 'evt_27')).toThrow(
+      'Card requires another expedition in the same non-camp hex and no rifle ammunition',
+    )
+  })
+
+  it('creates a pending theft resolution for evt_27', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_27'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      rifleAmmo: [],
+    })
+    state = withPlayerCards(state, 1, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      escapeItems: ['evt_21'],
+      victoryPoints: 6,
+    })
+
+    const result = playEventCard(state, 0, 'evt_27')
+
+    expect(result.players[0].eventCards).not.toContain('evt_27')
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'stealFromExpedition',
+      cardId: 'evt_27',
+      playerIndex: 0,
+    })
+    expect(result.eventDiscard).not.toContain('evt_27')
+  })
+
+  it('awards 2 VP for evt_06 with a Fish Tank at Central Lake', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_06'],
+      tools: ['fishTank'],
+      pawnHexId: 'centralLake',
+      pawnInCamp: false,
+      victoryPoints: 1,
+    })
+
+    const result = playEventCard(state, 0, 'evt_06')
+
+    expect(result.players[0].victoryPoints).toBe(3)
+    expect(result.eventDiscard).toContain('evt_06')
+  })
+
+  it('creates a pending tool choice when evt_07 is played at the Pinnacle', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_07'],
+      pawnHexId: 'pinnacle',
+      pawnInCamp: false,
+    })
+
+    const result = playEventCard(state, 0, 'evt_07')
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'gainChosenToolAtHex',
+      cardId: 'evt_07',
+      playerIndex: 0,
+    })
+    expect(result.eventDiscard).not.toContain('evt_07')
+  })
+
+  it('creates a pending defender resolution when evt_01 is played at its landmark', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_01'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+    })
+    state = {
+      ...state,
+      revealedHexes: {
+        ...state.revealedHexes,
+        hex_2_0: 'landmark-l',
+      },
+    }
+
+    const result = playEventCard(state, 0, 'evt_01')
+
+    expect(result.pendingEventResolution).toEqual({
+      kind: 'summonDefenderCreature',
+      cardId: 'evt_01',
+      playerIndex: 0,
+    })
+  })
+
+  it('crafts two Gas Bombs when evt_12 is played in the Marsh with a Hose', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_12'],
+      pawnHexId: 'marsh',
+      pawnInCamp: false,
+      tools: ['hose'],
+    })
+
+    const result = playEventCard(state, 0, 'evt_12')
+
+    expect(result.players[0].tools.filter((toolId) => toolId === 'gasBomb')).toHaveLength(2)
+    expect(result.eventDiscard).toContain('evt_12')
+  })
+
+  it('adds Indian allies when evt_22 is played successfully in Apetown', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_22'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+    })
+    state = {
+      ...state,
+      revealedHexes: {
+        ...state.revealedHexes,
+        hex_2_0: 'landmark-b',
+      },
+    }
+
+    const result = playEventCard(state, 0, 'evt_22')
+
+    expect(result.players[0].allies).toContain('indianAlly')
+    expect(result.players[0].escapeItems).toContain('evt_22')
+  })
+
+  it('stores two Bamboo Brake bow uses when evt_28 is played in the Bamboo Brake with no rifle ammunition', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_28'],
+      pawnHexId: 'hex_2_-1',
+      pawnInCamp: false,
+      tools: [],
+      rifleAmmo: [],
+    })
+    state = {
+      ...state,
+      revealedHexes: {
+        ...state.revealedHexes,
+        'hex_2_-1': 'hazard-bamboo',
+      },
+    }
+
+    const result = playEventCard(state, 0, 'evt_28')
+
+    expect(result.players[0].craftedBattleBonus).toEqual({
+      sourceCardId: 'evt_28',
+      remainingUses: 2,
+    })
+    expect(result.eventDiscard).toContain('evt_28')
+  })
+
+  it('awards 3 VP for evt_32 only in Indian Caves with Indian allies', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_32'],
+      pawnHexId: 'indianCaves',
+      pawnInCamp: false,
+      allies: ['indianAlly'],
+      victoryPoints: 2,
+    })
+
+    const result = playEventCard(state, 0, 'evt_32')
+
+    expect(result.players[0].victoryPoints).toBe(5)
+    expect(result.eventDiscard).toContain('evt_32')
+  })
+})
+
+describe('resolvePendingEvent', () => {
+  it('resolves evt_11 by discarding the chosen Experience Card', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      experienceCards: ['exp_01', 'exp_02'],
+    })
+    state = { ...state, eventDeck: ['evt_11'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveChoiceLoseExperienceOrReturnToCamp',
+      choice: 'loseExperienceCard',
+      experienceCardId: 'exp_01',
+    })
+
+    expect(result.players[0].experienceCards).toEqual(['exp_02'])
+    expect(result.experienceDiscard).toContain('exp_01')
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_11')
+  })
+
+  it('resolves evt_15 by discarding the selected non-weapon tool', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      tools: ['camera', 'rifle'],
+    })
+    state = { ...state, eventDeck: ['evt_15'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveLoseNonWeaponTool',
+      toolId: 'camera',
+    })
+
+    expect(result.players[0].tools).toEqual(['rifle'])
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_15')
+  })
+
+  it('resolves evt_07 by adding the chosen tool', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_07'],
+      pawnHexId: 'pinnacle',
+      pawnInCamp: false,
+    })
+
+    const pending = playEventCard(state, 0, 'evt_07')
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveGainChosenToolAtHex',
+      toolId: 'rifle',
+    })
+
+    expect(result.players[0].tools).toContain('rifle')
+    expect(result.players[0].rifleAmmo).toEqual([5])
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_07')
+  })
+
+  it('resolves evt_01 by avoiding the next attack when the summoned defender wins', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_01'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+    })
+    state = {
+      ...state,
+      revealedHexes: {
+        ...state.revealedHexes,
+        hex_2_0: 'landmark-l',
+      },
+      creaturePositions: {
+        ...state.creaturePositions,
+        stegosaurus: 'hex_2_1',
+      },
+    }
+
+    const pending = playEventCard(state, 0, 'evt_01')
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveSummonDefenderCreature',
+      defenderCreatureId: 'stegosaurus',
+      outcome: 'win',
+    })
+
+    expect(result.players[0].avoidNextAttack).toBe(true)
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_01')
+  })
+
+  it('resolves evt_10 by returning to camp and losing a turn', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = { ...state, eventDeck: ['evt_10'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveChoiceReturnToCampOrBattleCreature',
+      choice: 'returnToCamp',
+    })
+
+    expect(result.players[0].pawnHexId).toBe('camp')
+    expect(result.players[0].lostTurn).toBe(true)
+    expect(result.eventDiscard).toContain('evt_10')
+  })
+
+  it('resolves evt_30 by moving the expedition and exiting its adventure', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      currentAdventure: 'O',
+      currentAdventureFrame: 4,
+    })
+    state = { ...state, eventDeck: ['evt_30'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveForcedExpeditionMovement',
+      targetHex: 'hex_2_0',
+    })
+
+    expect(result.players[0].pawnHexId).toBe('hex_2_0')
+    expect(result.players[0].currentAdventure).toBeNull()
+    expect(result.players[0].currentAdventureFrame).toBe(0)
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_30')
+  })
+
+  it('resolves evt_27 by stealing an escape item and rolled VP', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_27'],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      rifleAmmo: [],
+      victoryPoints: 2,
+    })
+    state = withPlayerCards(state, 1, {
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+      escapeItems: ['evt_21'],
+      victoryPoints: 6,
+    })
+
+    const pending = playEventCard(state, 0, 'evt_27')
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveStealFromExpedition',
+      targetPlayerIndex: 1,
+      stolenEscapeItemId: 'evt_21',
+      vpRoll: 4,
+    })
+
+    expect(result.players[0].escapeItems).toContain('evt_21')
+    expect(result.players[0].victoryPoints).toBe(6)
+    expect(result.players[1].victoryPoints).toBe(2)
+    expect(result.players[1].lostTurn).toBe(true)
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_27')
+  })
+
+  it('resolves evt_17 with a loss by returning to camp and blocking the opposing alliance', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [5],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = { ...state, eventDeck: ['evt_17'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveInterveneInAllyBattle',
+      chosenSide: 'indians',
+      outcome: 'lose',
+      aidMethod: 'rifle',
+      rifleIndex: 0,
+      lostToolId: 'rifle',
+    })
+
+    expect(result.players[0].pawnHexId).toBe('camp')
+    expect(result.players[0].lostTurn).toBe(true)
+    expect(result.players[0].blockedAllies).toContain('apemenAlly')
+    expect(result.eventDiscard).toContain('evt_17')
+  })
+
+  it('resolves evt_19 by starting a forced Indian battle and blocking future Indian alliances', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      allies: ['indianAlly'],
+    })
+    state = { ...state, eventDeck: ['evt_19'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveForcedCreatureBattleLoseFutureAlliance',
+      outcome: 'win',
+    })
+
+    expect(result.players[0].allies).not.toContain('indianAlly')
+    expect(result.players[0].blockedAllies).toContain('indianAlly')
+    expect(result.pendingCreatureAttack).toEqual({
+      creatureId: 'indians',
+      playerIndex: 0,
+    })
+    expect(result.eventDiscard).toContain('evt_19')
+  })
+
+  it('resolves evt_26 with a win by spending rifle ammo and gaining Indian allies', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [5],
+    })
+    state = { ...state, eventDeck: ['evt_26'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveAidIndiansUnderAttack',
+      creatureId: 'stegosaurus',
+      outcome: 'win',
+      aidMethod: 'rifle',
+      rifleIndex: 0,
+    })
+
+    expect(result.players[0].allies).toContain('indianAlly')
+    expect(result.players[0].rifleAmmo).toEqual([4])
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_26')
+  })
+
+  it('resolves evt_26 with a loss by entering chase', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [5],
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = { ...state, eventDeck: ['evt_26'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveAidIndiansUnderAttack',
+      creatureId: 'stegosaurus',
+      outcome: 'lose',
+      aidMethod: 'rifle',
+      rifleIndex: 0,
+    })
+
+    expect(result.turnPhase).toBe('chase')
+    expect(result.chaseState?.fleeingPlayerId).toBe(0)
+    expect(result.chaseState?.pursuingCreatureId).toBe('stegosaurus')
+    expect(result.players[0].rifleAmmo).toEqual([4])
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_26')
+  })
+
+  it('resolves evt_29 by awarding VP for a discovery result', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { victoryPoints: 0 })
+    state = { ...state, eventDeck: ['evt_29'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveChoiceReturnToCampOrRollEncounter',
+      choice: 'rollEncounter',
+      dieRoll: 6,
+    })
+
+    expect(result.players[0].victoryPoints).toBe(2)
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_29')
+  })
+
+  it('resolves evt_31 after privately inspecting up to five unexplored sites', () => {
+    let state = makeTestState()
+    state = { ...state, eventDeck: ['evt_31'] }
+    const hexIds = Object.keys(state.unexploredTileAssignments).slice(0, 5)
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolvePeekUnexploredSites',
+      hexIds,
+    })
+
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_31')
+  })
+
+  it('resolves evt_33 by losing the rolled VP amount', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { victoryPoints: 5 })
+    state = { ...state, eventDeck: ['evt_33'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveRandomLoseVP',
+      dieRoll: 4,
+    })
+
+    expect(result.players[0].victoryPoints).toBe(1)
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_33')
+  })
+
+  it('prevents Movement Track Experience Card play after evt_34 resolves', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      experienceCards: ['exp_01'],
+      cannotPlayTrackExperienceCards: true,
+    })
+    state = {
+      ...state,
+      turnPhase: 'moveOnTrack',
+    }
+
+    expect(() => playExperienceCard(state, 0, 'exp_01', 'movement')).toThrow(
+      'Player cannot play Experience Cards on the Movement Track',
+    )
   })
 })

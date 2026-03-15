@@ -7,8 +7,11 @@
  * - Drawing, playing, and discarding cards
  */
 
-import type { GameState } from './gameState'
+import type { GameState, PendingEventResolution } from './gameState'
 import eventCardsData from './eventCards.json'
+import { initializeChase } from './combat'
+import { getHex, hexDistance } from './hexMap'
+import { TOOLS, type ToolId } from './tools'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -87,12 +90,41 @@ export type EventEffect =
   | { type: 'volcanoErupts' }
   | { type: 'drawExperienceCard' }
   | { type: 'exitAdventure' }
+  | { type: 'adventureMoveBonus'; adventureId: string; maxFrames: number }
+  | { type: 'choiceLoseExperienceOrReturnToCamp' }
+  | { type: 'choiceReturnToCampOrBattleCreature'; creatureSource: 'creatureChart' }
+  | { type: 'conditionalGainVP'; amount: number; requiredAdventureIds: string[]; requiredLocation: 'lakeshore' }
+  | { type: 'conditionalReturnToCampAndLoseTurn'; ignoredWhileAlliedTo: 'apemenAlly' | 'indianAlly' }
+  | { type: 'conditionalGainVPWithTool'; amount: number; requiredTool: ToolId; allowedHexTypes: string[]; allowedHexes: string[] }
+  | { type: 'gainChosenToolAtHex'; requiredHex: string }
+  | { type: 'persistentPlateauMovementPenalty'; amount: number; minMovement: number }
+  | { type: 'loseNonWeaponTool' }
+  | { type: 'craftGasBombs'; requiredHex: string; requiredTool: ToolId; amount: number }
+  | { type: 'volcanoAreaEvacuation'; sourceHex: string; radius: number; ignoredUnlessDiscovered: string }
+  | { type: 'interveneInAllyBattle' }
+  | { type: 'conditionalToolAvoidsPenalty'; requiredTool: ToolId }
+  | { type: 'forcedCreatureBattleLoseFutureAlliance'; creatureId: string; allyType: 'indianAlly' | 'apemenAlly' }
+  | { type: 'capturedByApemen' }
+  | { type: 'activateEscapeItem'; requiredHex: string; adventureId: string; grantsAllyType?: 'indianAlly' | 'apemenAlly' }
+  | { type: 'persistentWaterRequirement'; allowedHexTypes: string[] }
+  | { type: 'avoidAttackWhileInRegion'; regionHex: string }
+  | { type: 'stealFromExpedition'; requiresNoRifleAmmo: boolean }
+  | { type: 'aidIndiansUnderAttack' }
+  | { type: 'craftBattleBonus'; requiredHex: string; maxUses: number; requiresNoRifleAmmo: boolean }
+  | { type: 'choiceReturnToCampOrRollEncounter'; table: 'evt_29' }
+  | { type: 'forcedExpeditionMovement' }
+  | { type: 'peekUnexploredSites'; count: number }
+  | { type: 'conditionalGainVPAtHexWithAlly'; amount: number; requiredHex: string; allyType: 'indianAlly' | 'apemenAlly' }
+  | { type: 'randomLoseVP' }
+  | { type: 'persistentNoTrackExperienceCards' }
+  | { type: 'summonDefenderCreature'; requiredHex: string; maxDistance: number }
   | { type: 'custom'; description: string }
 
 export interface EventCard {
   id: string              // 'evt_01' through 'evt_34'
   name: string
   description: string
+  rulesText?: string
   isImmediate: boolean    // red text = must play immediately; black = player choice
   isEscapeItem: boolean   // cards 21, 22, 23 are escape items
   effect: EventEffect
@@ -192,8 +224,14 @@ export function drawEventCard(state: GameState, playerIndex: number): GameState 
 
   const cardId = newState.eventDeck.shift()!
   const card = getEventCard(cardId)
+  const pendingResolution = card.isImmediate
+    ? createPendingEventResolution(cardId, playerIndex)
+    : null
 
-  if (card.isImmediate) {
+  if (pendingResolution) {
+    newState.pendingEventResolution = pendingResolution
+    newState.gameLog.push(`${player.name} draws ${card.name} — awaiting resolution.`)
+  } else if (card.isImmediate) {
     // Resolve immediately
     applyEventEffect(newState, playerIndex, card)
     newState.eventDiscard.push(cardId)
@@ -205,6 +243,658 @@ export function drawEventCard(state: GameState, playerIndex: number): GameState 
   }
 
   return newState
+}
+
+function createPendingEventResolution(
+  cardId: string,
+  playerIndex: number,
+): PendingEventResolution | null {
+  switch (cardId) {
+    case 'evt_01':
+    case 'evt_02':
+    case 'evt_03':
+      return {
+        kind: 'summonDefenderCreature',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_04':
+    case 'evt_11':
+      return {
+        kind: 'choiceLoseExperienceOrReturnToCamp',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_07':
+      return {
+        kind: 'gainChosenToolAtHex',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_10':
+      return {
+        kind: 'choiceReturnToCampOrBattleCreature',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_17':
+      return {
+        kind: 'interveneInAllyBattle',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_19':
+      return {
+        kind: 'forcedCreatureBattleLoseFutureAlliance',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_15':
+      return {
+        kind: 'loseNonWeaponTool',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_26':
+      return {
+        kind: 'aidIndiansUnderAttack',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_29':
+      return {
+        kind: 'choiceReturnToCampOrRollEncounter',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_31':
+      return {
+        kind: 'peekUnexploredSites',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_33':
+      return {
+        kind: 'randomLoseVP',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_27':
+      return {
+        kind: 'stealFromExpedition',
+        cardId,
+        playerIndex,
+      }
+    case 'evt_30':
+      return {
+        kind: 'forcedExpeditionMovement',
+        cardId,
+        playerIndex,
+      }
+    default:
+      return null
+  }
+}
+
+export type PendingEventResolutionAction =
+  | {
+    type: 'resolveSummonDefenderCreature'
+    defenderCreatureId: string
+    outcome: 'win' | 'tie' | 'lose'
+  }
+  | {
+    type: 'resolveGainChosenToolAtHex'
+    toolId: ToolId
+  }
+  | {
+    type: 'resolveChoiceLoseExperienceOrReturnToCamp'
+    choice: 'loseExperienceCard'
+    experienceCardId: string
+  }
+  | {
+    type: 'resolveChoiceLoseExperienceOrReturnToCamp'
+    choice: 'returnToCamp'
+  }
+  | {
+    type: 'resolveChoiceReturnToCampOrBattleCreature'
+    choice: 'returnToCamp'
+  }
+  | {
+    type: 'resolveChoiceReturnToCampOrBattleCreature'
+    choice: 'battleCreature'
+    creatureId: string
+  }
+  | {
+    type: 'resolveLoseNonWeaponTool'
+    toolId: string
+  }
+  | {
+    type: 'resolveInterveneInAllyBattle'
+    chosenSide: 'indians' | 'apemen'
+    outcome: 'win' | 'lose' | 'tie'
+    aidMethod?: 'rifle' | 'gasBomb'
+    rifleIndex?: number
+    lostToolId?: ToolId
+  }
+  | {
+    type: 'resolveForcedCreatureBattleLoseFutureAlliance'
+    outcome: 'win' | 'lose' | 'tie'
+  }
+  | {
+    type: 'resolveStealFromExpedition'
+    targetPlayerIndex: number
+    vpRoll: number
+    stolenToolId?: string
+    stolenEscapeItemId?: string
+  }
+  | {
+    type: 'resolveAidIndiansUnderAttack'
+    creatureId: string
+    outcome: 'win' | 'lose' | 'tie'
+    aidMethod?: 'rifle' | 'gasBomb'
+    rifleIndex?: number
+  }
+  | {
+    type: 'resolveChoiceReturnToCampOrRollEncounter'
+    choice: 'returnToCamp'
+  }
+  | {
+    type: 'resolveChoiceReturnToCampOrRollEncounter'
+    choice: 'rollEncounter'
+    dieRoll: number
+  }
+  | {
+    type: 'resolvePeekUnexploredSites'
+    hexIds: string[]
+  }
+  | {
+    type: 'resolveRandomLoseVP'
+    dieRoll: number
+  }
+  | {
+    type: 'resolveForcedExpeditionMovement'
+    targetHex: string
+  }
+
+export function resolvePendingEvent(
+  state: GameState,
+  action: PendingEventResolutionAction,
+): GameState {
+  const resolution = state.pendingEventResolution
+  if (!resolution) {
+    throw new Error('No pending event resolution to resolve')
+  }
+
+  const newState = structuredClone(state)
+  const player = newState.players[resolution.playerIndex]
+
+  switch (resolution.kind) {
+    case 'summonDefenderCreature': {
+      if (action.type !== 'resolveSummonDefenderCreature') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.outcome === 'win' || action.outcome === 'tie') {
+        player.avoidNextAttack = true
+      }
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'gainChosenToolAtHex': {
+      if (action.type !== 'resolveGainChosenToolAtHex') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      addToolToPlayer(player, action.toolId)
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'choiceLoseExperienceOrReturnToCamp': {
+      if (action.type !== 'resolveChoiceLoseExperienceOrReturnToCamp') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.choice === 'loseExperienceCard') {
+        const cardIdx = player.experienceCards.indexOf(action.experienceCardId)
+        if (cardIdx === -1) {
+          throw new Error(`Player does not have experience card ${action.experienceCardId}`)
+        }
+        player.experienceCards.splice(cardIdx, 1)
+        newState.experienceDiscard.push(action.experienceCardId)
+      } else {
+        sendPlayerToCamp(player, true)
+      }
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'choiceReturnToCampOrBattleCreature': {
+      if (action.type !== 'resolveChoiceReturnToCampOrBattleCreature') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.choice === 'returnToCamp') {
+        sendPlayerToCamp(player, true)
+      } else {
+        newState.pendingCreatureAttack = {
+          creatureId: action.creatureId,
+          playerIndex: resolution.playerIndex,
+        }
+        newState.turnPhase = 'combat'
+      }
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'loseNonWeaponTool': {
+      if (action.type !== 'resolveLoseNonWeaponTool') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      const toolIdx = player.tools.findIndex(
+        (toolId) => toolId === action.toolId && toolId !== 'rifle' && toolId !== 'gasBomb',
+      )
+      if (toolIdx === -1) {
+        throw new Error(`Player does not have non-weapon tool ${action.toolId}`)
+      }
+
+      player.tools.splice(toolIdx, 1)
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'interveneInAllyBattle': {
+      if (action.type !== 'resolveInterveneInAllyBattle') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.aidMethod === 'rifle') {
+        consumeRifleAmmo(player, action.rifleIndex ?? 0)
+      } else if (action.aidMethod === 'gasBomb') {
+        const gasBombIdx = player.tools.indexOf('gasBomb')
+        if (gasBombIdx === -1) {
+          throw new Error('Player does not have a Gas Bomb')
+        }
+        player.tools.splice(gasBombIdx, 1)
+      }
+
+      const opposingAlly = action.chosenSide === 'indians' ? 'apemenAlly' : 'indianAlly'
+      if (!player.blockedAllies.includes(opposingAlly)) {
+        player.blockedAllies.push(opposingAlly)
+      }
+
+      if (action.outcome === 'win') {
+        const gainedAlly = action.chosenSide === 'indians' ? 'indianAlly' : 'apemenAlly'
+        if (!player.allies.includes(gainedAlly) && !player.blockedAllies.includes(gainedAlly)) {
+          player.allies.push(gainedAlly)
+        }
+      } else {
+        if (action.lostToolId) {
+          const lostToolIdx = player.tools.indexOf(action.lostToolId)
+          if (lostToolIdx !== -1) {
+            player.tools.splice(lostToolIdx, 1)
+          }
+        }
+        sendPlayerToCamp(player, true)
+      }
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'forcedCreatureBattleLoseFutureAlliance': {
+      if (action.type !== 'resolveForcedCreatureBattleLoseFutureAlliance') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      player.allies = player.allies.filter((ally) => ally !== 'indianAlly')
+      if (!player.blockedAllies.includes('indianAlly')) {
+        player.blockedAllies.push('indianAlly')
+      }
+      newState.pendingCreatureAttack = {
+        creatureId: 'indians',
+        playerIndex: resolution.playerIndex,
+      }
+      newState.turnPhase = 'combat'
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'stealFromExpedition': {
+      if (action.type !== 'resolveStealFromExpedition') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      const target = newState.players[action.targetPlayerIndex]
+      if (
+        target.pawnHexId !== player.pawnHexId ||
+        target.pawnInCamp ||
+        player.pawnInCamp
+      ) {
+        throw new Error('Target expedition must share the same non-camp hex')
+      }
+
+      if (action.stolenEscapeItemId) {
+        const escapeIdx = target.escapeItems.indexOf(action.stolenEscapeItemId)
+        if (escapeIdx === -1) {
+          throw new Error(`Target does not have escape item ${action.stolenEscapeItemId}`)
+        }
+        target.escapeItems.splice(escapeIdx, 1)
+        player.escapeItems.push(action.stolenEscapeItemId)
+      } else if (action.stolenToolId) {
+        const toolIdx = target.tools.findIndex(
+          (toolId) => toolId === action.stolenToolId && toolId !== 'rifle' && toolId !== 'gasBomb',
+        )
+        if (toolIdx === -1) {
+          throw new Error(`Target does not have non-weapon tool ${action.stolenToolId}`)
+        }
+        const [toolId] = target.tools.splice(toolIdx, 1)
+        player.tools.push(toolId)
+      } else {
+        throw new Error('A stolen item must be supplied')
+      }
+
+      const stolenVP = Math.min(action.vpRoll, target.victoryPoints)
+      target.victoryPoints -= stolenVP
+      player.victoryPoints += stolenVP
+      target.lostTurn = true
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'forcedExpeditionMovement': {
+      if (action.type !== 'resolveForcedExpeditionMovement') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      player.pawnHexId = action.targetHex
+      player.pawnInCamp = action.targetHex === 'camp'
+      player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
+        (hexId) => hexId === action.targetHex,
+      )
+      player.currentAdventure = null
+      player.currentAdventureFrame = 0
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'aidIndiansUnderAttack': {
+      if (action.type !== 'resolveAidIndiansUnderAttack') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.aidMethod === 'rifle') {
+        consumeRifleAmmo(player, action.rifleIndex ?? 0)
+      } else if (action.aidMethod === 'gasBomb') {
+        const gasBombIdx = player.tools.indexOf('gasBomb')
+        if (gasBombIdx === -1) {
+          throw new Error('Player does not have a Gas Bomb')
+        }
+        player.tools.splice(gasBombIdx, 1)
+      }
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+
+      if (action.outcome === 'win') {
+        if (!player.allies.includes('indianAlly') && !player.blockedAllies.includes('indianAlly')) {
+          player.allies.push('indianAlly')
+        }
+        return newState
+      }
+
+      const chased = initializeChase(newState, resolution.playerIndex, action.creatureId)
+      chased.pendingEventResolution = null
+      return chased
+    }
+
+    case 'choiceReturnToCampOrRollEncounter': {
+      if (action.type !== 'resolveChoiceReturnToCampOrRollEncounter') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.choice === 'returnToCamp') {
+        sendPlayerToCamp(player, true)
+      } else {
+        switch (action.dieRoll) {
+          case 2:
+          case 4:
+            player.victoryPoints += 1
+            break
+          case 6:
+            player.victoryPoints += 2
+            break
+          case 1:
+            newState.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: resolution.playerIndex }
+            newState.turnPhase = 'combat'
+            break
+          case 3:
+            newState.pendingCreatureAttack = { creatureId: 'stegosaurus', playerIndex: resolution.playerIndex }
+            newState.turnPhase = 'combat'
+            break
+          case 5:
+            newState.pendingCreatureAttack = { creatureId: 'phorusrhacos', playerIndex: resolution.playerIndex }
+            newState.turnPhase = 'combat'
+            break
+          default:
+            throw new Error(`Unsupported evt_29 die roll ${action.dieRoll}`)
+        }
+      }
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'peekUnexploredSites': {
+      if (action.type !== 'resolvePeekUnexploredSites') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (action.hexIds.length > 5) {
+        throw new Error('evt_31 allows peeking at up to five unexplored sites')
+      }
+
+      for (const hexId of action.hexIds) {
+        if (!(hexId in newState.unexploredTileAssignments)) {
+          throw new Error(`Hex ${hexId} is not an unexplored site`)
+        }
+      }
+
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+
+    case 'randomLoseVP': {
+      if (action.type !== 'resolveRandomLoseVP') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      player.victoryPoints = Math.max(0, player.victoryPoints - action.dieRoll)
+      newState.eventDiscard.push(resolution.cardId)
+      newState.pendingEventResolution = null
+      return newState
+    }
+  }
+}
+
+function sendPlayerToCamp(player: GameState['players'][number], loseTurn: boolean): void {
+  player.pawnHexId = 'camp'
+  player.pawnInCamp = true
+  player.protectedFromAttacksIn = []
+  player.currentAdventure = null
+  player.currentAdventureFrame = 0
+  if (loseTurn) {
+    player.lostTurn = true
+  }
+}
+
+function addToolToPlayer(player: GameState['players'][number], toolId: ToolId): void {
+  if (!(toolId in TOOLS)) {
+    throw new Error(`Unknown tool ${toolId}`)
+  }
+
+  player.tools.push(toolId)
+  if (toolId === 'rifle') {
+    player.rifleAmmo.push(5)
+  }
+}
+
+function playerHasNoRifleAmmo(player: GameState['players'][number]): boolean {
+  return player.rifleAmmo.length === 0 || player.rifleAmmo.every((ammo) => ammo <= 0)
+}
+
+function isPlayerAtRequiredHex(state: GameState, player: GameState['players'][number], requiredHex: string): boolean {
+  return player.pawnHexId === requiredHex || state.revealedHexes[player.pawnHexId] === requiredHex
+}
+
+function isPlayerOnWaterHex(state: GameState, player: GameState['players'][number]): boolean {
+  const hex = getHex(player.pawnHexId)
+  return Boolean(
+    hex?.isLakeshore ||
+    hex?.landmarkId === 'centralLake' ||
+    hex?.landmarkId === 'marsh' ||
+    state.revealedHexes[player.pawnHexId] === 'centralLake',
+  )
+}
+
+function findRevealedHexForTile(state: GameState, tileId: string): string | null {
+  return (
+    Object.entries(state.revealedHexes).find(([, revealedTileId]) => revealedTileId === tileId)?.[0] ??
+    null
+  )
+}
+
+function consumeRifleAmmo(player: GameState['players'][number], rifleIndex: number): void {
+  if (rifleIndex < 0 || rifleIndex >= player.rifleAmmo.length) {
+    throw new Error(`Player does not have rifle ammo slot ${rifleIndex}`)
+  }
+
+  player.rifleAmmo[rifleIndex]--
+  if (player.rifleAmmo[rifleIndex] <= 0) {
+    player.rifleAmmo.splice(rifleIndex, 1)
+    const rifleToolIdx = player.tools.indexOf('rifle')
+    if (rifleToolIdx !== -1) {
+      player.tools.splice(rifleToolIdx, 1)
+    }
+  }
+}
+
+export function canPlayEventCard(
+  state: GameState,
+  playerIndex: number,
+  cardId: string,
+): boolean {
+  const player = state.players[playerIndex]
+  const card = getEventCard(cardId)
+
+  switch (card.effect.type) {
+    case 'summonDefenderCreature':
+      return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
+    case 'adventureMoveBonus':
+      return player.currentAdventure === card.effect.adventureId
+    case 'conditionalGainVP':
+      return (
+        card.effect.requiredAdventureIds.every((adventureId) =>
+          player.completedAdventures.includes(adventureId),
+        ) &&
+        getHex(player.pawnHexId)?.isLakeshore === true
+      )
+    case 'conditionalGainVPWithTool': {
+      const hex = getHex(player.pawnHexId)
+      return (
+        player.tools.includes(card.effect.requiredTool) &&
+        (
+          card.effect.allowedHexes.includes(player.pawnHexId) ||
+          card.effect.allowedHexTypes.some((hexType) =>
+            hexType === 'lakeshore' ? hex?.isLakeshore === true : hex?.landmarkId === hexType,
+          )
+        )
+      )
+    }
+    case 'gainChosenToolAtHex':
+      return player.pawnHexId === card.effect.requiredHex
+    case 'craftGasBombs':
+      return player.pawnHexId === card.effect.requiredHex && player.tools.includes(card.effect.requiredTool)
+    case 'conditionalGainVPAtHexWithAlly':
+      return player.pawnHexId === card.effect.requiredHex && player.allies.includes(card.effect.allyType)
+    case 'stealFromExpedition':
+      return (
+        !player.pawnInCamp &&
+        state.players.some((otherPlayer, otherIndex) =>
+          otherIndex !== playerIndex &&
+          !otherPlayer.pawnInCamp &&
+          otherPlayer.pawnHexId === player.pawnHexId,
+        ) &&
+        playerHasNoRifleAmmo(player)
+      )
+    case 'activateEscapeItem':
+      return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
+    case 'craftBattleBonus':
+      return isPlayerAtRequiredHex(state, player, card.effect.requiredHex) && playerHasNoRifleAmmo(player)
+    case 'avoidAttackWhileInRegion':
+      return player.pawnHexId === card.effect.regionHex
+    default:
+      return true
+  }
+}
+
+function assertPlayableEventCard(
+  state: GameState,
+  playerIndex: number,
+  card: EventCard,
+): void {
+  if (canPlayEventCard(state, playerIndex, card.id)) {
+    return
+  }
+
+  switch (card.effect.type) {
+    case 'adventureMoveBonus':
+      throw new Error('Card can only be played in the Lava Pit adventure')
+    case 'conditionalGainVP':
+      throw new Error('Card requires completed adventures N and K in a Lakeshore hex')
+    case 'summonDefenderCreature':
+      throw new Error('Card can only be played at the matching primeval struggle landmark')
+    case 'conditionalGainVPWithTool':
+      throw new Error('Card requires the correct tool and a matching capture hex')
+    case 'gainChosenToolAtHex':
+      throw new Error('Card can only be played in the Pinnacle hex')
+    case 'craftGasBombs':
+      throw new Error('Card requires ending the turn in the Marsh with a Hose')
+    case 'conditionalGainVPAtHexWithAlly':
+      throw new Error('Card requires Indian Caves and the matching ally')
+    case 'stealFromExpedition':
+      throw new Error('Card requires another expedition in the same non-camp hex and no rifle ammunition')
+    case 'activateEscapeItem': {
+      const requiredHexName = {
+        'hazard-plant': 'Carnivorous Plant Patch',
+        'landmark-b': 'Apetown',
+        indianCaves: 'Indian Caves',
+      }[card.effect.requiredHex] ?? card.effect.requiredHex
+      throw new Error(`Card can only be played in ${requiredHexName}`)
+    }
+    case 'craftBattleBonus':
+      throw new Error('Card can only be played in Bamboo Brake with no rifle ammunition')
+    case 'avoidAttackWhileInRegion':
+      throw new Error('Card can only be played in Rocky Tract')
+    default:
+      throw new Error(`Card ${card.id} cannot be played in the current state`)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -230,6 +920,13 @@ export function playExperienceCard(
   }
 
   const card = getExperienceCard(cardId)
+  if (
+    usage === 'movement' &&
+    player.cannotPlayTrackExperienceCards &&
+    state.turnPhase === 'moveOnTrack'
+  ) {
+    throw new Error('Player cannot play Experience Cards on the Movement Track')
+  }
   player.experienceCards.splice(cardIdx, 1)
   newState.experienceDiscard.push(cardId)
 
@@ -261,11 +958,51 @@ export function playEventCard(
   }
 
   const card = getEventCard(cardId)
+  assertPlayableEventCard(state, playerIndex, card)
   player.eventCards.splice(cardIdx, 1)
+
+  if (
+    card.effect.type === 'summonDefenderCreature' ||
+    card.effect.type === 'stealFromExpedition' ||
+    card.effect.type === 'gainChosenToolAtHex'
+  ) {
+    if (card.effect.type === 'summonDefenderCreature') {
+      newState.pendingEventResolution = {
+        kind: 'summonDefenderCreature',
+        cardId: card.id as 'evt_01' | 'evt_02' | 'evt_03',
+        playerIndex,
+      }
+    } else if (card.effect.type === 'stealFromExpedition') {
+      newState.pendingEventResolution = {
+        kind: 'stealFromExpedition',
+        cardId: 'evt_27',
+        playerIndex,
+      }
+    } else {
+      newState.pendingEventResolution = {
+        kind: 'gainChosenToolAtHex',
+        cardId: 'evt_07',
+        playerIndex,
+      }
+    }
+    newState.gameLog.push(
+      card.effect.type === 'summonDefenderCreature'
+        ? `${player.name} plays ${card.name} — choose a defending creature.`
+        : card.effect.type === 'stealFromExpedition'
+        ? `${player.name} plays ${card.name} — choose a target expedition.`
+        : `${player.name} plays ${card.name} — choose a tool.`,
+    )
+    return newState
+  }
 
   if (card.isEscapeItem) {
     // Escape item cards are kept by the player as escape items
     player.escapeItems.push(cardId)
+    if ('grantsAllyType' in card.effect && card.effect.grantsAllyType === 'indianAlly') {
+      if (!player.allies.includes('indianAlly') && !player.blockedAllies.includes('indianAlly')) {
+        player.allies.push('indianAlly')
+      }
+    }
     newState.gameLog.push(`${player.name} reveals ${card.name} — escape item acquired!`)
   } else {
     // Resolve effect and discard
@@ -292,7 +1029,10 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       player.victoryPoints = Math.max(0, player.victoryPoints - card.effect.amount)
       break
     case 'gainAlly':
-      if (!player.allies.includes(card.effect.allyType)) {
+      if (
+        !player.allies.includes(card.effect.allyType) &&
+        !player.blockedAllies.includes(card.effect.allyType)
+      ) {
         player.allies.push(card.effect.allyType)
       }
       break
@@ -310,8 +1050,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       }
       break
     case 'returnToCamp':
-      player.pawnHexId = 'camp'
-      player.pawnInCamp = true
+      sendPlayerToCamp(player, false)
       break
     case 'summonCreature':
       // Place creature near the player's current hex
@@ -331,6 +1070,98 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
     case 'volcanoErupts':
       // For solitaire: set a tight turn limit
       state.maxTurns = Math.min(state.maxTurns, state.turnNumber + 5)
+      break
+    case 'adventureMoveBonus':
+      player.nextAdventureMoveBonus = {
+        adventureId: card.effect.adventureId,
+        maxFrames: card.effect.maxFrames,
+      }
+      break
+    case 'conditionalGainVP':
+      player.victoryPoints += card.effect.amount
+      break
+    case 'conditionalReturnToCampAndLoseTurn':
+      if (!player.allies.includes(card.effect.ignoredWhileAlliedTo)) {
+        sendPlayerToCamp(player, true)
+      }
+      break
+    case 'conditionalGainVPWithTool':
+      player.victoryPoints += card.effect.amount
+      break
+    case 'persistentPlateauMovementPenalty':
+      player.plateauMovementPenalty += card.effect.amount
+      break
+    case 'craftGasBombs':
+      for (let i = 0; i < card.effect.amount; i++) {
+        addToolToPlayer(player, 'gasBomb')
+      }
+      break
+    case 'volcanoAreaEvacuation': {
+      const sourceHex = findRevealedHexForTile(state, card.effect.ignoredUnlessDiscovered)
+      if (!sourceHex) {
+        break
+      }
+      for (const expedition of state.players) {
+        if (!expedition.pawnInCamp && hexDistance(expedition.pawnHexId, sourceHex) <= card.effect.radius) {
+          sendPlayerToCamp(expedition, true)
+        }
+      }
+      break
+    }
+    case 'conditionalToolAvoidsPenalty':
+      if (!player.tools.includes(card.effect.requiredTool)) {
+        sendPlayerToCamp(player, true)
+      }
+      break
+    case 'capturedByApemen':
+      if (!player.allies.includes('apemenAlly')) {
+        player.capturedByApemen = true
+        const apetownHex = findRevealedHexForTile(state, 'landmark-b')
+        if (apetownHex) {
+          player.pawnHexId = apetownHex
+          player.pawnInCamp = false
+        }
+      }
+      break
+    case 'persistentWaterRequirement':
+      player.mustEndTurnInWater = !isPlayerOnWaterHex(state, player)
+      if (player.mustEndTurnInWater && player.currentAdventure) {
+        player.currentAdventure = null
+        player.currentAdventureFrame = 0
+      }
+      break
+    case 'avoidAttackWhileInRegion':
+      if (!player.protectedFromAttacksIn.includes(card.effect.regionHex)) {
+        player.protectedFromAttacksIn.push(card.effect.regionHex)
+      }
+      break
+    case 'craftBattleBonus':
+      player.craftedBattleBonus = {
+        sourceCardId: 'evt_28',
+        remainingUses: card.effect.maxUses,
+      }
+      break
+    case 'conditionalGainVPAtHexWithAlly':
+      player.victoryPoints += card.effect.amount
+      break
+    case 'persistentNoTrackExperienceCards':
+      player.cannotPlayTrackExperienceCards = true
+      break
+    case 'choiceReturnToCampOrBattleCreature':
+    case 'choiceLoseExperienceOrReturnToCamp':
+    case 'gainChosenToolAtHex':
+    case 'interveneInAllyBattle':
+    case 'forcedCreatureBattleLoseFutureAlliance':
+    case 'loseNonWeaponTool':
+    case 'activateEscapeItem':
+    case 'stealFromExpedition':
+    case 'aidIndiansUnderAttack':
+    case 'choiceReturnToCampOrRollEncounter':
+    case 'forcedExpeditionMovement':
+    case 'peekUnexploredSites':
+    case 'randomLoseVP':
+    case 'summonDefenderCreature':
+      // These effects are handled elsewhere.
       break
     case 'escapeItem':
       // Handled separately in playEventCard

@@ -197,32 +197,47 @@ describe('Event', () => {
   it('draws a non-immediate card and adds to player hand', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('event')
-    // evt_15 and evt_16 are non-immediate (black) cards
-    state.eventDeck = ['evt_15', 'evt_16']
+    state.eventDeck = ['evt_06', 'evt_07']
 
     const next = resolveTrackAction(state)
 
-    expect(next.players[0].eventCards).toEqual(['evt_15'])
-    expect(next.eventDeck).toEqual(['evt_16'])
+    expect(next.players[0].eventCards).toEqual(['evt_06'])
+    expect(next.eventDeck).toEqual(['evt_07'])
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 
   it('draws an immediate (red) card, resolves it, and discards', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('event')
-    state.players[0].victoryPoints = 10
-    // evt_04 is immediate: "Hostile Natives — lose 2 VP"
-    state.eventDeck = ['evt_04']
+    state.players[0].pawnHexId = 'hex_1_0'
+    state.players[0].pawnInCamp = false
+    state.eventDeck = ['evt_05']
 
     const next = resolveTrackAction(state)
 
     // Immediate card should NOT be in hand
     expect(next.players[0].eventCards).toEqual([])
     // Card should be in discard
-    expect(next.eventDiscard).toContain('evt_04')
-    // Effect should have been applied (lose 2 VP)
-    expect(next.players[0].victoryPoints).toBe(8)
+    expect(next.eventDiscard).toContain('evt_05')
+    expect(next.players[0].pawnHexId).toBe('camp')
+    expect(next.players[0].lostTurn).toBe(true)
     expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('creates pending resolution for immediate event cards that require a follow-up choice', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.players[0].tools = ['camera', 'rifle']
+    state.eventDeck = ['evt_15']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.eventDiscard).toEqual([])
+    expect(next.pendingEventResolution).toEqual({
+      kind: 'loseNonWeaponTool',
+      cardId: 'evt_15',
+      playerIndex: 0,
+    })
   })
 
   it('is skipped when pawn is in Camp', () => {
@@ -230,12 +245,12 @@ describe('Event', () => {
     state.players[0].movementTrackPosition = squareIndexOfType('event')
     state.players[0].pawnInCamp = true
     state.players[0].pawnHexId = 'camp'
-    state.eventDeck = ['evt_15']
+    state.eventDeck = ['evt_16']
 
     const next = resolveTrackAction(state)
 
     expect(next.players[0].eventCards).toEqual([])
-    expect(next.eventDeck).toEqual(['evt_15'])
+    expect(next.eventDeck).toEqual(['evt_16'])
   })
 
   it('shuffles discard into deck when deck is empty', () => {
@@ -243,7 +258,7 @@ describe('Event', () => {
     state.players[0].movementTrackPosition = squareIndexOfType('event')
     state.eventDeck = []
     // Use valid non-immediate card IDs
-    state.eventDiscard = ['evt_15', 'evt_16']
+    state.eventDiscard = ['evt_06', 'evt_07']
 
     const next = resolveTrackAction(state)
 
@@ -255,14 +270,16 @@ describe('Event', () => {
   it('sets cardNotification with drawn card info', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('event')
-    state.eventDeck = ['evt_15']
+    state.eventDeck = ['evt_05']
+    state.players[0].pawnHexId = 'hex_1_0'
+    state.players[0].pawnInCamp = false
 
     const next = resolveTrackAction(state)
 
     expect(next.cardNotification).not.toBeNull()
     expect(next.cardNotification!.cardType).toBe('event')
-    expect(next.cardNotification!.cardId).toBe('evt_15')
-    expect(next.cardNotification!.immediate).toBe(false)
+    expect(next.cardNotification!.cardId).toBe('evt_05')
+    expect(next.cardNotification!.immediate).toBe(true)
   })
 })
 
