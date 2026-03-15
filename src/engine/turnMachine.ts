@@ -10,14 +10,14 @@ import { advanceAdventure, getAvailableAdventureId, startAdventure } from './adv
 import { getExperienceCard, playExperienceCard } from './cards'
 import { applyHazardReentry, revealTile } from './exploration'
 import { getHex } from './hexMap'
-import { resolveTrackAction as resolveTrackSquare } from './trackActions'
+import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
 
 // --- TurnAction discriminated union ---
 
 export type TurnAction =
   | { type: 'rollDice'; diceRoll: [number, number] }
   | { type: 'moveOnTrack'; targetSquare: number }
-  | { type: 'resolveTrackAction'; choice?: string }
+  | { type: 'resolveTrackAction'; choice?: TrackActionChoice }
   | { type: 'moveOnPlateau'; targetHex: string }
   | { type: 'resolveEncounter'; choice?: string }
   | { type: 'skipToAdventure' }
@@ -72,7 +72,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     }
 
     case 'resolveTrackAction': {
-      return resolveTrackSquare(state)
+      return resolveTrackSquare(state, action.choice)
     }
 
     case 'moveOnPlateau': {

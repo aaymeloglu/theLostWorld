@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { advanceTurn } from '../turnMachine'
 import { createInitialGameState, type GameState } from '../gameState'
+import { MOVEMENT_TRACK } from '../board'
+import { getNeighbors } from '../hexMap'
 
 /** Helper: create a minimal 2-player game state starting at rollDice. */
 function twoPlayerState(): GameState {
@@ -353,5 +355,52 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'resolveTrackAction' })
     state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'camp' })
     expect(state.players[0].pawnInCamp).toBe(true)
+  })
+
+  // --- resolveTrackAction with moveCreature choice ---
+
+  it('resolveTrackAction forwards moveCreature choice and moves the creature', () => {
+    const moveCreatureIndex = MOVEMENT_TRACK.findIndex((s) => s.type === 'moveCreature')
+    let state = twoPlayerState()
+    state = structuredClone(state)
+    state.players[0].pawnInCamp = false
+    state.players[0].pawnHexId = 'hex_1_0'
+    state.turnPhase = 'resolveTrackAction'
+    state.players[0].movementTrackPosition = moveCreatureIndex
+
+    // elasmosaurus starts at centralLake
+    const fromHex = state.creaturePositions['elasmosaurus']
+    expect(fromHex).toBe('centralLake')
+    const neighbors = getNeighbors(fromHex)
+    const targetHex = neighbors[0]
+
+    const next = advanceTurn(state, {
+      type: 'resolveTrackAction',
+      choice: {
+        type: 'moveCreature',
+        creatureId: 'elasmosaurus',
+        targetHex,
+      },
+    })
+
+    expect(next.creaturePositions['elasmosaurus']).toBe(targetHex)
+    expect(next.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('resolveTrackAction without choice on moveCreature square does not move any creature', () => {
+    const moveCreatureIndex = MOVEMENT_TRACK.findIndex((s) => s.type === 'moveCreature')
+    let state = twoPlayerState()
+    state = structuredClone(state)
+    state.players[0].pawnInCamp = false
+    state.players[0].pawnHexId = 'hex_1_0'
+    state.turnPhase = 'resolveTrackAction'
+    state.players[0].movementTrackPosition = moveCreatureIndex
+
+    const originalPositions = { ...state.creaturePositions }
+
+    const next = advanceTurn(state, { type: 'resolveTrackAction' })
+
+    expect(next.creaturePositions).toEqual(originalPositions)
+    expect(next.turnPhase).toBe('moveOnPlateau')
   })
 })
