@@ -121,23 +121,36 @@ function PlayerDetail({
           <span className={styles.emptyText}>None</span>
         ) : (
           <ul className={styles.itemList}>
-            {player.tools.map((toolId, i) => {
-              const tool = TOOLS[toolId as keyof typeof TOOLS]
-              const ammoText =
-                toolId === 'rifle' &&
-                player.rifleAmmo[
-                  player.tools.slice(0, i + 1).filter((t) => t === 'rifle')
-                    .length - 1
-                ] !== undefined
-                  ? ` (${player.rifleAmmo[player.tools.slice(0, i + 1).filter((t) => t === 'rifle').length - 1]} ammo)`
-                  : ''
-              return (
-                <li key={`${toolId}-${i}`} className={styles.item}>
-                  {tool?.name ?? toolId}
-                  {ammoText}
+            {(() => {
+              // Group tools by id, preserving per-instance rifle ammo
+              const grouped: { id: string; name: string; count: number; ammoText: string }[] = []
+              let rifleIndex = 0
+              for (const toolId of player.tools) {
+                const tool = TOOLS[toolId as keyof typeof TOOLS]
+                const name = tool?.name ?? toolId
+                if (toolId === 'rifle') {
+                  const ammo = player.rifleAmmo[rifleIndex]
+                  const ammoText = ammo !== undefined ? ` (${ammo} ammo)` : ''
+                  // Rifles with different ammo counts are kept separate
+                  grouped.push({ id: toolId, name, count: 1, ammoText })
+                  rifleIndex++
+                } else {
+                  const existing = grouped.find((g) => g.id === toolId)
+                  if (existing) {
+                    existing.count++
+                  } else {
+                    grouped.push({ id: toolId, name, count: 1, ammoText: '' })
+                  }
+                }
+              }
+              return grouped.map((g, i) => (
+                <li key={`${g.id}-${i}`} className={styles.item}>
+                  {g.name}
+                  {g.count > 1 && <span className={styles.itemCount}> x{g.count}</span>}
+                  {g.ammoText}
                 </li>
-              )
-            })}
+              ))
+            })()}
           </ul>
         )}
       </div>
