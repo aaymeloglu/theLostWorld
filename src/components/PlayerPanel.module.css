@@ -83,6 +83,11 @@
   padding: 2px 0;
 }
 
+.itemCount {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
 .emptyText {
   composes: emptyText from '../styles/common.module.css';
 }
