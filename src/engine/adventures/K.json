@@ -16,14 +16,14 @@
   "frames": [
     {
       "number": 1,
-      "description": "Jagged rocks stretch in every direction.",
+      "description": "Your expedition enters the Rocky Tract. The terrain is rugged and dangerous, with jagged rocks stretching in every direction.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "You carefully pick your way through the boulders.",
+      "description": "You discover animal tracks in the dust between the boulders.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -31,7 +31,7 @@
     },
     {
       "number": 3,
-      "description": "You find dinosaur bones wedged between rocks.",
+      "description": "You find dinosaur bones wedged between the rocks — a valuable specimen!",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -39,7 +39,7 @@
     },
     {
       "number": 4,
-      "description": "Camera opportunity — a striking rock formation.",
+      "description": "You photograph a striking rock formation with ancient fossils embedded in it!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -48,7 +48,7 @@
     },
     {
       "number": 5,
-      "description": "An Ankylosaurus blocks your path!",
+      "description": "An Ankylosaurus blocks your path through a narrow canyon!",
       "action": {
         "type": "battle",
         "creatureId": "ankylosaurus"
@@ -56,7 +56,7 @@
     },
     {
       "number": 6,
-      "description": "You discover a hidden valley behind the rocks.",
+      "description": "You discover a hidden valley behind the rocks and collect specimens.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -64,7 +64,7 @@
     },
     {
       "number": 7,
-      "description": "A rockfall forces you back.",
+      "description": "A rockfall forces you back! Go back 2 spaces.",
       "action": {
         "type": "moveBackward",
         "frames": 2
@@ -72,7 +72,7 @@
     },
     {
       "number": 8,
-      "description": "You unearth fossils of an unknown species.",
+      "description": "You unearth fossils of an unknown species — a remarkable find!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -80,7 +80,7 @@
     },
     {
       "number": 9,
-      "description": "You lose equipment scrambling over rocks.",
+      "description": "You lose equipment scrambling over the sharp rocks.",
       "action": {
         "type": "loseItem",
         "itemType": "tool"
@@ -88,14 +88,14 @@
     },
     {
       "number": 10,
-      "description": "An event as you reach the heart of the tract.",
+      "description": "An event unfolds as you reach the heart of the rocky tract.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "A Megalosaurus hunts in the rocky passes!",
+      "description": "A Megalosaurus hunts in the rocky passes! It attacks!",
       "action": {
         "type": "battle",
         "creatureId": "megalosaurus"
@@ -103,7 +103,7 @@
     },
     {
       "number": 12,
-      "description": "You photograph the fossilized remains.",
+      "description": "You photograph the fossilized remains of a great beast!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -112,7 +112,7 @@
     },
     {
       "number": 13,
-      "description": "You excavate a complete skeleton.",
+      "description": "You excavate a complete skeleton from the rocks.",
       "action": {
         "type": "drawExperienceCard",
         "count": 2
@@ -120,7 +120,7 @@
     },
     {
       "number": 14,
-      "description": "The rocky tract yields its secrets. Adventure complete!",
+      "description": "You have explored the Rocky Tract and mapped its secrets. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3
