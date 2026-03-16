@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   MOVEMENT_TRACK,
+  getCornerExitDirection,
   getSquare,
   getNextSquareIndex,
   getTrackLength,
@@ -8,7 +9,7 @@ import {
 } from '../board'
 
 const EXPECTED_TRACK = [
-  { index: 0, type: 'start', movementAllowance: 5, label: 'Start', isStart: true, isCorner: true, vpRequired: 5 },
+  { index: 0, type: 'start', movementAllowance: 3, label: 'Start', isStart: true, isCorner: true, vpRequired: 0 },
   { index: 1, type: 'findTool', movementAllowance: 2, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 2, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 3, type: 'event', movementAllowance: 2, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
@@ -17,7 +18,7 @@ const EXPECTED_TRACK = [
   { index: 6, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 7, type: 'event', movementAllowance: 2, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 8, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
-  { index: 9, type: 'climbTree', movementAllowance: 3, label: 'Climb a Tree', isStart: false, isCorner: true, vpRequired: 3 },
+  { index: 9, type: 'climbTree', movementAllowance: 3, label: 'Climb a Tree', isStart: false, isCorner: true, vpRequired: 6 },
   { index: 10, type: 'moveCreature', movementAllowance: 2, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 11, type: 'event', movementAllowance: 1, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 12, type: 'findTool', movementAllowance: 2, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
@@ -26,7 +27,7 @@ const EXPECTED_TRACK = [
   { index: 15, type: 'experience', movementAllowance: 3, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 16, type: 'findTool', movementAllowance: 2, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 17, type: 'moveCreature', movementAllowance: 3, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
-  { index: 18, type: 'experience', movementAllowance: 4, label: 'Experience', isStart: false, isCorner: true, vpRequired: 4 },
+  { index: 18, type: 'experience', movementAllowance: 4, label: 'Experience', isStart: false, isCorner: true, vpRequired: 12 },
   { index: 19, type: 'event', movementAllowance: 1, label: 'Event', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 20, type: 'findTool', movementAllowance: 4, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 21, type: 'moveCreature', movementAllowance: 2, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
@@ -35,7 +36,7 @@ const EXPECTED_TRACK = [
   { index: 24, type: 'experience', movementAllowance: 3, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 25, type: 'moveCreature', movementAllowance: 2, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 26, type: 'findTool', movementAllowance: 3, label: 'Find a Tool', isStart: false, isCorner: false, vpRequired: 0 },
-  { index: 27, type: 'experience', movementAllowance: 5, label: 'Experience', isStart: false, isCorner: true, vpRequired: 5 },
+  { index: 27, type: 'experience', movementAllowance: 5, label: 'Experience', isStart: false, isCorner: true, vpRequired: 18 },
   { index: 28, type: 'findTrail', movementAllowance: 3, label: 'Find a Path', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 29, type: 'experience', movementAllowance: 5, label: 'Experience', isStart: false, isCorner: false, vpRequired: 0 },
   { index: 30, type: 'moveCreature', movementAllowance: 1, label: 'Move a Creature', isStart: false, isCorner: false, vpRequired: 0 },
@@ -75,9 +76,9 @@ describe('Movement Track', () => {
     ])
   })
 
-  it('uses the board-printed corner numbers as VP requirements', () => {
-    expect(MOVEMENT_TRACK.filter((sq) => sq.isCorner).map((sq) => sq.vpRequired)).toEqual([
-      5, 3, 4, 5,
+  it('uses the board-printed progression corner numbers as VP requirements', () => {
+    expect(MOVEMENT_TRACK.filter((sq) => sq.isCorner && !sq.isStart).map((sq) => sq.vpRequired)).toEqual([
+      6, 12, 18,
     ])
   })
 
@@ -127,6 +128,7 @@ describe('Movement Track', () => {
 
   it('getSquare returns the correct imported entries', () => {
     expect(getSquare(0).label).toBe('Start')
+    expect(getSquare(0).movementAllowance).toBe(3)
     expect(getSquare(9).label).toBe('Climb a Tree')
     expect(getSquare(27).movementAllowance).toBe(5)
   })
@@ -145,5 +147,13 @@ describe('Movement Track', () => {
     expect(isCornerSquare(27)).toBe(true)
     expect(isCornerSquare(1)).toBe(false)
     expect(isCornerSquare(35)).toBe(false)
+  })
+
+  it('maps each corner to the direction the track continues after that corner', () => {
+    expect(getCornerExitDirection(0)).toBe('left')
+    expect(getCornerExitDirection(9)).toBe('up')
+    expect(getCornerExitDirection(18)).toBe('right')
+    expect(getCornerExitDirection(27)).toBe('down')
+    expect(getCornerExitDirection(1)).toBeNull()
   })
 })

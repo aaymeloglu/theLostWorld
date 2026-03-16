@@ -5,13 +5,14 @@
  * around the outer Movement Track, including VP-gated corner squares.
  *
  * Key rules (section 5.2):
- * - Each corner can be passed through exactly once.
+ * - Each numbered corner can be passed through exactly once.
  * - To pass, the player must have VP >= the corner's vpRequired AND not have
  *   already passed through it.
  * - A player who qualifies MUST pass (cannot voluntarily reverse).
  * - If blocked, the player reverses direction at the corner, counting the
  *   corner square as one square of movement.
  * - Once a corner is passed, it becomes a permanent wall behind the player.
+ * - The Start square is always a reversal point after the opening departure.
  */
 
 import type { GameState } from './gameState'
@@ -31,12 +32,23 @@ export function canPassCorner(
   const player = state.players[playerIndex]
   const corner = getSquare(cornerIndex)
 
+  if (corner.isStart) {
+    return false
+  }
+
   // Already passed this corner — it's now a wall
   if (player.cornersUnlocked.includes(cornerIndex)) {
     return false
   }
 
   return player.victoryPoints >= corner.vpRequired
+}
+
+function isInitialDepartureFromStart(state: GameState, playerIndex: number): boolean {
+  const player = state.players[playerIndex]
+  return player.movementTrackPosition === 0
+    && state.turnNumber === 1
+    && player.cornersUnlocked.length === 0
 }
 
 /**
@@ -61,8 +73,8 @@ function simulatePath(
   const currentSquare = getSquare(current)
   if (
     currentSquare.isCorner &&
-    !currentSquare.isStart &&
     !canPassCorner(state, playerIndex, current)
+    && !isInitialDepartureFromStart(state, playerIndex)
   ) {
     forward = false
   }
