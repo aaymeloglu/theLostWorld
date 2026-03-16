@@ -51,4 +51,49 @@ describe('Adventure source facts', () => {
       type: 'exitAdventure',
     })
   })
+
+  it('Adventure B frame 13 preserves the Ape alliance reward', () => {
+    const frame = getAdventure('B').frames[12]
+
+    expect(frame.text).toEqual([
+      'Head Ape befriends you.',
+      'Score 2 VP; receive Apemen Allies.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'gainVP',
+      amount: 2,
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'gainAlly',
+      ally: 'apemen',
+    })
+  })
+
+  it('Adventure G frame 1 preserves the immediate volcano exit', () => {
+    const frame = getAdventure('G').frames[0]
+
+    expect(frame.text).toEqual([
+      'The Volcano erupts.',
+      'Exit Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'exitAdventure',
+    })
+  })
+
+  it('Adventure H frame 13 preserves the nest-egg completion reward', () => {
+    const frame = getAdventure('H').frames[12]
+
+    expect(frame.text).toEqual([
+      'Collect Phorusrhacos eggs...',
+      'Score 4 VP; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'gainVP',
+      amount: 4,
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
 })

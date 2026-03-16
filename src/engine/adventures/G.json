@@ -4,65 +4,132 @@
   "landmarkId": "landmark-lava-pit",
   "totalFrames": 14,
   "usefulTools": [
-    "hook",
+    "hose",
+    "protectiveClothing",
     "pick"
   ],
   "experienceCardBonus": {
-    "hook": 1,
-    "pick": 1
+    "hose": 1,
+    "protectiveClothing": 2,
+    "pick": 2
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition approaches the Lava Pit. Steam rises from cracks in the ground and the air shimmers with heat.",
+      "text": [
+        "The Volcano erupts.",
+        "Exit Adventure."
+      ],
+      "description": "The Volcano erupts. Exit Adventure.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
       "action": {
-        "type": "nothing"
-      }
+        "type": "exit"
+      },
+      "isExit": true
     },
     {
       "number": 2,
-      "description": "Boiling lava flows across your path. You carefully find a route along the edge.",
+      "text": [
+        "What a sight!",
+        "Draw Event Card."
+      ],
+      "description": "What a sight! Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "drawEventCard"
       }
     },
     {
       "number": 3,
-      "description": "A Pterodactyl swoops down from the volcanic thermals!",
+      "text": [
+        "Raining debris forces you to seek cover.",
+        "Lose a Tool or an Experience Card."
+      ],
+      "description": "Raining debris forces you to seek cover. Lose a Tool or an Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 4,
+      "text": [
+        "A flight of Pterodactyls on the hunt for easy prey.",
+        "Battle Pterodactyl."
+      ],
+      "description": "A flight of Pterodactyls on the hunt for easy prey. Battle Pterodactyl.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "pterodactyl"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "pterodactyl"
       }
     },
     {
-      "number": 4,
-      "description": "You discover volcanic mineral deposits of great scientific value.",
+      "number": 5,
+      "text": [
+        "The lava is forcing creatures before it.",
+        "Battle Stegosaurus."
+      ],
+      "description": "The lava is forcing creatures before it. Battle Stegosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "stegosaurus"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 1
+        "type": "battle",
+        "creatureId": "stegosaurus"
       }
     },
     {
-      "number": 5,
-      "description": "You film the spectacular lava flows — an incredible sight!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
       "number": 6,
-      "description": "The ground gives way beneath you! Slide back 2 spaces.",
+      "text": [
+        "A stream of molten lava blocks your path.",
+        "Move backwards on next move."
+      ],
+      "description": "A stream of molten lava blocks your path. Move backwards on next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
-        "type": "moveBackward",
-        "frames": 2
+        "type": "nothing"
       }
     },
     {
       "number": 7,
-      "description": "You collect rare obsidian samples from cooled lava flows.",
+      "text": [
+        "The eruption has ceased.",
+        "Draw Experience Card."
+      ],
+      "description": "The eruption has ceased. Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -70,15 +137,35 @@
     },
     {
       "number": 8,
-      "description": "You lose a tool in the bubbling lava!",
+      "text": [
+        "A vein of solid gold.",
+        "Score 1 VP."
+      ],
+      "description": "A vein of solid gold. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "loseItem",
-        "itemType": "tool"
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 9,
-      "description": "You discover fossilized remains preserved in volcanic ash.",
+      "text": [
+        "Look at the size of that ruby!",
+        "Score 2 VP."
+      ],
+      "description": "Look at the size of that ruby! Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -86,42 +173,98 @@
     },
     {
       "number": 10,
-      "description": "A volcanic eruption forces you to take cover! Draw an event card.",
+      "text": [
+        "Overcome by heat...",
+        "Lose 1 Experience Card."
+      ],
+      "description": "Overcome by heat... Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
       "action": {
-        "type": "drawEventCard"
+        "type": "loseItem",
+        "itemType": "experienceCard"
       }
     },
     {
       "number": 11,
-      "description": "A Dimetrodon emerges from the warm rocks!",
+      "text": [
+        "Indians blame you for the eruption...",
+        "Battle Indians."
+      ],
+      "description": "Indians blame you for the eruption... Battle Indians.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "indians"
+        }
+      ],
       "action": {
         "type": "battle",
-        "creatureId": "dimetrodon"
+        "creatureId": "indians"
       }
     },
     {
       "number": 12,
-      "description": "You photograph the volcanic landscape with its unique creatures!",
+      "text": [
+        "Diamonds as big as eggs!",
+        "Score 4 VP; complete Adventure."
+      ],
+      "description": "Diamonds as big as eggs! Score 4 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 4
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "filming",
-        "vpAmount": 1
+        "type": "gainVP",
+        "amount": 4
       },
-      "hasCamera": true
+      "isComplete": true
     },
     {
       "number": 13,
-      "description": "You catalog your geological discoveries meticulously.",
+      "text": [
+        "Moving on...",
+        "Complete Adventure."
+      ],
+      "description": "Moving on... Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "You leave the Lava Pit with an unrivaled collection of volcanic specimens. Adventure complete!",
+      "text": [
+        "A stalking Phorusrhacos!",
+        "Battle Phorusrhacos; complete Adventure."
+      ],
+      "description": "A stalking Phorusrhacos! Battle Phorusrhacos; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "phorusrhacos"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "battle",
+        "creatureId": "phorusrhacos"
       },
       "isComplete": true
     }
