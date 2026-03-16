@@ -220,10 +220,6 @@ function effectToAction(
     case 'loseAmmo':
     case 'conditionalTool':
       return { type: 'nothing' }
-    case 'exitAdventure':
-      return { type: 'exit' }
-    case 'completeAdventure':
-      return hasCamera ? { type: 'filming', vpAmount: 0 } : { type: 'nothing' }
     default:
       return primary as FrameAction
   }
