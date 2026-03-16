@@ -1,6 +1,8 @@
 # Implementation Progress
 
-Tracks completion status against the [implementation plan](./2026-03-13-implementation-plan.md).
+Tracks completion status against the implementation plans:
+- Phases 1-14: [original plan](./2026-03-13-implementation-plan.md) (complete)
+- Phases 15-18: [remaining plan](./2026-03-15-remaining-implementation.md) (in progress)
 
 ## Phase 1: Project Scaffolding
 - [x] Task 1.1: Initialize Vite + React + TypeScript project
@@ -61,8 +63,26 @@ Tracks completion status against the [implementation plan](./2026-03-13-implemen
 - [x] Save/Load dialog UI
 - [x] Continue from auto-save on main menu
 
-## Phase 15: Art and Polish
-- [ ] Task 15.1: Art audit
-- [ ] Task 15.2: Source available art
-- [ ] Task 15.3: Generate missing art
-- [ ] Task 15.4: Victorian journal UI theme
+## Phase 15: Gameplay Completeness
+- [x] Task 15.1: Fix creature home advantage in combat
+- [x] Task 15.2: Wire ally usage tracking in combat
+- [x] Task 15.3: Extract adventure text from VASSAL images (15 adventures: A-O)
+- [x] Task 15.4: Verify adventure engine handles all action types
+
+## Phase 16: Core Art Assets
+- [x] Creature icons (14 silhouettes) — generated via Nano Banana
+- [x] Creature portraits (14 vintage illustrations) — generated via Nano Banana
+- [ ] Task 16.1: Board background art
+- [ ] Task 16.2: Unexplored tile art (30 tiles)
+- [ ] Task 16.3: Expedition figure markers
+- [ ] Task 16.4: Card art (26 experience + 34 event)
+- [ ] Task 16.5: Tool and weapon markers (18 items)
+
+## Phase 17: UI Polish
+- [x] Victorian journal theme (fonts, colors, parchment palette)
+- [ ] Task 17.1: Integrate board art into canvas
+- [ ] Task 17.2: Card display polish
+- [ ] Task 17.3: General UI refinements
+
+## Phase 18: Adventure Illustrations (Low Priority)
+- [ ] Task 18.1: Generate adventure frame illustrations (~225 images)
