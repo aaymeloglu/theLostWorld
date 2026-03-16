@@ -4,24 +4,28 @@
   "landmarkId": "landmark-apetown",
   "totalFrames": 14,
   "usefulTools": [
-    "foodStores",
-    "flashlight"
+    "shovel",
+    "net",
+    "machete",
+    "lariat"
   ],
   "experienceCardBonus": {
-    "foodStores": 1,
-    "flashlight": 1
+    "shovel": 1,
+    "net": 1,
+    "machete": 1,
+    "lariat": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "You spot crude huts through the undergrowth.",
+      "description": "You approach Apetown cautiously. Crude shelters are visible through the dense undergrowth.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "Apemen sentries watch you warily.",
+      "description": "Apemen sentries spot your expedition! They watch warily from the trees.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,14 +33,14 @@
     },
     {
       "number": 3,
-      "description": "You offer food stores as a peace offering.",
+      "description": "You offer gifts to the apemen. They seem curious but cautious.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "The apemen allow you into their village.",
+      "description": "The apemen allow you into their village. You observe their primitive culture.",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -44,7 +48,7 @@
     },
     {
       "number": 5,
-      "description": "Camera opportunity — you film the apemen community.",
+      "description": "You film the apemen community going about their daily lives!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -53,7 +57,7 @@
     },
     {
       "number": 6,
-      "description": "A territorial dispute erupts — the apemen attack!",
+      "description": "A territorial dispute erupts and the apemen attack your expedition!",
       "action": {
         "type": "battle",
         "creatureId": "apemen"
@@ -61,7 +65,7 @@
     },
     {
       "number": 7,
-      "description": "You discover cave paintings depicting dinosaurs.",
+      "description": "You discover cave paintings depicting dinosaurs and ancient hunts.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -69,15 +73,15 @@
     },
     {
       "number": 8,
-      "description": "An apeman elder offers to join your expedition.",
+      "description": "An apeman elder offers to join your expedition as an ally!",
       "action": {
         "type": "gainAlly",
-        "allyType": "apemenAlly"
+        "allyType": "apemen"
       }
     },
     {
       "number": 9,
-      "description": "You stumble into a trap. Go back!",
+      "description": "You stumble into a concealed pit trap! Fall back!",
       "action": {
         "type": "moveBackward",
         "frames": 3
@@ -85,7 +89,7 @@
     },
     {
       "number": 10,
-      "description": "You find a hidden chamber with artifacts.",
+      "description": "You find a hidden chamber filled with bones and primitive artifacts.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -93,14 +97,14 @@
     },
     {
       "number": 11,
-      "description": "The apemen show you a dinosaur graveyard.",
+      "description": "An unexpected event unfolds in the depths of Apetown.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 12,
-      "description": "You photograph the graveyard.",
+      "description": "You photograph the apemen's bone collection and ritual objects!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -109,7 +113,7 @@
     },
     {
       "number": 13,
-      "description": "Megalosaurus tracks near the village perimeter!",
+      "description": "A Megalosaurus prowls near the village perimeter! Battle!",
       "action": {
         "type": "battle",
         "creatureId": "megalosaurus"
@@ -117,7 +121,7 @@
     },
     {
       "number": 14,
-      "description": "The apemen bid you farewell. Adventure complete!",
+      "description": "The apemen bid you farewell as you depart with your discoveries. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3
