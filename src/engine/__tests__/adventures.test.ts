@@ -92,6 +92,8 @@ describe('Adventure Data', () => {
       // Verify frame numbers are 1-indexed and sequential
       adventure.frames.forEach((frame, i) => {
         expect(frame.number).toBe(i + 1)
+        expect(frame.text.length).toBeGreaterThan(0)
+        expect(frame.effects.length).toBeGreaterThan(0)
       })
     }
   })
@@ -105,11 +107,13 @@ describe('Adventure Data', () => {
     }
   })
 
-  it('each adventure has at least one camera opportunity', () => {
-    for (const adventure of Object.values(ADVENTURES)) {
-      const cameraFrames = adventure.frames.filter((f) => f.hasCamera)
-      expect(cameraFrames.length).toBeGreaterThanOrEqual(1)
-    }
+  it('source-backed adventures preserve camera opportunities when present', () => {
+    expect(
+      getAdventure('A').frames.some((frame) => frame.hasCamera),
+    ).toBe(true)
+    expect(
+      getAdventure('C').frames.some((frame) => frame.hasCamera),
+    ).toBe(true)
   })
 
   it('each adventure has a completion frame as the last frame', () => {
@@ -261,30 +265,28 @@ describe('advanceAdventure', () => {
   }
 
   it('moves forward the correct number of frames', () => {
-    const state = startedAdventure('C')
-    const result = advanceAdventure(state, 0, 3)
+    const state = startedAdventure('A')
+    const result = advanceAdventure(state, 0, 2)
 
-    expect(result.state.players[0].currentAdventureFrame).toBe(3)
+    expect(result.state.players[0].currentAdventureFrame).toBe(2)
   })
 
   it('resolves gainVP frame action', () => {
-    // Adventure C, frame 8: gainVP 2
-    const state = startedAdventure('C')
-    // Advance to frame 8 directly
-    const stateAtFrame7 = { ...structuredClone(state) }
-    stateAtFrame7.players[0].currentAdventureFrame = 7
+    const state = startedAdventure('A')
+    const stateAtFrame4 = { ...structuredClone(state) }
+    stateAtFrame4.players[0].currentAdventureFrame = 4
 
-    const result = advanceAdventure(stateAtFrame7, 0, 1)
-    // Frame 8 of adventure C gives 2 VP
-    expect(result.state.players[0].victoryPoints).toBe(2)
+    const result = advanceAdventure(stateAtFrame4, 0, 1)
+    expect(result.state.players[0].victoryPoints).toBe(1)
   })
 
   it('resolves drawExperienceCard frame action', () => {
-    const state = startedAdventure('C', undefined, {
+    const state = startedAdventure('A', undefined, {
       experienceDeck: ['exp1', 'exp2', 'exp3'],
     })
-    // Frame 2: drawExperienceCard count:1
-    const result = advanceAdventure(state, 0, 2)
+    const stateAtFrame8 = structuredClone(state)
+    stateAtFrame8.players[0].currentAdventureFrame = 8
+    const result = advanceAdventure(stateAtFrame8, 0, 1)
 
     expect(result.state.players[0].experienceCards.length).toBeGreaterThanOrEqual(1)
   })
@@ -302,44 +304,39 @@ describe('advanceAdventure', () => {
   })
 
   it('resolves battle frame action — sets combat phase', () => {
-    // Adventure C, frame 7: battle with elasmosaurus
     const state = startedAdventure('C')
-    const stateAtFrame6 = structuredClone(state)
-    stateAtFrame6.players[0].currentAdventureFrame = 6
+    const stateAtFrame4 = structuredClone(state)
+    stateAtFrame4.players[0].currentAdventureFrame = 4
 
-    const result = advanceAdventure(stateAtFrame6, 0, 1)
+    const result = advanceAdventure(stateAtFrame4, 0, 1)
     expect(result.startedCombat).toBe(true)
     expect(result.state.turnPhase).toBe('combat')
   })
 
   it('resolves filming frame — awards VP only with camera', () => {
-    // Adventure C, frame 6: filming vpAmount:2
     const stateWithCamera = startedAdventure('C', { tools: ['camera'] })
-    const atFrame5 = structuredClone(stateWithCamera)
-    atFrame5.players[0].currentAdventureFrame = 5
+    const atFrame11 = structuredClone(stateWithCamera)
+    atFrame11.players[0].currentAdventureFrame = 11
 
-    const result = advanceAdventure(atFrame5, 0, 1)
-    // Frame 6 is filming 2 VP — player should get 2 VP
+    const result = advanceAdventure(atFrame11, 0, 1)
     expect(result.state.players[0].victoryPoints).toBe(2)
   })
 
   it('filming frame awards no VP without camera', () => {
     const stateNoCamera = startedAdventure('C', { tools: [] })
-    const atFrame5 = structuredClone(stateNoCamera)
-    atFrame5.players[0].currentAdventureFrame = 5
+    const atFrame11 = structuredClone(stateNoCamera)
+    atFrame11.players[0].currentAdventureFrame = 11
 
-    const result = advanceAdventure(atFrame5, 0, 1)
-    // No VP from filming without camera
+    const result = advanceAdventure(atFrame11, 0, 1)
     expect(result.state.players[0].victoryPoints).toBe(0)
   })
 
   it('resolves exit frame — exits adventure', () => {
-    // Adventure E, frame 8: isExit
     const state = startedAdventure('E')
-    const atFrame7 = structuredClone(state)
-    atFrame7.players[0].currentAdventureFrame = 7
+    const atStart = structuredClone(state)
+    atStart.players[0].currentAdventureFrame = 0
 
-    const result = advanceAdventure(atFrame7, 0, 1)
+    const result = advanceAdventure(atStart, 0, 1)
     expect(result.exitedAdventure).toBe(true)
     expect(result.state.players[0].currentAdventure).toBeNull()
     expect(result.state.players[0].currentAdventureFrame).toBe(0)
@@ -579,7 +576,6 @@ describe('Repetition Rules', () => {
 
 describe('Camera VP', () => {
   it('awards filming VP only when player has camera', () => {
-    // Adventure C, frame 6 is filming with 2 VP
     let stateWith = makeTestState()
     stateWith = placePlayerAtAdventure(stateWith, 0, 'C')
     stateWith = equipPlayer(stateWith, 0, {
@@ -588,9 +584,9 @@ describe('Camera VP', () => {
     })
     stateWith = startAdventure(stateWith, 0, 'C')
 
-    const atFrame5With = structuredClone(stateWith)
-    atFrame5With.players[0].currentAdventureFrame = 5
-    const resultWith = advanceAdventure(atFrame5With, 0, 1)
+    const atFrame11With = structuredClone(stateWith)
+    atFrame11With.players[0].currentAdventureFrame = 11
+    const resultWith = advanceAdventure(atFrame11With, 0, 1)
     expect(resultWith.state.players[0].victoryPoints).toBe(2)
 
     let stateWithout = makeTestState()
@@ -601,9 +597,9 @@ describe('Camera VP', () => {
     })
     stateWithout = startAdventure(stateWithout, 0, 'C')
 
-    const atFrame5Without = structuredClone(stateWithout)
-    atFrame5Without.players[0].currentAdventureFrame = 5
-    const resultWithout = advanceAdventure(atFrame5Without, 0, 1)
+    const atFrame11Without = structuredClone(stateWithout)
+    atFrame11Without.players[0].currentAdventureFrame = 11
+    const resultWithout = advanceAdventure(atFrame11Without, 0, 1)
     expect(resultWithout.state.players[0].victoryPoints).toBe(0)
   })
 })

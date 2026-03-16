@@ -2,125 +2,284 @@
   "id": "E",
   "name": "Iguanodon Glade",
   "landmarkId": "landmark-iguanodon-glade",
-  "totalFrames": 14,
+  "totalFrames": 15,
   "usefulTools": [
-    "canoe",
-    "fishTank"
+    "lariat",
+    "net"
   ],
   "experienceCardBonus": {
-    "canoe": 1,
-    "fishTank": 1
+    "lariat": 1,
+    "net": 2
   },
   "frames": [
     {
       "number": 1,
-      "description": "You descend into a lush, fern-filled valley. The Iguanodon Glade stretches before you.",
-      "action": {
-        "type": "nothing"
-      }
-    },
-    {
-      "number": 2,
-      "description": "The Iguanodons are grazing peacefully in the glade. You observe them carefully.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 3,
-      "description": "The sun breaks through the mist, revealing the full scope of the glade.",
-      "action": {
-        "type": "nothing"
-      }
-    },
-    {
-      "number": 4,
-      "description": "You film a herd of Iguanodons in their natural habitat!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 5,
-      "description": "A young Iguanodon charges your expedition!",
-      "action": {
-        "type": "battle",
-        "creatureId": "iguanodon"
-      }
-    },
-    {
-      "number": 6,
-      "description": "You find nesting sites with intact eggs. A remarkable discovery!",
-      "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
-    },
-    {
-      "number": 7,
-      "description": "You carefully collect specimens from the glade floor.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 8,
-      "description": "A flash flood sweeps through the valley! Exit the adventure!",
+      "text": [
+        "Approach herd from upwind...",
+        "The herd is spooked. Exit Adventure."
+      ],
+      "description": "Approach herd from upwind... The herd is spooked. Exit Adventure.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
       "action": {
         "type": "exit"
       },
       "isExit": true
     },
     {
-      "number": 9,
-      "description": "You discover a fossil bed exposed by erosion. Valuable finds!",
+      "number": 2,
+      "text": [
+        "What's that rustling?",
+        "Draw Event Card."
+      ],
+      "description": "What's that rustling? Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 3,
+      "text": [
+        "Spot a Megaloceros.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Megaloceros. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
       }
     },
     {
-      "number": 10,
-      "description": "An event unfolds as you dig deeper into the fossil bed.",
+      "number": 4,
+      "text": [
+        "The Iguanodons are grazing...",
+        "Nothing happens."
+      ],
+      "description": "The Iguanodons are grazing... Nothing happens.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
-        "type": "drawEventCard"
+        "type": "nothing"
       }
     },
     {
-      "number": 11,
-      "description": "You film a rare Iguanodon mating display!",
+      "number": 5,
+      "text": [
+        "Ooops!",
+        "Lose a Tool."
+      ],
+      "description": "Ooops! Lose a Tool.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 6,
+      "text": [
+        "Stay out of his way!",
+        "Battle Apatosaurus."
+      ],
+      "description": "Stay out of his way! Battle Apatosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apatosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "apatosaurus"
+      }
+    },
+    {
+      "number": 7,
+      "text": [
+        "Spot a grazing Polacanthus...",
+        "Score 1 VP."
+      ],
+      "description": "Spot a grazing Polacanthus... Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "The herd has been spooked.",
+        "Play an Experience Card next move."
+      ],
+      "description": "The herd has been spooked. Play an Experience Card next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 9,
+      "text": [
+        "The herd stampedes towards you!",
+        "Lose 1 Experience Card."
+      ],
+      "description": "The herd stampedes towards you! Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "experienceCard"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "Film Iguanodon behavior...",
+        "Score 1 VP."
+      ],
+      "description": "Film Iguanodon behavior... Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
-        "vpAmount": 2
+        "vpAmount": 1
       },
       "hasCamera": true
     },
     {
+      "number": 11,
+      "text": [
+        "Still grazing peacefully.",
+        "Draw Experience Card."
+      ],
+      "description": "Still grazing peacefully. Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
       "number": 12,
-      "description": "A Megalosaurus stalks the herd from the tree line!",
+      "text": [
+        "The mother protects her young.",
+        "Battle Iguanodon."
+      ],
+      "description": "The mother protects her young. Battle Iguanodon.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "iguanodon"
+        }
+      ],
       "action": {
         "type": "battle",
-        "creatureId": "megalosaurus"
+        "creatureId": "iguanodon"
       }
     },
     {
       "number": 13,
-      "description": "You capture a young Iguanodon as a live specimen!",
+      "text": [
+        "Capture a young Iguanodon...",
+        "Score 5 VP; complete Adventure."
+      ],
+      "description": "Capture a young Iguanodon... Score 5 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 5
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
+        "type": "gainVP",
+        "amount": 5
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "You complete your survey of the Iguanodon Glade. A hazardous but rewarding adventure! Adventure complete!",
+      "text": [
+        "The herd moves on...",
+        "Complete Adventure."
+      ],
+      "description": "The herd moves on... Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "nothing"
+      },
+      "isComplete": true
+    },
+    {
+      "number": 15,
+      "text": [
+        "Iguanodon sentries charge you!",
+        "Battle Iguanodon; complete Adventure."
+      ],
+      "description": "Iguanodon sentries charge you! Battle Iguanodon; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "iguanodon"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "iguanodon"
       },
       "isComplete": true
     }

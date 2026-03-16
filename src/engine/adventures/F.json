@@ -5,87 +5,188 @@
   "totalFrames": 16,
   "usefulTools": [
     "flashlight",
-    "indianCavesMap"
+    "indianCavesMap",
+    "gifts"
   ],
   "experienceCardBonus": {
     "flashlight": 1,
-    "indianCavesMap": 2
+    "indianCavesMap": 2,
+    "gifts": 3
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Indian Caves. Torches flicker against ancient walls covered in primitive paintings.",
+      "text": [
+        "An entire city.",
+        "Draw Event Card."
+      ],
+      "description": "An entire city. Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "drawEventCard"
       }
     },
     {
       "number": 2,
-      "description": "You discover cave paintings depicting great hunts and strange beasts.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 3,
-      "description": "Indian warriors appear from the shadows and attack!",
+      "text": [
+        "Ambushed!",
+        "Battle Indians."
+      ],
+      "description": "Ambushed! Battle Indians.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "indians"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "indians"
       }
     },
     {
-      "number": 4,
-      "description": "You find ceremonial artifacts in a hidden alcove.",
-      "action": {
-        "type": "gainVP",
-        "amount": 1
-      }
-    },
-    {
-      "number": 5,
-      "description": "You film the magnificent cave paintings — a priceless record!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 6,
-      "description": "A passage collapses behind you! You must find another way.",
+      "number": 3,
+      "text": [
+        "Drive away a curious Mammoth.",
+        "Lose 1 round of ammo or exit Adventure."
+      ],
+      "description": "Drive away a curious Mammoth. Lose 1 round of ammo or exit Adventure.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
-      "number": 7,
-      "description": "You discover a ceremonial chamber deep in the caves.",
+      "number": 4,
+      "text": [
+        "Find a trail to the Caves.",
+        "Draw Experience Card."
+      ],
+      "description": "Find a trail to the Caves. Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
       }
     },
     {
-      "number": 8,
-      "description": "The Indian chief offers an alliance with your expedition!",
+      "number": 5,
+      "text": [
+        "Spot a Toxodon.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Toxodon. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "gainAlly",
-        "allyType": "indianAlly"
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
-      "number": 9,
-      "description": "You are lost in the dark, twisting tunnels! Go back 3 spaces.",
+      "number": 6,
+      "text": [
+        "An Indian war party finds you...",
+        "Battle Indians."
+      ],
+      "description": "An Indian war party finds you... Battle Indians.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "indians"
+        }
+      ],
       "action": {
-        "type": "moveBackward",
-        "frames": 3
+        "type": "battle",
+        "creatureId": "indians"
+      }
+    },
+    {
+      "number": 7,
+      "text": [
+        "Avoid an Apeman-Indian skirmish...",
+        "Move backwards on next move."
+      ],
+      "description": "Avoid an Apeman-Indian skirmish... Move backwards on next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "Rockslide!",
+        "Lose a tool and exit Adventure."
+      ],
+      "description": "Rockslide! Lose a tool and exit Adventure.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        },
+        {
+          "type": "exitAdventure"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      },
+      "isExit": true
+    },
+    {
+      "number": 9,
+      "text": [
+        "The footing is treacherous.",
+        "Lose 1 Experience Card."
+      ],
+      "description": "The footing is treacherous. Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "experienceCard"
       }
     },
     {
       "number": 10,
-      "description": "You find a treasure cache hidden by the Indians.",
+      "text": [
+        "Spot a Cave Bear.",
+        "Score 2 VP."
+      ],
+      "description": "Spot a Cave Bear. Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -93,22 +194,53 @@
     },
     {
       "number": 11,
-      "description": "An Arthropleura lurks in the deep caves! Battle!",
+      "text": [
+        "It's dark in here...",
+        "Draw Experience Card if you have a flashlight."
+      ],
+      "description": "It's dark in here... Draw Experience Card if you have a flashlight.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
-        "type": "battle",
-        "creatureId": "arthropleura"
+        "type": "drawExperienceCard",
+        "count": 1
       }
     },
     {
       "number": 12,
-      "description": "You discover an underground river flowing through the caverns.",
+      "text": [
+        "Discovered!",
+        "Battle Indians."
+      ],
+      "description": "Discovered! Battle Indians.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "indians"
+        }
+      ],
       "action": {
-        "type": "drawEventCard"
+        "type": "battle",
+        "creatureId": "indians"
       }
     },
     {
       "number": 13,
-      "description": "You photograph rare cave crystals glittering in your flashlight beam!",
+      "text": [
+        "Film Indian customs.",
+        "Score 1 VP."
+      ],
+      "description": "Film Indian customs. Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -117,26 +249,66 @@
     },
     {
       "number": 14,
-      "description": "You discover a second exit from the caves leading to daylight.",
+      "text": [
+        "Befriend Indian Chief.",
+        "Score 4 VP; gain Indian Allies; complete Adventure."
+      ],
+      "description": "Befriend Indian Chief. Score 4 VP; gain Indian Allies; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 4
+        },
+        {
+          "type": "gainAlly",
+          "ally": "indians"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
+        "type": "gainVP",
+        "amount": 4
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "The deepest chamber holds ancient secrets and sacred relics.",
+      "text": [
+        "The way is blocked!",
+        "Battle Ankylosaurus; complete Adventure."
+      ],
+      "description": "The way is blocked! Battle Ankylosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "ankylosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
+        "type": "battle",
+        "creatureId": "ankylosaurus"
+      },
+      "isComplete": true
     },
     {
       "number": 16,
-      "description": "You emerge from the Indian Caves with a wealth of knowledge. You have found a way to escape the Lost World! Adventure complete!",
+      "text": [
+        "Look... light!!",
+        "Complete Adventure; escape if you have Lost Map/Event Card 22 and 25 VP."
+      ],
+      "description": "Look... light!! Complete Adventure; escape if you have Lost Map/Event Card 22 and 25 VP.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "nothing"
       },
       "isComplete": true,
       "isEscapeFrame": true

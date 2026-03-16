@@ -14,45 +14,215 @@
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition launches onto the Central Lake. The water stretches out before you, vast and mysterious.",
+      "text": [
+        "This sure beats walking...",
+        "Draw Experience Card."
+      ],
+      "description": "This sure beats walking... Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "drawExperienceCard",
+        "count": 1
       }
     },
     {
       "number": 2,
-      "description": "Schools of prehistoric fish dart beneath the surface. You collect specimens!",
+      "text": [
+        "Witness Ichthyosaur and Plesiosaur struggle for survival.",
+        "Score 1 VP."
+      ],
+      "description": "Witness Ichthyosaur and Plesiosaur struggle for survival. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 3,
-      "description": "You discover unusual rock formations along the lakeshore.",
+      "text": [
+        "Overturned by a Tylosaurus!",
+        "Lose Canoe; exit Adventure."
+      ],
+      "description": "Overturned by a Tylosaurus! Lose Canoe; exit Adventure.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        },
+        {
+          "type": "exitAdventure"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      },
+      "isExit": true
+    },
+    {
+      "number": 4,
+      "text": [
+        "Rough waters ahead...",
+        "Play Experience Card next move."
+      ],
+      "description": "Rough waters ahead... Play Experience Card next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
-      "number": 4,
-      "description": "A sudden current pulls your canoe off course! You drift backward.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 1
-      }
-    },
-    {
       "number": 5,
-      "description": "You spot five prehistoric creatures swimming beneath the surface.",
+      "text": [
+        "Look out!",
+        "Battle Elasmosaurus."
+      ],
+      "description": "Look out! Battle Elasmosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "elasmosaurus"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "battle",
+        "creatureId": "elasmosaurus"
       }
     },
     {
       "number": 6,
-      "description": "An Elasmosaurus breaches the surface! You film the incredible sight!",
+      "text": [
+        "A Dunkleosteus approaches curiously.",
+        "Lose 1 round of ammo or exit Adventure."
+      ],
+      "description": "A Dunkleosteus approaches curiously. Lose 1 round of ammo or exit Adventure.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 7,
+      "text": [
+        "Study Deinosuchus from afar...",
+        "Score 1 VP; 2 if you have Binoculars."
+      ],
+      "description": "Study Deinosuchus from afar... Score 1 VP; 2 if you have Binoculars.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "Collect Trilobites.",
+        "Score 1 VP."
+      ],
+      "description": "Collect Trilobites. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 9,
+      "text": [
+        "Ooops!",
+        "Lose a Tool."
+      ],
+      "description": "Ooops! Lose a Tool.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "These sandbanks are dangerous.",
+        "Battle Apatosaurus."
+      ],
+      "description": "These sandbanks are dangerous. Battle Apatosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apatosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "apatosaurus"
+      }
+    },
+    {
+      "number": 11,
+      "text": [
+        "We've sprung a leak!",
+        "Lose 1 Experience Card."
+      ],
+      "description": "We've sprung a leak! Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "experienceCard"
+      }
+    },
+    {
+      "number": 12,
+      "text": [
+        "Film aquatic life...",
+        "Score 2 VP."
+      ],
+      "description": "Film aquatic life... Score 2 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 2
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -60,83 +230,81 @@
       "hasCamera": true
     },
     {
-      "number": 7,
-      "description": "The Elasmosaurus attacks your vessel!",
+      "number": 13,
+      "text": [
+        "Look out!",
+        "Battle Elasmosaurus."
+      ],
+      "description": "Look out! Battle Elasmosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "elasmosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "elasmosaurus"
       }
     },
     {
-      "number": 8,
-      "description": "You reach a small island with nesting grounds. A remarkable discovery!",
-      "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
-    },
-    {
-      "number": 9,
-      "description": "You discover dinosaur eggs half-buried in the sand!",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
-    },
-    {
-      "number": 10,
-      "description": "A storm forces you to take shelter on the island.",
-      "action": {
-        "type": "drawEventCard"
-      }
-    },
-    {
-      "number": 11,
-      "description": "The storm passes. You film rare aquatic specimens washed ashore!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 1
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 12,
-      "description": "Pterodactyls dive-bomb your camp on the island!",
-      "action": {
-        "type": "battle",
-        "creatureId": "pterodactyl"
-      }
-    },
-    {
-      "number": 13,
-      "description": "You collect washed-up specimens from the shore. Valuable finds!",
-      "action": {
-        "type": "gainVP",
-        "amount": 1
-      }
-    },
-    {
       "number": 14,
-      "description": "You discover an underwater cave system teeming with life.",
+      "text": [
+        "Capture a young Elasmosaurus...",
+        "Score 5 VP; complete Adventure."
+      ],
+      "description": "Capture a young Elasmosaurus... Score 5 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 5
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
+        "type": "gainVP",
+        "amount": 5
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "Ancient artifacts line the cave walls. A major archaeological find!",
+      "text": [
+        "Safer waters...",
+        "Complete Adventure."
+      ],
+      "description": "Safer waters... Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 16,
-      "description": "You return to shore laden with discoveries from the Central Lake. Adventure complete!",
+      "text": [
+        "The Elasmosaurus protects her young!",
+        "Battle Elasmosaurus; complete Adventure."
+      ],
+      "description": "The Elasmosaurus protects her young! Battle Elasmosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "elasmosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "battle",
+        "creatureId": "elasmosaurus"
       },
       "isComplete": true
     }

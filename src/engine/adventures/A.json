@@ -2,52 +2,99 @@
   "id": "A",
   "name": "Apatosaurus Swamp",
   "landmarkId": "landmark-apatosaurus-swamp",
-  "totalFrames": 15,
+  "totalFrames": 16,
   "usefulTools": [
-    "fishTank",
-    "canoe",
-    "lariat"
+    "pole",
+    "eggCrate",
+    "canoe"
   ],
   "experienceCardBonus": {
-    "fishTank": 1,
-    "canoe": 1,
-    "lariat": 1
+    "pole": 1,
+    "eggCrate": 1,
+    "canoe": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Apatosaurus Swamp. The air is thick with moisture and the ground squelches underfoot.",
+      "text": [
+        "Carnivores hunt here!",
+        "Battle Tyrannosaurus."
+      ],
+      "description": "Carnivores hunt here! Battle Tyrannosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
       }
     },
     {
       "number": 2,
-      "description": "You discover strange tracks in the mud leading deeper into the swamp.",
+      "text": [
+        "Discover Tanystropheus.",
+        "Score 1 VP."
+      ],
+      "description": "Discover Tanystropheus. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 3,
-      "description": "Wading through the swamp, you spot movement in the water ahead.",
+      "text": [
+        "Ugh-marsh gas!",
+        "Play Experience Card for next move."
+      ],
+      "description": "Ugh-marsh gas! Play Experience Card for next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "You film an Apatosaurus feeding in the shallows — a magnificent sight!",
+      "text": [
+        "Startled birds rise...",
+        "Draw Event Card."
+      ],
+      "description": "Startled birds rise... Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
+        "type": "drawEventCard"
+      }
     },
     {
       "number": 5,
-      "description": "You find rare aquatic plants growing among the reeds. A valuable specimen!",
+      "text": [
+        "Spot a Platybelodon...",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Platybelodon... Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -55,46 +102,124 @@
     },
     {
       "number": 6,
-      "description": "The swamp current sweeps you backward! You struggle to regain your footing.",
+      "text": [
+        "That's no branch!",
+        "Lose 1 ammo or 1 Experience Card."
+      ],
+      "description": "That's no branch! Lose 1 ammo or 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
       "action": {
-        "type": "moveBackward",
-        "frames": 2
+        "type": "loseItem",
+        "itemType": "experienceCard"
       }
     },
     {
       "number": 7,
-      "description": "You find a dry area and collect specimen samples from the swamp bed.",
+      "text": [
+        "A lake bars your way.",
+        "Move ahead 2 Frames with Canoe; otherwise move backwards next move."
+      ],
+      "description": "A lake bars your way. Move ahead 2 Frames with Canoe; otherwise move backwards next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "Quicksand!",
+        "Lose a Tool if without Lariat."
+      ],
+      "description": "Quicksand! Lose a Tool if without Lariat.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 9,
+      "text": [
+        "Fresh tracks...",
+        "Draw Experience Card."
+      ],
+      "description": "Fresh tracks... Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
       }
     },
     {
-      "number": 8,
-      "description": "An Apatosaurus rears up from the water and attacks!",
+      "number": 10,
+      "text": [
+        "Spot and film Brachiosaurus.",
+        "Score 1 VP; 2 if you have a Camera."
+      ],
+      "description": "Spot and film Brachiosaurus. Score 1 VP; 2 if you have a Camera.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 11,
+      "text": [
+        "Spotted from above.",
+        "Battle Apatosaurus."
+      ],
+      "description": "Spotted from above. Battle Apatosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apatosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "apatosaurus"
       }
     },
     {
-      "number": 9,
-      "description": "You discover fossilized eggs partially submerged in the swamp muck.",
-      "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
-    },
-    {
-      "number": 10,
-      "description": "An event unfolds as the swamp reveals its secrets.",
-      "action": {
-        "type": "drawEventCard"
-      }
-    },
-    {
-      "number": 11,
-      "description": "You photograph a young Apatosaurus at close range!",
+      "number": 12,
+      "text": [
+        "Film Apatosaurus behavior...",
+        "Score 1 VP."
+      ],
+      "description": "Film Apatosaurus behavior... Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -102,35 +227,81 @@
       "hasCamera": true
     },
     {
-      "number": 12,
-      "description": "You use your canoe to navigate a deep channel and collect fish specimens.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
       "number": 13,
-      "description": "A Pterodactyl swoops down from the canopy!",
+      "text": [
+        "Defending her eggs.",
+        "Battle Apatosaurus."
+      ],
+      "description": "Defending her eggs. Battle Apatosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apatosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
-        "creatureId": "pterodactyl"
+        "creatureId": "apatosaurus"
       }
     },
     {
       "number": 14,
-      "description": "You lasso a small swamp creature with your lariat and secure a live specimen!",
+      "text": [
+        "Collect eggs.",
+        "Score 5 VP; complete Adventure."
+      ],
+      "description": "Collect eggs. Score 5 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 5
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
         "type": "gainVP",
-        "amount": 2
-      }
+        "amount": 5
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "You emerge from the Apatosaurus Swamp with your discoveries. Adventure complete!",
+      "text": [
+        "There's no nest here.",
+        "Complete Adventure."
+      ],
+      "description": "There's no nest here. Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "nothing"
+      },
+      "isComplete": true
+    },
+    {
+      "number": 16,
+      "text": [
+        "I think he's hungry!",
+        "Battle Dimetrodon; complete Adventure."
+      ],
+      "description": "I think he's hungry! Battle Dimetrodon; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "dimetrodon"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "dimetrodon"
       },
       "isComplete": true
     }

@@ -2,26 +2,47 @@
   "id": "D",
   "name": "Geyser",
   "landmarkId": "landmark-geyser",
-  "totalFrames": 14,
+  "totalFrames": 15,
   "usefulTools": [
     "hose",
     "protectiveClothing"
   ],
   "experienceCardBonus": {
-    "hose": 1,
+    "hose": 3,
     "protectiveClothing": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Steam rises from the geyser field ahead. The ground trembles beneath your feet.",
+      "text": [
+        "I think we're his lunch...",
+        "Battle Dimetrodon."
+      ],
+      "description": "I think we're his lunch... Battle Dimetrodon.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "dimetrodon"
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "battle",
+        "creatureId": "dimetrodon"
       }
     },
     {
       "number": 2,
-      "description": "You carefully navigate the bubbling mud pools, collecting samples along the way.",
+      "text": [
+        "A natural vent of hydrogen gas...",
+        "Draw Experience Card."
+      ],
+      "description": "A natural vent of hydrogen gas... Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,15 +50,34 @@
     },
     {
       "number": 3,
-      "description": "A geyser erupts nearby! Scalding water destroys some of your equipment!",
+      "text": [
+        "The vent dries up before your eyes.",
+        "Escape no longer possible - Exit Adventure."
+      ],
+      "description": "The vent dries up before your eyes. Escape no longer possible - Exit Adventure.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
       "action": {
-        "type": "loseItem",
-        "itemType": "tool"
-      }
+        "type": "exit"
+      },
+      "isExit": true
     },
     {
       "number": 4,
-      "description": "You find mineral deposits of great scientific value among the hot springs.",
+      "text": [
+        "Discover Arsinoitherium...",
+        "Score 1 VP."
+      ],
+      "description": "Discover Arsinoitherium... Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -45,83 +85,197 @@
     },
     {
       "number": 5,
-      "description": "You film a spectacular geyser eruption sending boiling water skyward!",
+      "text": [
+        "We could make weapons from this gas.",
+        "Make 2 Gas Bombs if you have a Hose."
+      ],
+      "description": "We could make weapons from this gas. Make 2 Gas Bombs if you have a Hose.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
+        "type": "nothing"
+      }
     },
     {
       "number": 6,
-      "description": "The ground cracks beneath you! Fall back!",
+      "text": [
+        "That's no rock! It's an Arthropleura.",
+        "Score 1 VP."
+      ],
+      "description": "That's no rock! It's an Arthropleura. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "moveBackward",
-        "frames": 2
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 7,
-      "description": "A Stegosaurus wanders into the geyser field and charges!",
+      "text": [
+        "Apes hunt near the Geyser.",
+        "Battle Apemen."
+      ],
+      "description": "Apes hunt near the Geyser. Battle Apemen.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apemen"
+        }
+      ],
       "action": {
         "type": "battle",
-        "creatureId": "stegosaurus"
+        "creatureId": "apemen"
       }
     },
     {
       "number": 8,
-      "description": "You discover a cave warmed by geothermal heat, teeming with unusual life.",
+      "text": [
+        "Escaping gases sicken you...",
+        "Lose 1 Experience Card."
+      ],
+      "description": "Escaping gases sicken you... Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "loseItem",
+        "itemType": "experienceCard"
       }
     },
     {
       "number": 9,
-      "description": "Inside the cave, you find perfectly preserved prehistoric specimens!",
+      "text": [
+        "Another interloper looms on the scene.",
+        "Battle Triceratops."
+      ],
+      "description": "Another interloper looms on the scene. Battle Triceratops.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "A creature unknown to science... I'll name it after myself.",
+        "Score 2 VP."
+      ],
+      "description": "A creature unknown to science... I'll name it after myself. Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 2
       }
     },
     {
-      "number": 10,
-      "description": "The cave rumbles ominously. Something is happening!",
+      "number": 11,
+      "text": [
+        "Oh no: I've dropped it into the Geyser!",
+        "Lose a Tool."
+      ],
+      "description": "Oh no: I've dropped it into the Geyser! Lose a Tool.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 12,
+      "text": [
+        "The Geyser erupts...",
+        "Draw Event Card."
+      ],
+      "description": "The Geyser erupts... Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
         "type": "drawEventCard"
       }
     },
     {
-      "number": 11,
-      "description": "You photograph rare thermophilic organisms living in the hot springs!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 1
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 12,
-      "description": "A Dimetrodon basks near a warm pool and attacks when disturbed!",
-      "action": {
-        "type": "battle",
-        "creatureId": "dimetrodon"
-      }
-    },
-    {
       "number": 13,
-      "description": "You collect unique geological samples from the geyser formations.",
+      "text": [
+        "That water is scalding!",
+        "Complete Adventure."
+      ],
+      "description": "That water is scalding! Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "You have mapped the entire geyser field and found the path to escape! Adventure complete!",
+      "text": [
+        "This is his salt lick...",
+        "Battle Ankylosaurus; complete Adventure."
+      ],
+      "description": "This is his salt lick... Battle Ankylosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "ankylosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "battle",
+        "creatureId": "ankylosaurus"
+      },
+      "isComplete": true
+    },
+    {
+      "number": 15,
+      "text": [
+        "Fill balloon with gas from vent to float off the plateau.",
+        "Complete Adventure: escape from plateau if you have Tarpaulin/Event Card 23 and 25 VP."
+      ],
+      "description": "Fill balloon with gas from vent to float off the plateau. Complete Adventure: escape from plateau if you have Tarpaulin/Event Card 23 and 25 VP.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "nothing"
       },
       "isComplete": true,
       "isEscapeFrame": true

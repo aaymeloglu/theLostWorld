@@ -35,8 +35,23 @@ export type FrameAction =
   | { type: 'gainAlly'; allyType: string }
   | { type: 'filming'; vpAmount: number }
 
+export type AdventureEffect =
+  | { type: 'nothing' }
+  | { type: 'gainVP'; amount: number }
+  | { type: 'drawExperienceCard'; count: number }
+  | { type: 'drawEventCard' }
+  | { type: 'battle'; target: string }
+  | { type: 'loseItem'; itemType: 'tool' | 'experienceCard' | 'vp' }
+  | { type: 'exitAdventure' }
+  | { type: 'moveBackward'; frames: number }
+  | { type: 'gainAlly'; ally: string }
+  | { type: 'filming'; vpAmount: number }
+  | { type: 'completeAdventure' }
+
 export interface AdventureFrame {
   number: number
+  text: string[]
+  effects: AdventureEffect[]
   description: string
   action: FrameAction
   hasCamera?: boolean
@@ -53,6 +68,16 @@ export interface AdventureChart {
   usefulTools: string[]
   experienceCardBonus: Record<string, number>
   frames: AdventureFrame[]
+}
+
+interface LegacyAdventureFrame {
+  number: number
+  description: string
+  action: FrameAction
+  hasCamera?: boolean
+  isExit?: boolean
+  isComplete?: boolean
+  isEscapeFrame?: boolean
 }
 
 const RAW_ADVENTURES = {
@@ -104,21 +129,147 @@ function validateAdventureChart(expectedId: string, chart: unknown): AdventureCh
     )
   }
 
-  candidate.frames.forEach((frame, index) => {
+  candidate.frames = candidate.frames.map((frame, index) => {
     const expectedFrameNumber = index + 1
     if (!frame || typeof frame !== 'object') {
       throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is invalid`)
     }
 
-    const candidateFrame = frame as Partial<AdventureFrame>
+    const candidateFrame = normalizeFrame(frame as Partial<AdventureFrame>, expectedFrameNumber)
     if (candidateFrame.number !== expectedFrameNumber) {
       throw new Error(
         `Adventure ${expectedId} frame ${index} is numbered ${candidateFrame.number}; expected ${expectedFrameNumber}`,
       )
     }
+
+    if (candidateFrame.text.length === 0) {
+      throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is missing text`)
+    }
+
+    if (candidateFrame.effects.length === 0) {
+      throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is missing effects`)
+    }
+
+    return candidateFrame
   })
 
   return candidate as AdventureChart
+}
+
+function normalizeFrame(
+  frame: Partial<AdventureFrame>,
+  expectedFrameNumber: number,
+): AdventureFrame {
+  if (Array.isArray(frame.text) && Array.isArray(frame.effects)) {
+    return {
+      number: frame.number ?? expectedFrameNumber,
+      text: frame.text,
+      effects: frame.effects,
+      description: frame.description ?? frame.text.join(' '),
+      action:
+        frame.action ??
+        effectToAction(
+          frame.effects,
+          frame.hasCamera,
+          frame.isExit,
+          frame.isComplete,
+        ),
+      hasCamera: frame.hasCamera,
+      isExit:
+        frame.isExit ??
+        frame.effects.some((effect) => effect.type === 'exitAdventure'),
+      isComplete:
+        frame.isComplete ??
+        frame.effects.some((effect) => effect.type === 'completeAdventure'),
+      isEscapeFrame: frame.isEscapeFrame,
+    }
+  }
+
+  const legacyFrame = frame as Partial<LegacyAdventureFrame>
+  const description = legacyFrame.description ?? ''
+  const action = legacyFrame.action ?? { type: 'nothing' }
+
+  return {
+    number: legacyFrame.number ?? expectedFrameNumber,
+    text: description ? [description] : [''],
+    effects: actionToEffects(action, legacyFrame.isExit, legacyFrame.isComplete),
+    description,
+    action,
+    hasCamera: legacyFrame.hasCamera,
+    isExit: legacyFrame.isExit,
+    isComplete: legacyFrame.isComplete,
+    isEscapeFrame: legacyFrame.isEscapeFrame,
+  }
+}
+
+function actionToEffects(
+  action: FrameAction,
+  isExit?: boolean,
+  isComplete?: boolean,
+): AdventureEffect[] {
+  const effects: AdventureEffect[] = []
+
+  switch (action.type) {
+    case 'battle':
+      effects.push({ type: 'battle', target: action.creatureId })
+      break
+    case 'gainAlly':
+      effects.push({ type: 'gainAlly', ally: action.allyType })
+      break
+    case 'exit':
+      effects.push({ type: 'exitAdventure' })
+      break
+    default:
+      effects.push(action as AdventureEffect)
+      break
+  }
+
+  if (isExit && !effects.some((effect) => effect.type === 'exitAdventure')) {
+    effects.push({ type: 'exitAdventure' })
+  }
+
+  if (
+    isComplete &&
+    !effects.some((effect) => effect.type === 'completeAdventure')
+  ) {
+    effects.push({ type: 'completeAdventure' })
+  }
+
+  return effects
+}
+
+function effectToAction(
+  effects: AdventureEffect[],
+  hasCamera?: boolean,
+  isExit?: boolean,
+  isComplete?: boolean,
+): FrameAction {
+  const primary = effects.find(
+    (effect) =>
+      effect.type !== 'completeAdventure' &&
+      effect.type !== 'exitAdventure',
+  )
+
+  if (!primary) {
+    if (isExit) return { type: 'exit' }
+    if (isComplete) {
+      return hasCamera ? { type: 'filming', vpAmount: 0 } : { type: 'nothing' }
+    }
+    return { type: 'nothing' }
+  }
+
+  switch (primary.type) {
+    case 'battle':
+      return { type: 'battle', creatureId: primary.target }
+    case 'gainAlly':
+      return { type: 'gainAlly', allyType: primary.ally }
+    case 'exitAdventure':
+      return { type: 'exit' }
+    case 'completeAdventure':
+      return hasCamera ? { type: 'filming', vpAmount: 0 } : { type: 'nothing' }
+    default:
+      return primary as FrameAction
+  }
 }
 
 export const ADVENTURES: Record<string, AdventureChart> = Object.freeze(
