@@ -96,4 +96,32 @@ describe('Adventure source facts', () => {
       type: 'completeAdventure',
     })
   })
+
+  it('Adventure I frame 14 preserves the rope-bridge escape ending', () => {
+    const frame = getAdventure('I').frames[13]
+
+    expect(frame.text).toEqual([
+      'Build and cross Rope Bridge to Pinnacle...',
+      'Complete Adventure; escape if you have Rope/Event Card 21 and 25 VP.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
+
+  it('Adventure J frame 12 preserves the egg-collection completion reward', () => {
+    const frame = getAdventure('J').frames[11]
+
+    expect(frame.text).toEqual([
+      'Collect eggs...',
+      'Score 4 VP; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'gainVP',
+      amount: 4,
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
 })

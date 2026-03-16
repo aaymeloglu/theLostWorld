@@ -5,25 +5,46 @@
   "totalFrames": 15,
   "usefulTools": [
     "specimenCage",
-    "binoculars",
-    "rifle"
+    "net",
+    "protectiveClothing"
   ],
   "experienceCardBonus": {
-    "specimenCage": 1,
-    "binoculars": 1,
-    "rifle": 1
+    "specimenCage": 3,
+    "net": 1,
+    "protectiveClothing": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition approaches the Pterodactyl Rookery. Shadows of great winged creatures circle overhead.",
+      "text": [
+        "Spotted by flight of Pterodactyls!",
+        "Battle Pterodactyl."
+      ],
+      "description": "Spotted by flight of Pterodactyls! Battle Pterodactyl.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "pterodactyl"
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "battle",
+        "creatureId": "pterodactyl"
       }
     },
     {
       "number": 2,
-      "description": "You observe the pterodactyls from cover and document their behavior.",
+      "text": [
+        "A sheltered route to the rookery.",
+        "Draw Experience Card."
+      ],
+      "description": "A sheltered route to the rookery. Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -31,79 +52,136 @@
     },
     {
       "number": 3,
-      "description": "You discover a nesting ledge littered with bones and eggshells.",
+      "text": [
+        "Scare something out of the bushes...",
+        "Draw Event Card."
+      ],
+      "description": "Scare something out of the bushes... Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 4,
+      "text": [
+        "A lone Pterodactyl attacks...",
+        "Lose 1 round of ammo or exit Adventure."
+      ],
+      "description": "A lone Pterodactyl attacks... Lose 1 round of ammo or exit Adventure.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 5,
+      "text": [
+        "Spot an Eryops...",
+        "Score 1 VP."
+      ],
+      "description": "Spot an Eryops... Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
       }
     },
     {
-      "number": 4,
-      "description": "A Pterodactyl dives at you, defending its territory!",
-      "action": {
-        "type": "battle",
-        "creatureId": "pterodactyl"
-      }
-    },
-    {
-      "number": 5,
-      "description": "You film the pterodactyls soaring above their rookery — spectacular footage!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
       "number": 6,
-      "description": "You climb higher among the nesting cliffs and collect specimen data.",
+      "text": [
+        "A sentry raises the alarm...",
+        "Exit Adventure if without Protective Cage."
+      ],
+      "description": "A sentry raises the alarm... Exit Adventure if without Protective Cage.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
+        "type": "exit"
+      },
+      "isExit": true
     },
     {
       "number": 7,
-      "description": "A rockslide! You tumble back 2 spaces.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 2
-      }
-    },
-    {
-      "number": 8,
-      "description": "You find a nest with intact pterodactyl eggs!",
-      "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
-    },
-    {
-      "number": 9,
-      "description": "Another Pterodactyl attacks to defend its young!",
-      "action": {
-        "type": "battle",
-        "creatureId": "pterodactyl"
-      }
-    },
-    {
-      "number": 10,
-      "description": "An unexpected event disrupts your expedition!",
+      "text": [
+        "What's that behind the rock?",
+        "Draw Event Card."
+      ],
+      "description": "What's that behind the rock? Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
         "type": "drawEventCard"
       }
     },
     {
-      "number": 11,
-      "description": "You discover preserved remains in the rookery.",
+      "number": 8,
+      "text": [
+        "A Glyptodon.",
+        "Score 1 VP; 2 if you have a Lariat."
+      ],
+      "description": "A Glyptodon. Score 1 VP; 2 if you have a Lariat.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
-      "number": 12,
-      "description": "You photograph a pterodactyl feeding its young — extraordinary!",
+      "number": 9,
+      "text": [
+        "The stench is overwhelming.",
+        "Lose 1 Experience Card."
+      ],
+      "description": "The stench is overwhelming. Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "experienceCard"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "Film Pterodactyl behavior.",
+        "Score 1 VP."
+      ],
+      "description": "Film Pterodactyl behavior. Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -111,27 +189,102 @@
       "hasCamera": true
     },
     {
-      "number": 13,
-      "description": "You carefully capture a live hatchling in your specimen cage!",
+      "number": 11,
+      "text": [
+        "The entire colony is aroused!",
+        "Exit Adventure if without Protective Cage."
+      ],
+      "description": "The entire colony is aroused! Exit Adventure if without Protective Cage.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
+      "action": {
+        "type": "exit"
+      },
+      "isExit": true
+    },
+    {
+      "number": 12,
+      "text": [
+        "Collect eggs...",
+        "Score 4 VP; complete Adventure."
+      ],
+      "description": "Collect eggs... Score 4 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 4
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
         "type": "gainVP",
-        "amount": 2
-      }
+        "amount": 4
+      },
+      "isComplete": true
+    },
+    {
+      "number": 13,
+      "text": [
+        "What a specimen!",
+        "Score 5 VP; complete Adventure."
+      ],
+      "description": "What a specimen! Score 5 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 5
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 5
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "You document the full extent of the rookery from the highest ledge.",
+      "text": [
+        "Run for it!",
+        "Complete Adventure."
+      ],
+      "description": "Run for it! Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "You descend from the Pterodactyl Rookery with invaluable specimens and data. Adventure complete!",
+      "text": [
+        "One last attacker.",
+        "Battle Pterodactyl; complete Adventure."
+      ],
+      "description": "One last attacker. Battle Pterodactyl; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "pterodactyl"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "battle",
+        "creatureId": "pterodactyl"
       },
       "isComplete": true
     }

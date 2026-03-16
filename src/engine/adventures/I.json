@@ -4,128 +4,260 @@
   "landmarkId": "pinnacle",
   "totalFrames": 14,
   "usefulTools": [
-    "machete",
-    "eggCrate",
-    "net",
-    "lariat"
+    "lariat",
+    "rope"
   ],
   "experienceCardBonus": {
-    "machete": 1,
-    "eggCrate": 1,
-    "net": 1,
-    "lariat": 1
+    "lariat": 2,
+    "rope": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "The Pinnacle looms above the jungle canopy, a sheer column of rock stretching skyward.",
+      "text": [
+        "Monsoon rains...",
+        "Exit Adventure."
+      ],
+      "description": "Monsoon rains... Exit Adventure.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
       "action": {
-        "type": "nothing"
-      }
+        "type": "exit"
+      },
+      "isExit": true
     },
     {
       "number": 2,
-      "description": "You begin the difficult ascent up the sheer rock face, cutting through vines.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 3,
-      "description": "A loose handhold crumbles! You slip back 1 space.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 1
-      }
-    },
-    {
-      "number": 4,
-      "description": "You discover ancient carvings etched into the rock face.",
+      "text": [
+        "Spot a Meganeura...",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Meganeura... Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
       }
     },
     {
-      "number": 5,
-      "description": "You film the Lost World spread out below you — a breathtaking panorama!",
+      "number": 3,
+      "text": [
+        "What's that noise?",
+        "Draw Event Card."
+      ],
+      "description": "What's that noise? Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 4,
+      "text": [
+        "Suddenly-emerging from the underbrush...",
+        "Battle Phorusrhacos."
+      ],
+      "description": "Suddenly-emerging from the underbrush... Battle Phorusrhacos.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "phorusrhacos"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "phorusrhacos"
+      }
+    },
+    {
+      "number": 5,
+      "text": [
+        "The day is waning fast.",
+        "Play an Experience Card on next move."
+      ],
+      "description": "The day is waning fast. Play an Experience Card on next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
     },
     {
       "number": 6,
-      "description": "A Pterodactyl swoops at you on the exposed cliff face!",
+      "text": [
+        "Trouble's afoot...",
+        "Battle Stegosaurus."
+      ],
+      "description": "Trouble's afoot... Battle Stegosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "stegosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
-        "creatureId": "pterodactyl"
+        "creatureId": "stegosaurus"
       }
     },
     {
       "number": 7,
-      "description": "You find a cave halfway up the Pinnacle with signs of habitation.",
+      "text": [
+        "Catch Ichthyostega...",
+        "Score 2 VP."
+      ],
+      "description": "Catch Ichthyostega... Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "Zambo still waits for us...",
+        "Draw Experience Card."
+      ],
+      "description": "Zambo still waits for us... Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
       }
     },
     {
-      "number": 8,
-      "description": "Inside the cave you disturb a Dimetrodon nest! Battle!",
-      "action": {
-        "type": "battle",
-        "creatureId": "dimetrodon"
-      }
-    },
-    {
       "number": 9,
-      "description": "You collect rare mineral samples from the rock formation.",
+      "text": [
+        "Find a sample of Cooksonia.",
+        "Score 1 VP."
+      ],
+      "description": "Find a sample of Cooksonia. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
-        "amount": 2
+        "amount": 1
       }
     },
     {
       "number": 10,
-      "description": "The weather shifts suddenly! Draw an event card.",
+      "text": [
+        "Indians hasten your departure.",
+        "Battle Indians."
+      ],
+      "description": "Indians hasten your departure. Battle Indians.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "indians"
+        }
+      ],
       "action": {
-        "type": "drawEventCard"
+        "type": "battle",
+        "creatureId": "indians"
       }
     },
     {
       "number": 11,
-      "description": "You film the panoramic view from near the summit!",
+      "text": [
+        "The edge is treacherous... look out!",
+        "Lose a Tool and VP equal to the roll of one die."
+      ],
+      "description": "The edge is treacherous... look out! Lose a Tool and VP equal to the roll of one die.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
       "action": {
-        "type": "filming",
-        "vpAmount": 1
-      },
-      "hasCamera": true
+        "type": "loseItem",
+        "itemType": "tool"
+      }
     },
     {
       "number": 12,
-      "description": "You discover a route that could lead out of the Lost World!",
+      "text": [
+        "What a place to run into him.",
+        "Battle Tyrannosaurus; complete Adventure."
+      ],
+      "description": "What a place to run into him. Battle Tyrannosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
+      },
+      "isComplete": true
     },
     {
       "number": 13,
-      "description": "You plant your expedition's flag at the summit of the Pinnacle.",
+      "text": [
+        "Best return to Camp at night.",
+        "Complete Adventure; return to Camp."
+      ],
+      "description": "Best return to Camp at night. Complete Adventure; return to Camp.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "From the summit you find a way to escape the Lost World! Adventure complete!",
+      "text": [
+        "Build and cross Rope Bridge to Pinnacle...",
+        "Complete Adventure; escape if you have Rope/Event Card 21 and 25 VP."
+      ],
+      "description": "Build and cross Rope Bridge to Pinnacle... Complete Adventure; escape if you have Rope/Event Card 21 and 25 VP.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "nothing"
       },
       "isComplete": true,
       "isEscapeFrame": true
