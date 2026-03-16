@@ -74,6 +74,16 @@ describe('Adventure Data', () => {
     }
   })
 
+  it('stores every checked-in adventure frame in the source-backed shape', () => {
+    for (const rawModule of Object.values(ADVENTURE_JSON_MODULES)) {
+      const chart = (rawModule as { default: { frames: Array<{ text?: string[]; effects?: unknown[] }> } }).default
+      for (const frame of chart.frames) {
+        expect(Array.isArray(frame.text)).toBe(true)
+        expect(Array.isArray(frame.effects)).toBe(true)
+      }
+    }
+  })
+
   it('has exactly 15 adventures (A through O)', () => {
     const ids = Object.keys(ADVENTURES)
     expect(ids).toHaveLength(15)

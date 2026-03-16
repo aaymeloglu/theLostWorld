@@ -77,16 +77,6 @@ export interface AdventureChart {
   frames: AdventureFrame[]
 }
 
-interface LegacyAdventureFrame {
-  number: number
-  description: string
-  action: FrameAction
-  hasCamera?: boolean
-  isExit?: boolean
-  isComplete?: boolean
-  isEscapeFrame?: boolean
-}
-
 const RAW_ADVENTURES = {
   A: adventureAData,
   B: adventureBData,
@@ -142,7 +132,10 @@ function validateAdventureChart(expectedId: string, chart: unknown): AdventureCh
       throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is invalid`)
     }
 
-    const candidateFrame = normalizeFrame(frame as Partial<AdventureFrame>, expectedFrameNumber)
+    const candidateFrame = normalizeFrame(
+      frame as Partial<AdventureFrame>,
+      expectedFrameNumber,
+    )
     if (candidateFrame.number !== expectedFrameNumber) {
       throw new Error(
         `Adventure ${expectedId} frame ${index} is numbered ${candidateFrame.number}; expected ${expectedFrameNumber}`,
@@ -167,82 +160,36 @@ function normalizeFrame(
   frame: Partial<AdventureFrame>,
   expectedFrameNumber: number,
 ): AdventureFrame {
-  if (Array.isArray(frame.text) && Array.isArray(frame.effects)) {
-    return {
-      number: frame.number ?? expectedFrameNumber,
-      text: frame.text,
-      effects: frame.effects,
-      description: frame.description ?? frame.text.join(' '),
-      action:
-        frame.action ??
-        effectToAction(
-          frame.effects,
-          frame.hasCamera,
-          frame.isExit,
-          frame.isComplete,
-        ),
-      hasCamera: frame.hasCamera,
-      isExit:
-        frame.isExit ??
-        frame.effects.some((effect) => effect.type === 'exitAdventure'),
-      isComplete:
-        frame.isComplete ??
-        frame.effects.some((effect) => effect.type === 'completeAdventure'),
-      isEscapeFrame: frame.isEscapeFrame,
-    }
+  if (!Array.isArray(frame.text)) {
+    throw new Error(`Adventure frame ${expectedFrameNumber} is missing text`)
   }
 
-  const legacyFrame = frame as Partial<LegacyAdventureFrame>
-  const description = legacyFrame.description ?? ''
-  const action = legacyFrame.action ?? { type: 'nothing' }
+  if (!Array.isArray(frame.effects)) {
+    throw new Error(`Adventure frame ${expectedFrameNumber} is missing effects`)
+  }
 
   return {
-    number: legacyFrame.number ?? expectedFrameNumber,
-    text: description ? [description] : [''],
-    effects: actionToEffects(action, legacyFrame.isExit, legacyFrame.isComplete),
-    description,
-    action,
-    hasCamera: legacyFrame.hasCamera,
-    isExit: legacyFrame.isExit,
-    isComplete: legacyFrame.isComplete,
-    isEscapeFrame: legacyFrame.isEscapeFrame,
+    number: frame.number ?? expectedFrameNumber,
+    text: frame.text,
+    effects: frame.effects,
+    description: frame.description ?? frame.text.join(' '),
+    action:
+      frame.action ??
+      effectToAction(
+        frame.effects,
+        frame.hasCamera,
+        frame.isExit,
+        frame.isComplete,
+      ),
+    hasCamera: frame.hasCamera,
+    isExit:
+      frame.isExit ??
+      frame.effects.some((effect) => effect.type === 'exitAdventure'),
+    isComplete:
+      frame.isComplete ??
+      frame.effects.some((effect) => effect.type === 'completeAdventure'),
+    isEscapeFrame: frame.isEscapeFrame,
   }
-}
-
-function actionToEffects(
-  action: FrameAction,
-  isExit?: boolean,
-  isComplete?: boolean,
-): AdventureEffect[] {
-  const effects: AdventureEffect[] = []
-
-  switch (action.type) {
-    case 'battle':
-      effects.push({ type: 'battle', target: action.creatureId })
-      break
-    case 'gainAlly':
-      effects.push({ type: 'gainAlly', ally: action.allyType })
-      break
-    case 'exit':
-      effects.push({ type: 'exitAdventure' })
-      break
-    default:
-      effects.push(action as AdventureEffect)
-      break
-  }
-
-  if (isExit && !effects.some((effect) => effect.type === 'exitAdventure')) {
-    effects.push({ type: 'exitAdventure' })
-  }
-
-  if (
-    isComplete &&
-    !effects.some((effect) => effect.type === 'completeAdventure')
-  ) {
-    effects.push({ type: 'completeAdventure' })
-  }
-
-  return effects
 }
 
 function effectToAction(
