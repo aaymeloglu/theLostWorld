@@ -4,24 +4,24 @@
   "landmarkId": "landmark-lava-pit",
   "totalFrames": 14,
   "usefulTools": [
-    "specimenCage",
-    "net"
+    "hook",
+    "pick"
   ],
   "experienceCardBonus": {
-    "specimenCage": 2,
-    "net": 1
+    "hook": 1,
+    "pick": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "A vast meadow stretches before you, alive with creatures.",
+      "description": "Your expedition approaches the Lava Pit. Steam rises from cracks in the ground and the air shimmers with heat.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "You spot several species of small dinosaurs.",
+      "description": "Boiling lava flows across your path. You carefully find a route along the edge.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,14 +29,23 @@
     },
     {
       "number": 3,
-      "description": "You set up specimen collection equipment.",
+      "description": "A Pterodactyl swoops down from the volcanic thermals!",
       "action": {
-        "type": "nothing"
+        "type": "battle",
+        "creatureId": "pterodactyl"
       }
     },
     {
       "number": 4,
-      "description": "Camera opportunity — a diverse ecosystem on display.",
+      "description": "You discover volcanic mineral deposits of great scientific value.",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 5,
+      "description": "You film the spectacular lava flows — an incredible sight!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -44,24 +53,16 @@
       "hasCamera": true
     },
     {
-      "number": 5,
-      "description": "You capture a small specimen.",
-      "action": {
-        "type": "gainVP",
-        "amount": 1
-      }
-    },
-    {
       "number": 6,
-      "description": "A Pterodactyl swoops down on your camp!",
+      "description": "The ground gives way beneath you! Slide back 2 spaces.",
       "action": {
-        "type": "battle",
-        "creatureId": "pterodactyl"
+        "type": "moveBackward",
+        "frames": 2
       }
     },
     {
       "number": 7,
-      "description": "You find rare botanical specimens.",
+      "description": "You collect rare obsidian samples from cooled lava flows.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -69,7 +70,7 @@
     },
     {
       "number": 8,
-      "description": "You lose a tool in the tall grass.",
+      "description": "You lose a tool in the bubbling lava!",
       "action": {
         "type": "loseItem",
         "itemType": "tool"
@@ -77,7 +78,7 @@
     },
     {
       "number": 9,
-      "description": "You discover a new species of fern.",
+      "description": "You discover fossilized remains preserved in volcanic ash.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -85,14 +86,14 @@
     },
     {
       "number": 10,
-      "description": "An event card as weather changes.",
+      "description": "A volcanic eruption forces you to take cover! Draw an event card.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "A Dimetrodon blocks your path.",
+      "description": "A Dimetrodon emerges from the warm rocks!",
       "action": {
         "type": "battle",
         "creatureId": "dimetrodon"
@@ -100,7 +101,7 @@
     },
     {
       "number": 12,
-      "description": "You photograph your specimen collection.",
+      "description": "You photograph the volcanic landscape with its unique creatures!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -109,7 +110,7 @@
     },
     {
       "number": 13,
-      "description": "You catalog everything meticulously.",
+      "description": "You catalog your geological discoveries meticulously.",
       "action": {
         "type": "drawExperienceCard",
         "count": 2
@@ -117,7 +118,7 @@
     },
     {
       "number": 14,
-      "description": "Your collection is unrivaled. Adventure complete!",
+      "description": "You leave the Lava Pit with an unrivaled collection of volcanic specimens. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3

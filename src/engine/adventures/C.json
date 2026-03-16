@@ -4,26 +4,24 @@
   "landmarkId": "centralLake",
   "totalFrames": 16,
   "usefulTools": [
-    "canoe",
     "fishTank",
     "binoculars"
   ],
   "experienceCardBonus": {
-    "canoe": 1,
-    "fishTank": 1,
+    "fishTank": 2,
     "binoculars": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "You launch your expedition across the central lake.",
+      "description": "Your expedition launches onto the Central Lake. The water stretches out before you, vast and mysterious.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "Schools of prehistoric fish dart beneath the surface.",
+      "description": "Schools of prehistoric fish dart beneath the surface. You collect specimens!",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -31,14 +29,14 @@
     },
     {
       "number": 3,
-      "description": "You discover unusual rock formations.",
+      "description": "You discover unusual rock formations along the lakeshore.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "A sudden current pulls you off course.",
+      "description": "A sudden current pulls your canoe off course! You drift backward.",
       "action": {
         "type": "moveBackward",
         "frames": 1
@@ -46,7 +44,7 @@
     },
     {
       "number": 5,
-      "description": "You spot something large moving underwater.",
+      "description": "You spot five prehistoric creatures swimming beneath the surface.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -54,10 +52,10 @@
     },
     {
       "number": 6,
-      "description": "Camera opportunity — a plesiosaur breaches!",
+      "description": "An Elasmosaurus breaches the surface! You film the incredible sight!",
       "action": {
         "type": "filming",
-        "vpAmount": 3
+        "vpAmount": 2
       },
       "hasCamera": true
     },
@@ -71,7 +69,7 @@
     },
     {
       "number": 8,
-      "description": "You reach a small island with nesting grounds.",
+      "description": "You reach a small island with nesting grounds. A remarkable discovery!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -79,7 +77,7 @@
     },
     {
       "number": 9,
-      "description": "You discover dinosaur eggs in the sand.",
+      "description": "You discover dinosaur eggs half-buried in the sand!",
       "action": {
         "type": "drawExperienceCard",
         "count": 2
@@ -87,30 +85,14 @@
     },
     {
       "number": 10,
-      "description": "A storm forces you to take shelter.",
+      "description": "A storm forces you to take shelter on the island.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "The storm passes. You find washed-up specimens.",
-      "action": {
-        "type": "gainVP",
-        "amount": 1
-      }
-    },
-    {
-      "number": 12,
-      "description": "Pterodactyls dive-bomb your camp!",
-      "action": {
-        "type": "battle",
-        "creatureId": "pterodactyl"
-      }
-    },
-    {
-      "number": 13,
-      "description": "You photograph the nesting grounds.",
+      "description": "The storm passes. You film rare aquatic specimens washed ashore!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -118,8 +100,24 @@
       "hasCamera": true
     },
     {
+      "number": 12,
+      "description": "Pterodactyls dive-bomb your camp on the island!",
+      "action": {
+        "type": "battle",
+        "creatureId": "pterodactyl"
+      }
+    },
+    {
+      "number": 13,
+      "description": "You collect washed-up specimens from the shore. Valuable finds!",
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
       "number": 14,
-      "description": "You discover an underwater cave system.",
+      "description": "You discover an underwater cave system teeming with life.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -127,7 +125,7 @@
     },
     {
       "number": 15,
-      "description": "Ancient artifacts line the cave walls.",
+      "description": "Ancient artifacts line the cave walls. A major archaeological find!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -135,7 +133,7 @@
     },
     {
       "number": 16,
-      "description": "You return to shore, laden with discoveries. Adventure complete!",
+      "description": "You return to shore laden with discoveries from the Central Lake. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3

@@ -313,14 +313,14 @@ describe('advanceAdventure', () => {
   })
 
   it('resolves filming frame — awards VP only with camera', () => {
-    // Adventure C, frame 6: filming vpAmount:3
+    // Adventure C, frame 6: filming vpAmount:2
     const stateWithCamera = startedAdventure('C', { tools: ['camera'] })
     const atFrame5 = structuredClone(stateWithCamera)
     atFrame5.players[0].currentAdventureFrame = 5
 
     const result = advanceAdventure(atFrame5, 0, 1)
-    // Frame 6 is filming 3 VP — player should get 3 VP
-    expect(result.state.players[0].victoryPoints).toBe(3)
+    // Frame 6 is filming 2 VP — player should get 2 VP
+    expect(result.state.players[0].victoryPoints).toBe(2)
   })
 
   it('filming frame awards no VP without camera', () => {
@@ -579,7 +579,7 @@ describe('Repetition Rules', () => {
 
 describe('Camera VP', () => {
   it('awards filming VP only when player has camera', () => {
-    // Adventure C, frame 6 is filming with 3 VP
+    // Adventure C, frame 6 is filming with 2 VP
     let stateWith = makeTestState()
     stateWith = placePlayerAtAdventure(stateWith, 0, 'C')
     stateWith = equipPlayer(stateWith, 0, {
@@ -591,7 +591,7 @@ describe('Camera VP', () => {
     const atFrame5With = structuredClone(stateWith)
     atFrame5With.players[0].currentAdventureFrame = 5
     const resultWith = advanceAdventure(atFrame5With, 0, 1)
-    expect(resultWith.state.players[0].victoryPoints).toBe(3)
+    expect(resultWith.state.players[0].victoryPoints).toBe(2)
 
     let stateWithout = makeTestState()
     stateWithout = placePlayerAtAdventure(stateWithout, 0, 'C')

@@ -50,6 +50,18 @@ export const CHASE_SPECIAL_SPACES = {
 } as const
 
 // ---------------------------------------------------------------------------
+// Creature home landmarks (for variable-strength creatures)
+// ---------------------------------------------------------------------------
+
+const CREATURE_HOME_LANDMARKS: Record<string, string> = {
+  indians: 'indianCaves',
+  apemen: 'apetown',
+  elasmosaurus: 'centralLake',
+  dimetrodon: 'marsh',
+  ankylosaurus: 'rockyTract',
+}
+
+// ---------------------------------------------------------------------------
 // Battle Strength Calculation
 // ---------------------------------------------------------------------------
 
@@ -175,7 +187,9 @@ export function resolveCombat(
   }
 
   // Calculate strengths
-  const isHome = false // TODO: determine from creature position vs landmark
+  const homeLandmark = CREATURE_HOME_LANDMARKS[attackingCreatureId]
+  const creatureHex = state.creaturePositions[attackingCreatureId]
+  const isHome = !!(homeLandmark && creatureHex === homeLandmark)
   const creatureStrength = calculateCreatureStrength(creature, creatureDieRoll, isHome)
   const expeditionStrength = calculateExpeditionStrength(player, expeditionDieRolls, weaponChoices)
 
@@ -337,7 +351,10 @@ function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): voi
         player.tools.splice(idx, 1)
       }
     } else if (choice.type === 'ally') {
-      // TODO: track ally uses when ally system is implemented
+      const idx = choice.allyIndex
+      if (idx >= 0 && idx < player.allies.length) {
+        player.allies.splice(idx, 1)
+      }
     }
   }
 }

@@ -5,23 +5,25 @@
   "totalFrames": 15,
   "usefulTools": [
     "net",
-    "rope"
+    "binoculars",
+    "rifle"
   ],
   "experienceCardBonus": {
-    "net": 2,
-    "rope": 1
+    "net": 1,
+    "binoculars": 1,
+    "rifle": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Cliff faces tower above you, dotted with nests.",
+      "description": "Your expedition spots the Phorusrhacos nesting grounds ahead. The giant terror birds patrol the area.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "You begin the treacherous climb.",
+      "description": "You observe the Phorusrhacos from a distance and take careful notes.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,15 +31,15 @@
     },
     {
       "number": 3,
-      "description": "A Pterodactyl dives at you from above!",
+      "description": "A Phorusrhacos charges at your expedition, defending its territory!",
       "action": {
         "type": "battle",
-        "creatureId": "pterodactyl"
+        "creatureId": "phorusrhacos"
       }
     },
     {
       "number": 4,
-      "description": "You reach a ledge with several nests.",
+      "description": "You reach a clearing with several nests containing large eggs.",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -45,7 +47,7 @@
     },
     {
       "number": 5,
-      "description": "Camera opportunity — hatchlings emerge from eggs!",
+      "description": "You film the Phorusrhacos tending its nest — remarkable footage!",
       "action": {
         "type": "filming",
         "vpAmount": 3
@@ -54,7 +56,7 @@
     },
     {
       "number": 6,
-      "description": "A rock slide! You lose your footing.",
+      "description": "The ground is treacherous! You stumble and fall back 2 spaces.",
       "action": {
         "type": "moveBackward",
         "frames": 2
@@ -62,7 +64,7 @@
     },
     {
       "number": 7,
-      "description": "You discover intact pterodactyl eggs.",
+      "description": "You discover intact Phorusrhacos eggs — invaluable specimens!",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -70,15 +72,15 @@
     },
     {
       "number": 8,
-      "description": "Another Pterodactyl attacks, defending its nest!",
+      "description": "Another Phorusrhacos attacks, defending its nest!",
       "action": {
         "type": "battle",
-        "creatureId": "pterodactyl"
+        "creatureId": "phorusrhacos"
       }
     },
     {
       "number": 9,
-      "description": "You find fossilized wing impressions.",
+      "description": "You collect feather and bone samples from the nesting area.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -86,14 +88,14 @@
     },
     {
       "number": 10,
-      "description": "An event card — the wind picks up dangerously.",
+      "description": "An unexpected event disrupts your expedition!",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "You must retreat from the wind. Forced exit!",
+      "description": "The Phorusrhacos flock becomes agitated! You must retreat! Exit adventure!",
       "action": {
         "type": "exit"
       },
@@ -101,7 +103,7 @@
     },
     {
       "number": 12,
-      "description": "You photograph the nesting colony from above.",
+      "description": "You photograph the nesting colony from a safe vantage point!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -110,7 +112,7 @@
     },
     {
       "number": 13,
-      "description": "You reach the highest nest on the cliff.",
+      "description": "You reach the largest nest and make detailed observations.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -118,7 +120,7 @@
     },
     {
       "number": 14,
-      "description": "The view from the top is breathtaking.",
+      "description": "You carefully collect a live hatchling for study.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -126,7 +128,7 @@
     },
     {
       "number": 15,
-      "description": "You descend safely with your findings. Adventure complete!",
+      "description": "You depart the Phorusrhacos Nest with groundbreaking findings. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3

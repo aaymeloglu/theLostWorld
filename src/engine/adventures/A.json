@@ -4,24 +4,26 @@
   "landmarkId": "landmark-apatosaurus-swamp",
   "totalFrames": 15,
   "usefulTools": [
+    "fishTank",
     "canoe",
-    "fishTank"
+    "lariat"
   ],
   "experienceCardBonus": {
+    "fishTank": 1,
     "canoe": 1,
-    "fishTank": 1
+    "lariat": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "You approach the misty shores of the central lake.",
+      "description": "Your expedition enters the Apatosaurus Swamp. The air is thick with moisture and the ground squelches underfoot.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "Strange ripples break the surface.",
+      "description": "You discover strange tracks in the mud leading deeper into the swamp.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,14 +31,14 @@
     },
     {
       "number": 3,
-      "description": "You wade into the shallows to investigate.",
+      "description": "Wading through the swamp, you spot movement in the water ahead.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "A camera opportunity — the mist parts to reveal a stunning vista.",
+      "description": "You film an Apatosaurus feeding in the shallows — a magnificent sight!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -45,7 +47,7 @@
     },
     {
       "number": 5,
-      "description": "You find ancient carvings on a lakeside boulder.",
+      "description": "You find rare aquatic plants growing among the reeds. A valuable specimen!",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -53,7 +55,7 @@
     },
     {
       "number": 6,
-      "description": "A sudden squall forces you to take shelter.",
+      "description": "The swamp current sweeps you backward! You struggle to regain your footing.",
       "action": {
         "type": "moveBackward",
         "frames": 2
@@ -61,7 +63,7 @@
     },
     {
       "number": 7,
-      "description": "The storm clears, revealing an island in the lake.",
+      "description": "You find a dry area and collect specimen samples from the swamp bed.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -69,15 +71,15 @@
     },
     {
       "number": 8,
-      "description": "An Elasmosaurus surfaces near your canoe!",
+      "description": "An Apatosaurus rears up from the water and attacks!",
       "action": {
         "type": "battle",
-        "creatureId": "elasmosaurus"
+        "creatureId": "apatosaurus"
       }
     },
     {
       "number": 9,
-      "description": "You reach the island and discover fossils.",
+      "description": "You discover fossilized eggs partially submerged in the swamp muck.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -85,14 +87,14 @@
     },
     {
       "number": 10,
-      "description": "A cave entrance leads underground.",
+      "description": "An event unfolds as the swamp reveals its secrets.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "You photograph rare aquatic plants.",
+      "description": "You photograph a young Apatosaurus at close range!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -101,7 +103,7 @@
     },
     {
       "number": 12,
-      "description": "The cave leads to a second, hidden lake.",
+      "description": "You use your canoe to navigate a deep channel and collect fish specimens.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -109,7 +111,7 @@
     },
     {
       "number": 13,
-      "description": "Pterodactyls swoop overhead as you explore.",
+      "description": "A Pterodactyl swoops down from the canopy!",
       "action": {
         "type": "battle",
         "creatureId": "pterodactyl"
@@ -117,7 +119,7 @@
     },
     {
       "number": 14,
-      "description": "You find a cache of scientific specimens.",
+      "description": "You lasso a small swamp creature with your lariat and secure a live specimen!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -125,7 +127,7 @@
     },
     {
       "number": 15,
-      "description": "You return to shore with your discoveries. Adventure complete!",
+      "description": "You emerge from the Apatosaurus Swamp with your discoveries. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3

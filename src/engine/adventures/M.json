@@ -14,14 +14,14 @@
   "frames": [
     {
       "number": 1,
-      "description": "Massive claw marks scar the trees ahead.",
+      "description": "Your expedition enters the Tree Fern Grove. Massive ferns tower overhead, their fronds blocking out the sun.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "You find a half-eaten carcass. The T-Rex is near.",
+      "description": "You discover enormous claw marks scarring the tree trunks. Something large has been here recently.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,14 +29,14 @@
     },
     {
       "number": 3,
-      "description": "You set up a defensible camp.",
+      "description": "You find a half-eaten carcass among the ferns. A predator is near.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "A thundering roar echoes through the jungle!",
+      "description": "A thundering roar echoes through the grove! You take notes on the sound patterns.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -44,7 +44,7 @@
     },
     {
       "number": 5,
-      "description": "Camera opportunity — T-Rex footprints beside yours!",
+      "description": "You photograph enormous footprints in the soft earth — proof of a giant predator!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -53,7 +53,7 @@
     },
     {
       "number": 6,
-      "description": "The Tyrannosaurus appears! Battle!",
+      "description": "The Tyrannosaurus Rex appears through the ferns! It attacks!",
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
@@ -61,7 +61,7 @@
     },
     {
       "number": 7,
-      "description": "You discover the lair entrance.",
+      "description": "You discover the entrance to a hidden lair among the tree fern roots.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -69,7 +69,7 @@
     },
     {
       "number": 8,
-      "description": "Inside: intact T-Rex eggs!",
+      "description": "Inside the lair you find intact Tyrannosaurus eggs! An incredible discovery!",
       "action": {
         "type": "gainVP",
         "amount": 3
@@ -77,7 +77,7 @@
     },
     {
       "number": 9,
-      "description": "The ground shakes. Danger!",
+      "description": "The ground shakes as the T-Rex returns! You are forced back! Go back 2 spaces.",
       "action": {
         "type": "moveBackward",
         "frames": 2
@@ -85,14 +85,14 @@
     },
     {
       "number": 10,
-      "description": "You find bones of previous explorers.",
+      "description": "You find the remains of previous explorers who ventured here before you.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "A second T-Rex defends the nest!",
+      "description": "A second Tyrannosaurus Rex defends the nesting area! Battle!",
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
@@ -100,7 +100,7 @@
     },
     {
       "number": 12,
-      "description": "Camera opportunity — filming the T-Rex up close!",
+      "description": "You film the Tyrannosaurus at incredibly close range — footage worth a fortune!",
       "action": {
         "type": "filming",
         "vpAmount": 3
@@ -109,7 +109,7 @@
     },
     {
       "number": 13,
-      "description": "You collect invaluable tooth specimens.",
+      "description": "You collect invaluable tooth specimens and bone fragments from the lair.",
       "action": {
         "type": "drawExperienceCard",
         "count": 2
@@ -117,7 +117,7 @@
     },
     {
       "number": 14,
-      "description": "You survive the most dangerous lair on the plateau.",
+      "description": "You have survived the most dangerous lair on the plateau and documented everything.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -125,7 +125,7 @@
     },
     {
       "number": 15,
-      "description": "You carefully catalog every discovery.",
+      "description": "You carefully catalog every discovery before preparing to leave the grove.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -133,7 +133,7 @@
     },
     {
       "number": 16,
-      "description": "You escape the lair alive. Adventure complete!",
+      "description": "You escape the Tree Fern Grove alive with your specimens intact. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 4

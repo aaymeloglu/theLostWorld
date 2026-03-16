@@ -321,6 +321,12 @@ function resolveFrameAction(
         )
       }
       break
+
+    default:
+      console.warn(
+        `Unknown adventure action type: ${(frame.action as { type: string }).type}`,
+      )
+      break
   }
 
   // Check for forced exit
