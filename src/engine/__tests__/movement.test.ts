@@ -13,6 +13,7 @@ function makeState(overrides?: {
   position?: number
   vp?: number
   cornersUnlocked?: number[]
+  turnNumber?: number
 }): GameState {
   const state = createInitialGameState({
     playerCount: 2,
@@ -26,6 +27,9 @@ function makeState(overrides?: {
   }
   if (overrides?.cornersUnlocked !== undefined) {
     state.players[0].cornersUnlocked = overrides.cornersUnlocked
+  }
+  if (overrides?.turnNumber !== undefined) {
+    state.turnNumber = overrides.turnNumber
   }
   return state
 }
@@ -47,13 +51,18 @@ describe('cornersUnlocked initialization', () => {
 // ─── canPassCorner ──────────────────────────────────────────────────
 
 describe('canPassCorner', () => {
+  it('returns false for the start corner even with high VP', () => {
+    const state = makeState({ vp: 25 })
+    expect(canPassCorner(state, 0, 0)).toBe(false)
+  })
+
   it('returns true when player has enough VP and has not passed the corner', () => {
-    const state = makeState({ vp: 3 })
+    const state = makeState({ vp: 6 })
     expect(canPassCorner(state, 0, 9)).toBe(true)
   })
 
   it('returns false when player lacks VP and has not passed the corner', () => {
-    const state = makeState({ vp: 2 })
+    const state = makeState({ vp: 5 })
     expect(canPassCorner(state, 0, 9)).toBe(false)
   })
 
@@ -63,7 +72,7 @@ describe('canPassCorner', () => {
   })
 
   it('returns true with exact VP match', () => {
-    const state = makeState({ vp: 3 })
+    const state = makeState({ vp: 6 })
     expect(canPassCorner(state, 0, 9)).toBe(true)
   })
 })
@@ -77,10 +86,10 @@ describe('getValidTrackMoves', () => {
     expect(moves).toEqual([8])
   })
 
-  it('wrap-around movement: from square 35, dice 4 → wraps to square 3', () => {
+  it('wrap-around movement: from square 35, dice 4 bounces at start', () => {
     const state = makeState({ position: 35, vp: 5 })
     const moves = getValidTrackMoves(state, 0, 4)
-    expect(moves).toEqual([3])
+    expect(moves).toEqual([33])
   })
 
   it('corner blocking: player with 0 VP approaching corner at 9, dice 4 from square 7', () => {
@@ -90,13 +99,13 @@ describe('getValidTrackMoves', () => {
   })
 
   it('corner passing: player with sufficient VP passes through corner', () => {
-    const state = makeState({ position: 7, vp: 3 })
+    const state = makeState({ position: 7, vp: 6 })
     const moves = getValidTrackMoves(state, 0, 4)
     expect(moves).toEqual([11])
   })
 
   it('must-pass rule: player with enough VP must pass corner (cannot voluntarily reverse)', () => {
-    const state = makeState({ position: 8, vp: 3 })
+    const state = makeState({ position: 8, vp: 6 })
     const moves = getValidTrackMoves(state, 0, 2)
     expect(moves).toEqual([10])
   })
@@ -131,14 +140,20 @@ describe('getValidTrackMoves', () => {
     expect(moves).toEqual([2])
   })
 
+  it('player starting a later turn on start reverses away from it', () => {
+    const state = makeState({ position: 0, turnNumber: 2, vp: 25 })
+    const moves = getValidTrackMoves(state, 0, 2)
+    expect(moves).toEqual([34])
+  })
+
   it('large dice roll past a passable corner', () => {
-    const state = makeState({ position: 5, vp: 3 })
+    const state = makeState({ position: 5, vp: 6 })
     const moves = getValidTrackMoves(state, 0, 7)
     expect(moves).toEqual([12])
   })
 
   it('player standing on a blocked corner cannot move forward past it', () => {
-    // Bug: player lands on corner 9 with only 1 VP (needs 3), then on next turn
+    // Bug: player lands on corner 9 with only 1 VP (needs 6), then on next turn
     // rolls and moves forward past the gate without being checked.
     const state = makeState({ position: 9, vp: 1 })
     const moves = getValidTrackMoves(state, 0, 4)
@@ -156,13 +171,13 @@ describe('getValidTrackMoves', () => {
   })
 
   it('player standing on a passable corner moves forward normally', () => {
-    const state = makeState({ position: 9, vp: 3 })
+    const state = makeState({ position: 9, vp: 6 })
     const moves = getValidTrackMoves(state, 0, 3)
     expect(moves).toEqual([12])
   })
 
   it('records corner as unlocked when passing through', () => {
-    const state = makeState({ position: 7, vp: 3 })
+    const state = makeState({ position: 7, vp: 6 })
     const moves = getValidTrackMoves(state, 0, 4)
     expect(moves).toContain(11)
   })
@@ -184,7 +199,7 @@ describe('calculateMovementPath', () => {
   })
 
   it('shows path through a corner when passing', () => {
-    const state = makeState({ position: 7, vp: 3 })
+    const state = makeState({ position: 7, vp: 6 })
     const path = calculateMovementPath(state, 0, 4)
     expect(path).toEqual([8, 9, 10, 11])
   })
@@ -195,10 +210,10 @@ describe('calculateMovementPath', () => {
     expect(path).toEqual([8, 9, 8, 7])
   })
 
-  it('shows wrap-around path', () => {
+  it('shows the bounce path when movement reaches start', () => {
     const state = makeState({ position: 35, vp: 5 })
     const path = calculateMovementPath(state, 0, 4)
-    expect(path).toEqual([0, 1, 2, 3])
+    expect(path).toEqual([0, 35, 34, 33])
   })
 
   it('path for dice 1 landing on blocked corner', () => {

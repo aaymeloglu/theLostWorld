@@ -14,6 +14,7 @@ export type MovementTrackSquareType =
   | 'start'
 
 export type MovementTrackSide = 'top' | 'right' | 'bottom' | 'left'
+export type CornerExitDirection = 'left' | 'up' | 'right' | 'down'
 
 export interface MovementTrackSquare {
   index: number
@@ -64,4 +65,19 @@ export function getTrackLength(): number {
 
 export function isCornerSquare(index: number): boolean {
   return MOVEMENT_TRACK[index].isCorner
+}
+
+export function getCornerExitDirection(index: number): CornerExitDirection | null {
+  switch (index) {
+    case 0:
+      return 'left'
+    case 9:
+      return 'up'
+    case 18:
+      return 'right'
+    case 27:
+      return 'down'
+    default:
+      return null
+  }
 }

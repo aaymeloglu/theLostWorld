@@ -5,7 +5,8 @@
  */
 
 import { COLORS, PLAYER_COLOR_MAP } from '../styles/theme'
-import type { MovementTrackSquare } from '../engine/board'
+import { getCornerExitDirection } from '../engine/board'
+import type { CornerExitDirection, MovementTrackSquare } from '../engine/board'
 import type { HexCoord } from '../engine/hexMap'
 import type { CreatureId } from '../engine/creatures'
 import { getCreatureIcon } from './creatureImages'
@@ -212,6 +213,15 @@ export interface TrackSquareBounds {
   centerY: number
 }
 
+export interface CornerMarkerLayout {
+  direction: CornerExitDirection
+  label: string
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 /**
  * Convert a normalized track entry into absolute canvas bounds.
  */
@@ -234,6 +244,58 @@ export function getTrackSquareBounds(
     height,
     centerX,
     centerY,
+  }
+}
+
+export function getCornerMarkerLayout(
+  square: MovementTrackSquare,
+  bounds: TrackSquareBounds,
+): CornerMarkerLayout | null {
+  if (!square.isCorner || square.isStart) return null
+
+  const direction = getCornerExitDirection(square.index)
+  if (!direction) return null
+
+  const baseSize = Math.max(24, Math.min(bounds.width, bounds.height) * 0.46)
+  const size = square.index === 9 ? baseSize : baseSize * 0.82
+  const gutterOffset = size * 0.72
+  const verticalOffset = size * 0.62
+  const bottomOffset = size * 0.46
+
+  let left = bounds.left
+  let top = bounds.top
+
+  switch (square.index) {
+    case 9:
+      left = bounds.left - gutterOffset
+      top = bounds.top + bounds.height - bottomOffset
+      break
+    case 18:
+      left = bounds.left - gutterOffset
+      top = bounds.top - verticalOffset
+      break
+    case 27:
+      left = bounds.left + bounds.width - size + gutterOffset * 0.95
+      top = bounds.top - verticalOffset
+      break
+    default:
+      return null
+  }
+
+  const frameInset = 6
+  const topInset = square.index === 27 ? 0 : frameInset
+  left = Math.max(frameInset, left)
+  if (square.index !== 9) {
+    top = Math.max(topInset, top)
+  }
+
+  return {
+    direction,
+    label: String(square.vpRequired),
+    left,
+    top,
+    width: size,
+    height: size,
   }
 }
 
@@ -312,6 +374,82 @@ function drawTrackLabel(
   ctx.restore()
 }
 
+function drawCornerDirectionMarker(
+  ctx: CanvasRenderingContext2D,
+  marker: CornerMarkerLayout,
+) {
+  const centerX = marker.left + marker.width / 2
+  const centerY = marker.top + marker.height / 2
+  const arrowInset = marker.width * 0.16
+  const arrowReach = marker.width * 0.2
+  const arrowHead = marker.width * 0.11
+  const arrowCenterY = marker.top + marker.height * 0.28
+
+  let startX = centerX
+  let startY = arrowCenterY
+  let endX = centerX
+  let endY = arrowCenterY
+
+  switch (marker.direction) {
+    case 'left':
+      startX = marker.left + marker.width - arrowInset
+      endX = marker.left + arrowReach
+      break
+    case 'right':
+      startX = marker.left + arrowInset
+      endX = marker.left + marker.width - arrowReach
+      break
+    case 'up':
+      startY = marker.top + marker.height * 0.55
+      endY = marker.top + arrowReach
+      break
+    case 'down':
+      startY = marker.top + marker.height * 0.21
+      endY = marker.top + marker.height * 0.55
+      break
+  }
+
+  ctx.strokeStyle = COLORS.darkBrown
+  ctx.lineWidth = 2.5
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(startX, startY)
+  ctx.lineTo(endX, endY)
+  ctx.stroke()
+
+  ctx.beginPath()
+  switch (marker.direction) {
+    case 'left':
+      ctx.moveTo(endX + arrowHead, endY - arrowHead)
+      ctx.lineTo(endX, endY)
+      ctx.lineTo(endX + arrowHead, endY + arrowHead)
+      break
+    case 'right':
+      ctx.moveTo(endX - arrowHead, endY - arrowHead)
+      ctx.lineTo(endX, endY)
+      ctx.lineTo(endX - arrowHead, endY + arrowHead)
+      break
+    case 'up':
+      ctx.moveTo(endX - arrowHead, endY + arrowHead)
+      ctx.lineTo(endX, endY)
+      ctx.lineTo(endX + arrowHead, endY + arrowHead)
+      break
+    case 'down':
+      ctx.moveTo(endX - arrowHead, endY - arrowHead)
+      ctx.lineTo(endX, endY)
+      ctx.lineTo(endX + arrowHead, endY - arrowHead)
+      break
+  }
+  ctx.stroke()
+
+  ctx.font = `bold ${Math.max(14, marker.height * 0.42)}px "Crimson Text", Georgia, serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = COLORS.darkBrown
+  ctx.fillText(marker.label, centerX, centerY + marker.height * 0.17)
+}
+
 /**
  * Draw a movement track square.
  */
@@ -336,6 +474,11 @@ export function drawTrackSquare(
 
   drawTrackLabel(ctx, bounds, square)
   drawTrackAllowanceBadge(ctx, bounds, square.movementAllowance)
+
+  const cornerMarker = getCornerMarkerLayout(square, bounds)
+  if (cornerMarker) {
+    drawCornerDirectionMarker(ctx, cornerMarker)
+  }
 }
 
 /**
