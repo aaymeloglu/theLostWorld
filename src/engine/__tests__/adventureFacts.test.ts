@@ -124,4 +124,93 @@ describe('Adventure source facts', () => {
       type: 'completeAdventure',
     })
   })
+
+  it('Adventure K frame 16 preserves the tyrannosaurus completion ambush', () => {
+    const frame = getAdventure('K').frames[15]
+
+    expect(frame.text).toEqual([
+      'Big Trouble!',
+      'Battle Tyrannosaurus; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'battle',
+      target: 'tyrannosaurus',
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
+
+  it('Adventure L frame 13 preserves the stegosaurus capture reward', () => {
+    const frame = getAdventure('L').frames[12]
+
+    expect(frame.text).toEqual([
+      'Capture a young Stegosaurus...',
+      'Score 5 VP; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'gainVP',
+      amount: 5,
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
+
+  it('Adventure M frame 14 preserves the Lepidodendron completion reward', () => {
+    const frame = getAdventure('M').frames[13]
+
+    expect(frame.text).toEqual([
+      'Collecting Lepidodendron.',
+      'Score 3 VP; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'gainVP',
+      amount: 3,
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
+
+  it('Adventure N frame 16 preserves the chased-from-the-nest completion ambush', () => {
+    const frame = getAdventure('N').frames[15]
+
+    expect(frame.text).toEqual([
+      'Chased from the nest!',
+      'Battle Triceratops; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'battle',
+      target: 'triceratops',
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
+
+  it('Adventure O frame 6 preserves the machete setback text', () => {
+    const frame = getAdventure('O').frames[5]
+
+    expect(frame.text).toEqual([
+      'Tough going.',
+      'Move backwards if without Machete.',
+    ])
+  })
+
+  it('Adventure O frame 15 preserves the egg-collection completion reward', () => {
+    const frame = getAdventure('O').frames[14]
+
+    expect(frame.text).toEqual([
+      'Collect eggs.',
+      'Score 8 VP; complete Adventure.',
+    ])
+    expect(frame.effects).toContainEqual({
+      type: 'gainVP',
+      amount: 8,
+    })
+    expect(frame.effects).toContainEqual({
+      type: 'completeAdventure',
+    })
+  })
 })

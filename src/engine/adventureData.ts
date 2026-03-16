@@ -42,11 +42,18 @@ export type AdventureEffect =
   | { type: 'drawEventCard' }
   | { type: 'battle'; target: string }
   | { type: 'loseItem'; itemType: 'tool' | 'experienceCard' | 'vp' }
+  | { type: 'loseAmmo'; amount: number }
   | { type: 'exitAdventure' }
   | { type: 'moveBackward'; frames: number }
   | { type: 'gainAlly'; ally: string }
   | { type: 'filming'; vpAmount: number }
   | { type: 'completeAdventure' }
+  | {
+    type: 'conditionalTool'
+    requiredTool: string
+    ifPresent?: AdventureEffect[]
+    ifAbsent?: AdventureEffect[]
+  }
 
 export interface AdventureFrame {
   number: number
@@ -263,6 +270,9 @@ function effectToAction(
       return { type: 'battle', creatureId: primary.target }
     case 'gainAlly':
       return { type: 'gainAlly', allyType: primary.ally }
+    case 'loseAmmo':
+    case 'conditionalTool':
+      return { type: 'nothing' }
     case 'exitAdventure':
       return { type: 'exit' }
     case 'completeAdventure':

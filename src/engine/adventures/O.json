@@ -4,41 +4,75 @@
   "landmarkId": "landmark-tyrannosaurus-lair",
   "totalFrames": 16,
   "usefulTools": [
-    "rope",
-    "machete",
-    "rifle"
+    "shovel",
+    "eggCrate"
   ],
   "experienceCardBonus": {
-    "rope": 1,
-    "machete": 1,
-    "rifle": 1
+    "shovel": 1,
+    "eggCrate": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Tyrannosaurus Lair. The canyon walls tower on either side, casting deep shadows.",
+      "text": [
+        "Is there something behind the tree?",
+        "Draw Event Card."
+      ],
+      "description": "Is there something behind the tree? Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 2,
+      "text": [
+        "It's too quiet.",
+        "Play Experience Card on next move."
+      ],
+      "description": "It's too quiet. Play Experience Card on next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
-      "number": 2,
-      "description": "You find massive claw marks scoring the canyon walls — the T-Rex has been here.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
       "number": 3,
-      "description": "Deep growls echo through the canyon. The beast is close.",
+      "text": [
+        "Something is headed this way.",
+        "Nothing happens."
+      ],
+      "description": "Something is headed this way. Nothing happens.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "A Tyrannosaurus Rex emerges from a side cave and attacks!",
+      "text": [
+        "He's seen us!",
+        "Battle Tyrannosaurus."
+      ],
+      "description": "He's seen us! Battle Tyrannosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
@@ -46,40 +80,87 @@
     },
     {
       "number": 5,
-      "description": "You photograph the canyon at golden hour — the T-Rex lair in all its terrible glory!",
+      "text": [
+        "Lunchtime... and we're it!",
+        "Battle Tyrannosaurus."
+      ],
+      "description": "Lunchtime... and we're it! Battle Tyrannosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        }
+      ],
       "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
+      }
     },
     {
       "number": 6,
-      "description": "You find the bones of a massive dinosaur, half-devoured by the T-Rex.",
+      "text": [
+        "Tough going.",
+        "Move backwards if without Machete."
+      ],
+      "description": "Tough going. Move backwards if without Machete.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
+        "type": "nothing"
       }
     },
     {
       "number": 7,
-      "description": "A rockfall blocks the path! You must go back! Go back 3 spaces.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 3
-      }
-    },
-    {
-      "number": 8,
-      "description": "You discover a hidden side canyon and explore its recesses.",
+      "text": [
+        "Fresh tracks.",
+        "Draw Experience Card."
+      ],
+      "description": "Fresh tracks. Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
       }
     },
     {
+      "number": 8,
+      "text": [
+        "The wind is shifting... and we're upwind!",
+        "Battle Tyrannosaurus."
+      ],
+      "description": "The wind is shifting... and we're upwind! Battle Tyrannosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
+      }
+    },
+    {
       "number": 9,
-      "description": "Valuable geological samples abound in the canyon walls.",
+      "text": [
+        "Discover egg mounds.",
+        "Score 1 VP."
+      ],
+      "description": "Discover egg mounds. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -87,58 +168,127 @@
     },
     {
       "number": 10,
-      "description": "An unexpected event as the canyon narrows dangerously.",
+      "text": [
+        "The mounds are baked hard as rocks.",
+        "Lose Experience Card."
+      ],
+      "description": "The mounds are baked hard as rocks. Lose Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
       "action": {
-        "type": "drawEventCard"
+        "type": "loseItem",
+        "itemType": "experienceCard"
       }
     },
     {
       "number": 11,
-      "description": "Another Tyrannosaurus attacks from ambush in the narrow canyon!",
+      "text": [
+        "Keep a sharp eye...",
+        "Nothing happens."
+      ],
+      "description": "Keep a sharp eye... Nothing happens.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 12,
+      "text": [
+        "She's returning...",
+        "Play Experience Card."
+      ],
+      "description": "She's returning... Play Experience Card.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 13,
+      "text": [
+        "Film Tyrannosaurus behavior...",
+        "Score 1 VP."
+      ],
+      "description": "Film Tyrannosaurus behavior... Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
+      "action": {
+        "type": "filming",
+        "vpAmount": 1
+      },
+      "hasCamera": true
+    },
+    {
+      "number": 14,
+      "text": [
+        "The mother defends her eggs...",
+        "Battle Tyrannosaurus."
+      ],
+      "description": "The mother defends her eggs... Battle Tyrannosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
       }
     },
     {
-      "number": 12,
-      "description": "You film the great predator hunting in its lair — priceless footage!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 13,
-      "description": "You find a complete Tyrannosaurus skeleton embedded in the canyon wall!",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
-    },
-    {
-      "number": 14,
-      "description": "You lose a tool climbing a steep section of the canyon.",
-      "action": {
-        "type": "loseItem",
-        "itemType": "tool"
-      }
-    },
-    {
       "number": 15,
-      "description": "The far end of the canyon opens to a breathtaking vista of the plateau.",
+      "text": [
+        "Collect eggs.",
+        "Score 8 VP; complete Adventure."
+      ],
+      "description": "Collect eggs. Score 8 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 8
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
         "type": "gainVP",
-        "amount": 2
-      }
+        "amount": 8
+      },
+      "isComplete": true
     },
     {
       "number": 16,
-      "description": "You have conquered the Tyrannosaurus Lair and survived! Adventure complete!",
+      "text": [
+        "Let's get out of here.",
+        "Complete Adventure."
+      ],
+      "description": "Let's get out of here. Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 4
+        "type": "nothing"
       },
       "isComplete": true
     }

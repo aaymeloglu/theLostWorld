@@ -4,139 +4,316 @@
   "landmarkId": "landmark-tree-fern-grove",
   "totalFrames": 16,
   "usefulTools": [
-    "eggCrate",
-    "rifle"
+    "shovel",
+    "machete"
   ],
   "experienceCardBonus": {
-    "eggCrate": 2,
-    "rifle": 1
+    "shovel": 1,
+    "machete": 2
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Tree Fern Grove. Massive ferns tower overhead, their fronds blocking out the sun.",
+      "text": [
+        "Collect spores of extinct Tree Ferns.",
+        "Score 1 VP."
+      ],
+      "description": "Collect spores of extinct Tree Ferns. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        },
+        {
+          "type": "loseAmmo",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 2,
-      "description": "You discover enormous claw marks scarring the tree trunks. Something large has been here recently.",
+      "text": [
+        "Attacked by Palaeophonus.",
+        "Score 1 VP but lose 1 round of ammo."
+      ],
+      "description": "Attacked by Palaeophonus. Score 1 VP but lose 1 round of ammo.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 3,
-      "description": "You find a half-eaten carcass among the ferns. A predator is near.",
+      "text": [
+        "What's that in the trees?",
+        "Draw Event Card."
+      ],
+      "description": "What's that in the trees? Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 4,
+      "text": [
+        "A falling Tree Fern scatters your Expedition.",
+        "Lose a Tool."
+      ],
+      "description": "A falling Tree Fern scatters your Expedition. Lose a Tool.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "tool"
+      }
+    },
+    {
+      "number": 5,
+      "text": [
+        "The sublime beauty of this primeval forest is awesome.",
+        "Nothing happens."
+      ],
+      "description": "The sublime beauty of this primeval forest is awesome. Nothing happens.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
-      "number": 4,
-      "description": "A thundering roar echoes through the grove! You take notes on the sound patterns.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 5,
-      "description": "You photograph enormous footprints in the soft earth — proof of a giant predator!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
       "number": 6,
-      "description": "The Tyrannosaurus Rex appears through the ferns! It attacks!",
+      "text": [
+        "Apes attack from above!",
+        "Battle Apemen."
+      ],
+      "description": "Apes attack from above! Battle Apemen.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apemen"
+        }
+      ],
       "action": {
         "type": "battle",
-        "creatureId": "tyrannosaurus"
+        "creatureId": "apemen"
       }
     },
     {
       "number": 7,
-      "description": "You discover the entrance to a hidden lair among the tree fern roots.",
+      "text": [
+        "Knocking down cones of giant Club Moss.",
+        "Score 1 VP if you have a Pole."
+      ],
+      "description": "Knocking down cones of giant Club Moss. Score 1 VP if you have a Pole.",
+      "effects": [
+        {
+          "type": "conditionalTool",
+          "requiredTool": "pole",
+          "ifPresent": [
+            {
+              "type": "gainVP",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "Trouble is near!",
+        "Battle Triceratops."
+      ],
+      "description": "Trouble is near! Battle Triceratops.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
+      }
+    },
+    {
+      "number": 9,
+      "text": [
+        "Progress is slow.",
+        "Lose 1 Experience Card if without Machete."
+      ],
+      "description": "Progress is slow. Lose 1 Experience Card if without Machete.",
+      "effects": [
+        {
+          "type": "conditionalTool",
+          "requiredTool": "machete",
+          "ifAbsent": [
+            {
+              "type": "loseItem",
+              "itemType": "experienceCard"
+            }
+          ]
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "More trouble.",
+        "Battle Apatosaurus."
+      ],
+      "description": "More trouble. Battle Apatosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apatosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "apatosaurus"
+      }
+    },
+    {
+      "number": 11,
+      "text": [
+        "Collecting Cordaite specimens.",
+        "Score 2 VP."
+      ],
+      "description": "Collecting Cordaite specimens. Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 2
       }
     },
     {
-      "number": 8,
-      "description": "Inside the lair you find intact Tyrannosaurus eggs! An incredible discovery!",
+      "number": 12,
+      "text": [
+        "Crack!",
+        "Lose 1 Experience Card."
+      ],
+      "description": "Crack! Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "experienceCard"
+      }
+    },
+    {
+      "number": 13,
+      "text": [
+        "Collecting Calamite specimens.",
+        "Score 3 VP."
+      ],
+      "description": "Collecting Calamite specimens. Score 3 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 3
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 3
       }
     },
     {
-      "number": 9,
-      "description": "The ground shakes as the T-Rex returns! You are forced back! Go back 2 spaces.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 2
-      }
-    },
-    {
-      "number": 10,
-      "description": "You find the remains of previous explorers who ventured here before you.",
-      "action": {
-        "type": "drawEventCard"
-      }
-    },
-    {
-      "number": 11,
-      "description": "A second Tyrannosaurus Rex defends the nesting area! Battle!",
-      "action": {
-        "type": "battle",
-        "creatureId": "tyrannosaurus"
-      }
-    },
-    {
-      "number": 12,
-      "description": "You film the Tyrannosaurus at incredibly close range — footage worth a fortune!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 3
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 13,
-      "description": "You collect invaluable tooth specimens and bone fragments from the lair.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
-    },
-    {
       "number": 14,
-      "description": "You have survived the most dangerous lair on the plateau and documented everything.",
+      "text": [
+        "Collecting Lepidodendron.",
+        "Score 3 VP; complete Adventure."
+      ],
+      "description": "Collecting Lepidodendron. Score 3 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 3
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
         "type": "gainVP",
-        "amount": 2
-      }
+        "amount": 3
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "You carefully catalog every discovery before preparing to leave the grove.",
+      "text": [
+        "At the Grove's edge...",
+        "Complete Adventure."
+      ],
+      "description": "At the Grove's edge... Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 16,
-      "description": "You escape the Tree Fern Grove alive with your specimens intact. Adventure complete!",
+      "text": [
+        "Waiting outside.",
+        "Battle Ankylosaurus; complete Adventure."
+      ],
+      "description": "Waiting outside. Battle Ankylosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "ankylosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 4
+        "type": "battle",
+        "creatureId": "ankylosaurus"
       },
       "isComplete": true
     }

@@ -290,11 +290,11 @@ describe('advanceTurn', () => {
     state.players[0].pawnInCamp = false
 
     state = advanceTurn(state, { type: 'skipToAdventure' })
-    const next = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 3 })
+    const next = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 2 })
 
     expect(next.turnPhase).toBe('adventure')
     expect(next.players[0].currentAdventure).toBe('C')
-    expect(next.players[0].currentAdventureFrame).toBe(3)
+    expect(next.players[0].currentAdventureFrame).toBe(2)
   })
 
   it('rollAdventureDie returns to endTurn when the adventure completes', () => {
@@ -319,19 +319,18 @@ describe('advanceTurn', () => {
     state = structuredClone(state)
     state.players[0].pawnHexId = 'centralLake'
     state.players[0].pawnInCamp = false
-    state.players[0].experienceCards = ['exp_21']
-    state.experienceDeck = ['exp_26']
+    state.players[0].experienceCards = ['exp_05']
 
     state = advanceTurn(state, { type: 'skipToAdventure' })
     const next = advanceTurn(state, {
       type: 'useAdventureExperienceCard',
-      cardId: 'exp_21',
+      cardId: 'exp_05',
     })
 
     expect(next.turnPhase).toBe('adventure')
-    expect(next.players[0].currentAdventureFrame).toBe(5)
-    expect(next.players[0].experienceCards).toEqual(['exp_26'])
-    expect(next.experienceDiscard).toContain('exp_21')
+    expect(next.players[0].currentAdventureFrame).toBe(2)
+    expect(next.players[0].experienceCards).toEqual([])
+    expect(next.experienceDiscard).toContain('exp_05')
   })
 
   // --- Pawn leaves camp ---

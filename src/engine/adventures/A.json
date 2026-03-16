@@ -143,13 +143,18 @@
       "description": "Quicksand! Lose a Tool if without Lariat.",
       "effects": [
         {
-          "type": "loseItem",
-          "itemType": "tool"
+          "type": "conditionalTool",
+          "requiredTool": "lariat",
+          "ifAbsent": [
+            {
+              "type": "loseItem",
+              "itemType": "tool"
+            }
+          ]
         }
       ],
       "action": {
-        "type": "loseItem",
-        "itemType": "tool"
+        "type": "nothing"
       }
     },
     {

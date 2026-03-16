@@ -109,13 +109,18 @@
       "description": "A sentry raises the alarm... Exit Adventure if without Protective Cage.",
       "effects": [
         {
-          "type": "exitAdventure"
+          "type": "conditionalTool",
+          "requiredTool": "protectiveClothing",
+          "ifAbsent": [
+            {
+              "type": "exitAdventure"
+            }
+          ]
         }
       ],
       "action": {
-        "type": "exit"
-      },
-      "isExit": true
+        "type": "nothing"
+      }
     },
     {
       "number": 7,
@@ -197,13 +202,18 @@
       "description": "The entire colony is aroused! Exit Adventure if without Protective Cage.",
       "effects": [
         {
-          "type": "exitAdventure"
+          "type": "conditionalTool",
+          "requiredTool": "protectiveClothing",
+          "ifAbsent": [
+            {
+              "type": "exitAdventure"
+            }
+          ]
         }
       ],
       "action": {
-        "type": "exit"
-      },
-      "isExit": true
+        "type": "nothing"
+      }
     },
     {
       "number": 12,

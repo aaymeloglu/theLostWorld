@@ -371,6 +371,84 @@ describe('advanceAdventure', () => {
       'Player is not in an adventure',
     )
   })
+
+  it('only exits a tool-gated frame when the required tool is missing', () => {
+    const withoutPick = startedAdventure('K')
+    const exitResult = advanceAdventure(withoutPick, 0, 1)
+
+    expect(exitResult.exitedAdventure).toBe(true)
+    expect(exitResult.state.players[0].currentAdventure).toBeNull()
+
+    const withPick = startedAdventure('K', {
+      tools: ['pick'],
+    })
+    const stayResult = advanceAdventure(withPick, 0, 1)
+
+    expect(stayResult.exitedAdventure).toBe(false)
+    expect(stayResult.state.players[0].currentAdventure).toBe('K')
+    expect(stayResult.state.players[0].currentAdventureFrame).toBe(1)
+  })
+
+  it('resolves ammo-loss effects alongside VP rewards', () => {
+    const state = startedAdventure('K', {
+      tools: ['rifle'],
+      rifleAmmo: [5],
+    })
+    const atFrame3 = structuredClone(state)
+    atFrame3.players[0].currentAdventureFrame = 3
+
+    const result = advanceAdventure(atFrame3, 0, 1)
+
+    expect(result.state.players[0].victoryPoints).toBe(2)
+    expect(result.state.players[0].rifleAmmo).toEqual([4])
+  })
+
+  it('only awards tool-gated VP when the player has the required tool', () => {
+    const withoutPole = startedAdventure('M', undefined, {
+      experienceDeck: [],
+    })
+    const withoutPoleAtFrame6 = structuredClone(withoutPole)
+    withoutPoleAtFrame6.players[0].currentAdventureFrame = 6
+
+    const withoutPoleResult = advanceAdventure(withoutPoleAtFrame6, 0, 1)
+    expect(withoutPoleResult.state.players[0].victoryPoints).toBe(0)
+
+    const withPole = startedAdventure('M', {
+      tools: ['pole'],
+    }, {
+      experienceDeck: [],
+    })
+    const withPoleAtFrame6 = structuredClone(withPole)
+    withPoleAtFrame6.players[0].currentAdventureFrame = 6
+
+    const withPoleResult = advanceAdventure(withPoleAtFrame6, 0, 1)
+    expect(withPoleResult.state.players[0].victoryPoints).toBe(1)
+  })
+
+  it('only applies conditional experience-card loss when the required tool is missing', () => {
+    const withoutMachete = startedAdventure('M', {
+      experienceCards: ['exp1'],
+    }, {
+      experienceDeck: [],
+    })
+    const withoutMacheteAtFrame8 = structuredClone(withoutMachete)
+    withoutMacheteAtFrame8.players[0].currentAdventureFrame = 8
+
+    const withoutMacheteResult = advanceAdventure(withoutMacheteAtFrame8, 0, 1)
+    expect(withoutMacheteResult.state.players[0].experienceCards).toEqual([])
+
+    const withMachete = startedAdventure('M', {
+      tools: ['machete'],
+      experienceCards: ['exp1'],
+    }, {
+      experienceDeck: [],
+    })
+    const withMacheteAtFrame8 = structuredClone(withMachete)
+    withMacheteAtFrame8.players[0].currentAdventureFrame = 8
+
+    const withMacheteResult = advanceAdventure(withMacheteAtFrame8, 0, 1)
+    expect(withMacheteResult.state.players[0].experienceCards).toEqual(['exp1'])
+  })
 })
 
 // ---------------------------------------------------------------------------

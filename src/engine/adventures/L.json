@@ -4,48 +4,99 @@
   "landmarkId": "landmark-stegosaurus-meadow",
   "totalFrames": 15,
   "usefulTools": [
-    "rope",
-    "specimenCage"
+    "specimenCage",
+    "pick"
   ],
   "experienceCardBonus": {
-    "rope": 1,
-    "specimenCage": 1
+    "specimenCage": 1,
+    "pick": 2
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Stegosaurus Meadow. Tall grass sways in a warm breeze across the open plain.",
+      "text": [
+        "Spot a Smilodon on the prowl.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Smilodon on the prowl. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        },
+        {
+          "type": "loseAmmo",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "gainVP",
+        "amount": 1
       }
     },
     {
       "number": 2,
-      "description": "You spot a herd of Stegosaurus grazing peacefully in the distance.",
+      "text": [
+        "Hostile Apemen bar the way...",
+        "Battle Apemen."
+      ],
+      "description": "Hostile Apemen bar the way... Battle Apemen.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "apemen"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "battle",
+        "creatureId": "apemen"
       }
     },
     {
       "number": 3,
-      "description": "You approach the herd cautiously through the tall ferns, staying downwind.",
+      "text": [
+        "Something's approaching!",
+        "Draw Event Card."
+      ],
+      "description": "Something's approaching! Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 4,
+      "text": [
+        "Sight a Stegosaurus family.",
+        "Play an Experience Card next move."
+      ],
+      "description": "Sight a Stegosaurus family. Play an Experience Card next move.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
-      "number": 4,
-      "description": "You film a magnificent Stegosaurus silhouetted against the sky!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
       "number": 5,
-      "description": "A Stegosaurus charges to protect its young! Its tail plates flash as it attacks!",
+      "text": [
+        "Trouble!",
+        "Battle Stegosaurus."
+      ],
+      "description": "Trouble! Battle Stegosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "stegosaurus"
+        }
+      ],
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
@@ -53,7 +104,17 @@
     },
     {
       "number": 6,
-      "description": "You find a watering hole where many species gather. Valuable observations!",
+      "text": [
+        "Interrupt a feeding Deinonychus.",
+        "Score 1 VP but lose 1 round of ammo."
+      ],
+      "description": "Interrupt a feeding Deinonychus. Score 1 VP but lose 1 round of ammo.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -61,7 +122,17 @@
     },
     {
       "number": 7,
-      "description": "You collect rare plant samples from the meadow floor.",
+      "text": [
+        "Find Path.",
+        "Draw an Experience Card."
+      ],
+      "description": "Find Path. Draw an Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -69,38 +140,51 @@
     },
     {
       "number": 8,
-      "description": "A hidden sinkhole! You stumble and fall back. Go back 2 spaces.",
+      "text": [
+        "Don't get too close!",
+        "Lose 1 Experience Card."
+      ],
+      "description": "Don't get too close! Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
       "action": {
-        "type": "moveBackward",
-        "frames": 2
+        "type": "loseItem",
+        "itemType": "experienceCard"
       }
     },
     {
       "number": 9,
-      "description": "You discover Stegosaurus nesting grounds with intact eggs!",
+      "text": [
+        "A civilized lunch beats raw meat.",
+        "Nothing happens."
+      ],
+      "description": "A civilized lunch beats raw meat. Nothing happens.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
+        "type": "nothing"
       }
     },
     {
       "number": 10,
-      "description": "An Iguanodon wanders into view and attacks!",
-      "action": {
-        "type": "battle",
-        "creatureId": "iguanodon"
-      }
-    },
-    {
-      "number": 11,
-      "description": "Something unexpected happens in the meadow.",
-      "action": {
-        "type": "drawEventCard"
-      }
-    },
-    {
-      "number": 12,
-      "description": "You film the remarkable nesting behavior of the Stegosaurus herd!",
+      "text": [
+        "Film Stegosaurus behavior...",
+        "Score 1 VP."
+      ],
+      "description": "Film Stegosaurus behavior... Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -108,27 +192,99 @@
       "hasCamera": true
     },
     {
-      "number": 13,
-      "description": "You collect Stegosaurus tail spike fragments — excellent specimens!",
+      "number": 11,
+      "text": [
+        "Pondering the riddle of the Stegosaurus' plate.",
+        "Score 1 VP."
+      ],
+      "description": "Pondering the riddle of the Stegosaurus' plate. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "gainVP",
+        "amount": 1
       }
+    },
+    {
+      "number": 12,
+      "text": [
+        "The mother protects her young!",
+        "Battle Stegosaurus."
+      ],
+      "description": "The mother protects her young! Battle Stegosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "stegosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "stegosaurus"
+      }
+    },
+    {
+      "number": 13,
+      "text": [
+        "Capture a young Stegosaurus...",
+        "Score 5 VP; complete Adventure."
+      ],
+      "description": "Capture a young Stegosaurus... Score 5 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 5
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 5
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "You document the seasonal migration patterns of the herd.",
+      "text": [
+        "The Stegosaurus family departs...",
+        "Complete Adventure."
+      ],
+      "description": "The Stegosaurus family departs... Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "Your survey of the Stegosaurus Meadow is complete. Adventure complete!",
+      "text": [
+        "It's going to charge!",
+        "Battle Stegosaurus; complete Adventure."
+      ],
+      "description": "It's going to charge! Battle Stegosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "stegosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "battle",
+        "creatureId": "stegosaurus"
       },
       "isComplete": true
     }
