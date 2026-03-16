@@ -10,6 +10,7 @@ import type { GameState } from './gameState'
 import {
   ADVENTURES,
   REPEATABLE_ESCAPE_ADVENTURES,
+  type AdventureEffect,
   type AdventureFrame,
 } from './adventureData'
 import { getHex } from './hexMap'
@@ -65,6 +66,54 @@ export function getAvailableAdventureId(
 function isWaterHex(hexId: string): boolean {
   const hex = getHex(hexId)
   return Boolean(hex?.isLakeshore || hex?.landmarkId === 'centralLake' || hex?.landmarkId === 'marsh')
+}
+
+function consumeAdventureAmmo(
+  player: GameState['players'][number],
+  amount: number,
+): number {
+  let consumed = 0
+
+  while (consumed < amount) {
+    const rifleIndex = player.rifleAmmo.findIndex((ammo) => ammo > 0)
+    if (rifleIndex === -1) {
+      break
+    }
+
+    player.rifleAmmo[rifleIndex]--
+    consumed++
+
+    if (player.rifleAmmo[rifleIndex] <= 0) {
+      player.rifleAmmo.splice(rifleIndex, 1)
+      const rifleToolIndex = player.tools.indexOf('rifle')
+      if (rifleToolIndex !== -1) {
+        player.tools.splice(rifleToolIndex, 1)
+      }
+    }
+  }
+
+  return consumed
+}
+
+function resolveConditionalEffects(
+  effects: AdventureEffect[],
+  player: GameState['players'][number],
+): AdventureEffect[] {
+  const resolved: AdventureEffect[] = []
+
+  for (const effect of effects) {
+    if (effect.type === 'conditionalTool') {
+      const branch = player.tools.includes(effect.requiredTool)
+        ? effect.ifPresent ?? []
+        : effect.ifAbsent ?? []
+      resolved.push(...resolveConditionalEffects(branch, player))
+      continue
+    }
+
+    resolved.push(effect)
+  }
+
+  return resolved
 }
 // ---------------------------------------------------------------------------
 // Start Adventure
@@ -223,119 +272,125 @@ function resolveFrameAction(
 ): AdvanceAdventureResult {
   const player = state.players[playerIndex]
   let startedCombat = false
+  let shouldExit = Boolean(frame.isExit)
+  let shouldComplete = Boolean(frame.isComplete)
+  const effects = resolveConditionalEffects(frame.effects, player)
 
-  // Handle camera bonus VP
-  if (frame.hasCamera && player.tools.includes('camera')) {
-    const filmAction = frame.action as { type: 'filming'; vpAmount: number }
-    if (frame.action.type === 'filming') {
-      player.victoryPoints += filmAction.vpAmount
-      state.gameLog.push(
-        `${player.name} films the scene for ${filmAction.vpAmount} VP!`,
-      )
+  for (const effect of effects) {
+    switch (effect.type) {
+      case 'nothing':
+        break
+
+      case 'gainVP':
+        player.victoryPoints += effect.amount
+        state.gameLog.push(`${player.name} gains ${effect.amount} VP`)
+        break
+
+      case 'drawExperienceCard':
+        for (let i = 0; i < effect.count; i++) {
+          if (state.experienceDeck.length > 0) {
+            const card = state.experienceDeck.shift()!
+            player.experienceCards.push(card)
+          }
+        }
+        state.gameLog.push(
+          `${player.name} draws ${effect.count} Experience Card(s)`,
+        )
+        break
+
+      case 'drawEventCard':
+        if (state.eventDeck.length > 0) {
+          const card = state.eventDeck.shift()!
+          player.eventCards.push(card)
+        }
+        state.gameLog.push(`${player.name} draws an Event Card`)
+        break
+
+      case 'battle':
+        state.turnPhase = 'combat'
+        startedCombat = true
+        state.gameLog.push(
+          `${player.name} encounters a ${effect.target}! Battle begins!`,
+        )
+        break
+
+      case 'loseItem':
+        if (effect.itemType === 'tool' && player.tools.length > 0) {
+          const lost = player.tools.shift()!
+          state.gameLog.push(`${player.name} loses tool: ${lost}`)
+        } else if (
+          effect.itemType === 'experienceCard' &&
+          player.experienceCards.length > 0
+        ) {
+          const lost = player.experienceCards.shift()!
+          state.experienceDiscard.push(lost)
+          state.gameLog.push(`${player.name} loses an Experience Card`)
+        } else if (effect.itemType === 'vp') {
+          player.victoryPoints = Math.max(0, player.victoryPoints - 1)
+          state.gameLog.push(`${player.name} loses 1 VP`)
+        }
+        break
+
+      case 'loseAmmo': {
+        const consumed = consumeAdventureAmmo(player, effect.amount)
+        state.gameLog.push(
+          consumed > 0
+            ? `${player.name} loses ${consumed} round(s) of ammo`
+            : `${player.name} has no ammo to lose`,
+        )
+        break
+      }
+
+      case 'exitAdventure':
+        shouldExit = true
+        break
+
+      case 'moveBackward':
+        state.gameLog.push(
+          `${player.name} must move backward ${effect.frames} frames`,
+        )
+        break
+
+      case 'gainAlly':
+        player.allies.push(effect.ally)
+        state.gameLog.push(`${player.name} gains an ally: ${effect.ally}`)
+        break
+
+      case 'filming':
+        if (player.tools.includes('camera')) {
+          player.victoryPoints += effect.vpAmount
+          state.gameLog.push(
+            `${player.name} films the scene for ${effect.vpAmount} VP!`,
+          )
+        } else {
+          state.gameLog.push(
+            `${player.name} misses a filming opportunity (no camera)`,
+          )
+        }
+        break
+
+      case 'completeAdventure':
+        shouldComplete = true
+        break
+
+      case 'conditionalTool':
+        break
+
+      default:
+        console.warn(
+          `Unknown adventure effect type: ${(effect as { type: string }).type}`,
+        )
+        break
     }
   }
 
-  // Resolve main action
-  switch (frame.action.type) {
-    case 'nothing':
-      break
-
-    case 'gainVP':
-      player.victoryPoints += frame.action.amount
-      state.gameLog.push(
-        `${player.name} gains ${frame.action.amount} VP`,
-      )
-      break
-
-    case 'drawExperienceCard':
-      for (let i = 0; i < frame.action.count; i++) {
-        if (state.experienceDeck.length > 0) {
-          const card = state.experienceDeck.shift()!
-          player.experienceCards.push(card)
-        }
-      }
-      state.gameLog.push(
-        `${player.name} draws ${frame.action.count} Experience Card(s)`,
-      )
-      break
-
-    case 'drawEventCard':
-      if (state.eventDeck.length > 0) {
-        const card = state.eventDeck.shift()!
-        player.eventCards.push(card)
-      }
-      state.gameLog.push(`${player.name} draws an Event Card`)
-      break
-
-    case 'battle':
-      // Set up combat — the turn phase changes to 'combat'
-      state.turnPhase = 'combat'
-      startedCombat = true
-      state.gameLog.push(
-        `${player.name} encounters a ${frame.action.creatureId}! Battle begins!`,
-      )
-      break
-
-    case 'loseItem':
-      if (frame.action.itemType === 'tool' && player.tools.length > 0) {
-        const lost = player.tools.shift()!
-        state.gameLog.push(`${player.name} loses tool: ${lost}`)
-      } else if (
-        frame.action.itemType === 'experienceCard' &&
-        player.experienceCards.length > 0
-      ) {
-        const lost = player.experienceCards.shift()!
-        state.experienceDiscard.push(lost)
-        state.gameLog.push(`${player.name} loses an Experience Card`)
-      } else if (frame.action.itemType === 'vp') {
-        player.victoryPoints = Math.max(0, player.victoryPoints - 1)
-        state.gameLog.push(`${player.name} loses 1 VP`)
-      }
-      break
-
-    case 'exit':
-      // Frame forces an exit — handled below via isExit flag
-      break
-
-    case 'moveBackward':
-      // This action is resolved as part of the frame landing
-      // The actual backward movement will be handled by the caller
-      // or could trigger recursion. For simplicity, we just note it.
-      state.gameLog.push(
-        `${player.name} must move backward ${frame.action.frames} frames`,
-      )
-      break
-
-    case 'gainAlly':
-      player.allies.push(frame.action.allyType)
-      state.gameLog.push(
-        `${player.name} gains an ally: ${frame.action.allyType}`,
-      )
-      break
-
-    case 'filming':
-      // Camera VP was handled above. If player doesn't have camera, nothing happens.
-      if (!player.tools.includes('camera')) {
-        state.gameLog.push(
-          `${player.name} misses a filming opportunity (no camera)`,
-        )
-      }
-      break
-
-    default:
-      console.warn(
-        `Unknown adventure action type: ${(frame.action as { type: string }).type}`,
-      )
-      break
-  }
-
   // Check for forced exit
-  if (frame.isExit) {
+  if (shouldExit) {
     return exitAdventure(state, playerIndex, 'Forced to exit by adventure event')
   }
 
   // Check for adventure completion
-  if (frame.isComplete) {
+  if (shouldComplete) {
     const completedState = completeAdventure(state, playerIndex)
     return {
       state: completedState,

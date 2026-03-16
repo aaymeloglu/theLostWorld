@@ -2,113 +2,203 @@
   "id": "N",
   "name": "Triceratops Hatchery",
   "landmarkId": "landmark-triceratops-hatchery",
-  "totalFrames": 15,
+  "totalFrames": 16,
   "usefulTools": [
-    "eggCrate",
-    "lariat"
+    "shovel",
+    "specimenCage"
   ],
   "experienceCardBonus": {
-    "eggCrate": 2,
-    "lariat": 1
+    "shovel": 1,
+    "specimenCage": 2
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Triceratops Hatchery. A sheltered glade is filled with nesting mounds.",
-      "action": {
-        "type": "nothing"
-      }
-    },
-    {
-      "number": 2,
-      "description": "Triceratops mothers tend their young nearby. You observe and take notes.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 3,
-      "description": "You observe the nesting behavior carefully from cover, recording every detail.",
-      "action": {
-        "type": "nothing"
-      }
-    },
-    {
-      "number": 4,
-      "description": "You film hatchlings emerging from their eggs — an incredible moment!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 5,
-      "description": "You collect shell fragments from recently hatched eggs.",
-      "action": {
-        "type": "gainVP",
-        "amount": 1
-      }
-    },
-    {
-      "number": 6,
-      "description": "A Triceratops charges to defend its nest! Its horns are lowered!",
-      "action": {
-        "type": "battle",
-        "creatureId": "triceratops"
-      }
-    },
-    {
-      "number": 7,
-      "description": "You discover a clutch of perfectly preserved eggs — a remarkable find!",
-      "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
-    },
-    {
-      "number": 8,
-      "description": "You carefully collect egg specimens for study back at camp.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 9,
-      "description": "A stampede! The entire herd panics and you must flee the hatchery!",
+      "text": [
+        "Caught in an Indian snare!",
+        "Exit Adventure."
+      ],
+      "description": "Caught in an Indian snare! Exit Adventure.",
+      "effects": [
+        {
+          "type": "exitAdventure"
+        }
+      ],
       "action": {
         "type": "exit"
       },
       "isExit": true
     },
     {
-      "number": 10,
-      "description": "You find a quiet observation spot and continue your research.",
+      "number": 2,
+      "text": [
+        "Spot a Castoroides.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Castoroides. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 3,
+      "text": [
+        "Danger from the sky..",
+        "Lose 1 round of ammo."
+      ],
+      "description": "Danger from the sky.. Lose 1 round of ammo.",
+      "effects": [
+        {
+          "type": "loseAmmo",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 4,
+      "text": [
+        "Look, Triceratops tracks!",
+        "Draw an Experience Card."
+      ],
+      "description": "Look, Triceratops tracks! Draw an Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
         "type": "drawExperienceCard",
         "count": 1
       }
     },
     {
-      "number": 11,
-      "description": "An event unfolds as a predator approaches the hatchery!",
+      "number": 5,
+      "text": [
+        "We have company!",
+        "Battle Triceratops."
+      ],
+      "description": "We have company! Battle Triceratops.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
+      }
+    },
+    {
+      "number": 6,
+      "text": [
+        "Something is sparkling in the distance...",
+        "Draw an Event Card."
+      ],
+      "description": "Something is sparkling in the distance... Draw an Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
         "type": "drawEventCard"
       }
     },
     {
-      "number": 12,
-      "description": "A Megalosaurus raids the nests, drawn by the scent of eggs! Battle!",
+      "number": 7,
+      "text": [
+        "Left equipment in camp...",
+        "Play an Experience Card or return to camp."
+      ],
+      "description": "Left equipment in camp... Play an Experience Card or return to camp.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
       "action": {
-        "type": "battle",
-        "creatureId": "megalosaurus"
+        "type": "nothing"
       }
     },
     {
-      "number": 13,
-      "description": "You film the aftermath of the predator raid on the hatchery!",
+      "number": 8,
+      "text": [
+        "A Dimetrodon egg nest.",
+        "Score 2 VP."
+      ],
+      "description": "A Dimetrodon egg nest. Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 9,
+      "text": [
+        "Don't look now, but...",
+        "Battle Triceratops."
+      ],
+      "description": "Don't look now, but... Battle Triceratops.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "Find Indian jewelry.",
+        "Score 1 VP."
+      ],
+      "description": "Find Indian jewelry. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 11,
+      "text": [
+        "Film Triceratops behavior...",
+        "Score 1 VP."
+      ],
+      "description": "Film Triceratops behavior... Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -116,19 +206,99 @@
       "hasCamera": true
     },
     {
-      "number": 14,
-      "description": "You document the entire hatchery ecosystem in meticulous detail.",
+      "number": 12,
+      "text": [
+        "Hatchlings!",
+        "Draw Experience Card."
+      ],
+      "description": "Hatchlings! Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
+        "type": "drawExperienceCard",
+        "count": 1
       }
     },
     {
-      "number": 15,
-      "description": "Your research at the Triceratops Hatchery is complete. Adventure complete!",
+      "number": 13,
+      "text": [
+        "Mother is returning!",
+        "Battle Triceratops."
+      ],
+      "description": "Mother is returning! Battle Triceratops.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
+      }
+    },
+    {
+      "number": 14,
+      "text": [
+        "Capture a hatchling.",
+        "Score 5 VP; complete Adventure."
+      ],
+      "description": "Capture a hatchling. Score 5 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 5
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
         "type": "gainVP",
-        "amount": 3
+        "amount": 5
+      },
+      "isComplete": true
+    },
+    {
+      "number": 15,
+      "text": [
+        "No hatchlings in sight.",
+        "Complete Adventure."
+      ],
+      "description": "No hatchlings in sight. Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      },
+      "isComplete": true
+    },
+    {
+      "number": 16,
+      "text": [
+        "Chased from the nest!",
+        "Battle Triceratops; complete Adventure."
+      ],
+      "description": "Chased from the nest! Battle Triceratops; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
       },
       "isComplete": true
     }

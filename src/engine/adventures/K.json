@@ -2,36 +2,69 @@
   "id": "K",
   "name": "Rocky Tract",
   "landmarkId": "rockyTract",
-  "totalFrames": 14,
+  "totalFrames": 16,
   "usefulTools": [
-    "binoculars",
-    "rope",
-    "shovel"
+    "pick",
+    "binoculars"
   ],
   "experienceCardBonus": {
-    "binoculars": 1,
-    "rope": 1,
-    "shovel": 1
+    "pick": 1,
+    "binoculars": 2
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition enters the Rocky Tract. The terrain is rugged and dangerous, with jagged rocks stretching in every direction.",
+      "text": [
+        "How are we going to climb that?",
+        "Exit Adventure if without Pick."
+      ],
+      "description": "How are we going to climb that? Exit Adventure if without Pick.",
+      "effects": [
+        {
+          "type": "conditionalTool",
+          "requiredTool": "pick",
+          "ifAbsent": [
+            {
+              "type": "exitAdventure"
+            }
+          ]
+        }
+      ],
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "You discover animal tracks in the dust between the boulders.",
+      "text": [
+        "Phorusrhacos on the prowl!",
+        "Battle Phorusrhacos."
+      ],
+      "description": "Phorusrhacos on the prowl! Battle Phorusrhacos.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "phorusrhacos"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "battle",
+        "creatureId": "phorusrhacos"
       }
     },
     {
       "number": 3,
-      "description": "You find dinosaur bones wedged between the rocks — a valuable specimen!",
+      "text": [
+        "Spot a Paraceratherium.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Paraceratherium. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -39,91 +72,244 @@
     },
     {
       "number": 4,
-      "description": "You photograph a striking rock formation with ancient fossils embedded in it!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 2
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 5,
-      "description": "An Ankylosaurus blocks your path through a narrow canyon!",
-      "action": {
-        "type": "battle",
-        "creatureId": "ankylosaurus"
-      }
-    },
-    {
-      "number": 6,
-      "description": "You discover a hidden valley behind the rocks and collect specimens.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 7,
-      "description": "A rockfall forces you back! Go back 2 spaces.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 2
-      }
-    },
-    {
-      "number": 8,
-      "description": "You unearth fossils of an unknown species — a remarkable find!",
+      "text": [
+        "Spot a Megistotherium...",
+        "Score 2 VP but lose 1 round of ammo."
+      ],
+      "description": "Spot a Megistotherium... Score 2 VP but lose 1 round of ammo.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        },
+        {
+          "type": "loseAmmo",
+          "amount": 1
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 2
       }
     },
     {
+      "number": 5,
+      "text": [
+        "Spot a shortcut.",
+        "Draw Experience Card."
+      ],
+      "description": "Spot a shortcut. Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 6,
+      "text": [
+        "Echoes make creature bellows louder.",
+        "Draw Event Card."
+      ],
+      "description": "Echoes make creature bellows louder. Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
+      "action": {
+        "type": "drawEventCard"
+      }
+    },
+    {
+      "number": 7,
+      "text": [
+        "Spot a Diprotodon...",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Diprotodon... Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "Trouble!",
+        "Battle Stegosaurus."
+      ],
+      "description": "Trouble! Battle Stegosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "stegosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "stegosaurus"
+      }
+    },
+    {
       "number": 9,
-      "description": "You lose equipment scrambling over the sharp rocks.",
+      "text": [
+        "Entering a blind canyon.",
+        "Lose 1 Experience Card."
+      ],
+      "description": "Entering a blind canyon. Lose 1 Experience Card.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "experienceCard"
+        }
+      ],
+      "action": {
+        "type": "loseItem",
+        "itemType": "experienceCard"
+      }
+    },
+    {
+      "number": 10,
+      "text": [
+        "Spot a Quetzalcoatlus.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Quetzalcoatlus. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 11,
+      "text": [
+        "You have a visitor!",
+        "Battle Ankylosaurus."
+      ],
+      "description": "You have a visitor! Battle Ankylosaurus.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "ankylosaurus"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "ankylosaurus"
+      }
+    },
+    {
+      "number": 12,
+      "text": [
+        "Spot an Elephan-trogontherii.",
+        "Score 1 VP."
+      ],
+      "description": "Spot an Elephan-trogontherii. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 1
+      }
+    },
+    {
+      "number": 13,
+      "text": [
+        "Whooah!! Slipping.",
+        "Lose a Tool."
+      ],
+      "description": "Whooah!! Slipping. Lose a Tool.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
       "action": {
         "type": "loseItem",
         "itemType": "tool"
       }
     },
     {
-      "number": 10,
-      "description": "An event unfolds as you reach the heart of the rocky tract.",
-      "action": {
-        "type": "drawEventCard"
-      }
-    },
-    {
-      "number": 11,
-      "description": "A Megalosaurus hunts in the rocky passes! It attacks!",
-      "action": {
-        "type": "battle",
-        "creatureId": "megalosaurus"
-      }
-    },
-    {
-      "number": 12,
-      "description": "You photograph the fossilized remains of a great beast!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 1
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 13,
-      "description": "You excavate a complete skeleton from the rocks.",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 2
-      }
-    },
-    {
       "number": 14,
-      "description": "You have explored the Rocky Tract and mapped its secrets. Adventure complete!",
+      "text": [
+        "Spot an Ultrasaurus.",
+        "Score 3 VP; complete Adventure."
+      ],
+      "description": "Spot an Ultrasaurus. Score 3 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 3
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 3
+      },
+      "isComplete": true
+    },
+    {
+      "number": 15,
+      "text": [
+        "Enter forest to escape torrential downpour.",
+        "Complete Adventure."
+      ],
+      "description": "Enter forest to escape torrential downpour. Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      },
+      "isComplete": true
+    },
+    {
+      "number": 16,
+      "text": [
+        "Big Trouble!",
+        "Battle Tyrannosaurus; complete Adventure."
+      ],
+      "description": "Big Trouble! Battle Tyrannosaurus; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "tyrannosaurus"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "tyrannosaurus"
       },
       "isComplete": true
     }

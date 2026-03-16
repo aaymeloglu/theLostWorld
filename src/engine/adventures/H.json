@@ -4,106 +4,183 @@
   "landmarkId": "landmark-phorusrhacos-nest",
   "totalFrames": 15,
   "usefulTools": [
-    "net",
-    "binoculars",
-    "rifle"
+    "eggCrate",
+    "machete"
   ],
   "experienceCardBonus": {
-    "net": 1,
-    "binoculars": 1,
-    "rifle": 1
+    "eggCrate": 1,
+    "machete": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Your expedition spots the Phorusrhacos nesting grounds ahead. The giant terror birds patrol the area.",
+      "text": [
+        "Run from strange noises...",
+        "Lose a Tool in your haste to get away."
+      ],
+      "description": "Run from strange noises... Lose a Tool in your haste to get away.",
+      "effects": [
+        {
+          "type": "loseItem",
+          "itemType": "tool"
+        }
+      ],
       "action": {
-        "type": "nothing"
+        "type": "loseItem",
+        "itemType": "tool"
       }
     },
     {
       "number": 2,
-      "description": "You observe the Phorusrhacos from a distance and take careful notes.",
+      "text": [
+        "Suddenly-erupting from the brush...",
+        "Battle Phorusrhacos."
+      ],
+      "description": "Suddenly-erupting from the brush... Battle Phorusrhacos.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "phorusrhacos"
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "battle",
+        "creatureId": "phorusrhacos"
       }
     },
     {
       "number": 3,
-      "description": "A Phorusrhacos charges at your expedition, defending its territory!",
-      "action": {
-        "type": "battle",
-        "creatureId": "phorusrhacos"
-      }
-    },
-    {
-      "number": 4,
-      "description": "You reach a clearing with several nests containing large eggs.",
-      "action": {
-        "type": "gainVP",
-        "amount": 1
-      }
-    },
-    {
-      "number": 5,
-      "description": "You film the Phorusrhacos tending its nest — remarkable footage!",
-      "action": {
-        "type": "filming",
-        "vpAmount": 3
-      },
-      "hasCamera": true
-    },
-    {
-      "number": 6,
-      "description": "The ground is treacherous! You stumble and fall back 2 spaces.",
-      "action": {
-        "type": "moveBackward",
-        "frames": 2
-      }
-    },
-    {
-      "number": 7,
-      "description": "You discover intact Phorusrhacos eggs — invaluable specimens!",
-      "action": {
-        "type": "drawExperienceCard",
-        "count": 1
-      }
-    },
-    {
-      "number": 8,
-      "description": "Another Phorusrhacos attacks, defending its nest!",
-      "action": {
-        "type": "battle",
-        "creatureId": "phorusrhacos"
-      }
-    },
-    {
-      "number": 9,
-      "description": "You collect feather and bone samples from the nesting area.",
+      "text": [
+        "Catch a young Hypsilophodon...",
+        "Score 2 VP."
+      ],
+      "description": "Catch a young Hypsilophodon... Score 2 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
       "action": {
         "type": "gainVP",
         "amount": 2
       }
     },
     {
-      "number": 10,
-      "description": "An unexpected event disrupts your expedition!",
+      "number": 4,
+      "text": [
+        "Drive away a hunting Pterodactyl.",
+        "Lose 1 round of ammo or exit Adventure."
+      ],
+      "description": "Drive away a hunting Pterodactyl. Lose 1 round of ammo or exit Adventure.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 5,
+      "text": [
+        "Investigate a side trail...",
+        "Draw Experience Card."
+      ],
+      "description": "Investigate a side trail... Draw Experience Card.",
+      "effects": [
+        {
+          "type": "drawExperienceCard",
+          "count": 1
+        }
+      ],
+      "action": {
+        "type": "drawExperienceCard",
+        "count": 1
+      }
+    },
+    {
+      "number": 6,
+      "text": [
+        "Capture an Archaeopteryx...",
+        "Score 2 VP if you have a Net or Lariat."
+      ],
+      "description": "Capture an Archaeopteryx... Score 2 VP if you have a Net or Lariat.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 2
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 2
+      }
+    },
+    {
+      "number": 7,
+      "text": [
+        "Uh-oh!",
+        "Battle Triceratops."
+      ],
+      "description": "Uh-oh! Battle Triceratops.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "triceratops"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "triceratops"
+      }
+    },
+    {
+      "number": 8,
+      "text": [
+        "What is that glinting in the sun?",
+        "Find a Tool."
+      ],
+      "description": "What is that glinting in the sun? Find a Tool.",
+      "effects": [
+        {
+          "type": "nothing"
+        }
+      ],
+      "action": {
+        "type": "nothing"
+      }
+    },
+    {
+      "number": 9,
+      "text": [
+        "CHIRP! Wh-what's that noise?!",
+        "Draw Event Card."
+      ],
+      "description": "CHIRP! Wh-what's that noise?! Draw Event Card.",
+      "effects": [
+        {
+          "type": "drawEventCard"
+        }
+      ],
       "action": {
         "type": "drawEventCard"
       }
     },
     {
-      "number": 11,
-      "description": "The Phorusrhacos flock becomes agitated! You must retreat! Exit adventure!",
-      "action": {
-        "type": "exit"
-      },
-      "isExit": true
-    },
-    {
-      "number": 12,
-      "description": "You photograph the nesting colony from a safe vantage point!",
+      "number": 10,
+      "text": [
+        "Film Phorusrhacos behavior...",
+        "Score 1 VP."
+      ],
+      "description": "Film Phorusrhacos behavior... Score 1 VP.",
+      "effects": [
+        {
+          "type": "filming",
+          "vpAmount": 1
+        }
+      ],
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -111,27 +188,99 @@
       "hasCamera": true
     },
     {
-      "number": 13,
-      "description": "You reach the largest nest and make detailed observations.",
+      "number": 11,
+      "text": [
+        "Spot a Hyracotherium.",
+        "Score 1 VP."
+      ],
+      "description": "Spot a Hyracotherium. Score 1 VP.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 1
+        }
+      ],
       "action": {
-        "type": "drawExperienceCard",
-        "count": 1
+        "type": "gainVP",
+        "amount": 1
       }
+    },
+    {
+      "number": 12,
+      "text": [
+        "Phorusrhacos defends her nest!",
+        "Battle Phorusrhacos."
+      ],
+      "description": "Phorusrhacos defends her nest! Battle Phorusrhacos.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "phorusrhacos"
+        }
+      ],
+      "action": {
+        "type": "battle",
+        "creatureId": "phorusrhacos"
+      }
+    },
+    {
+      "number": 13,
+      "text": [
+        "Collect Phorusrhacos eggs...",
+        "Score 4 VP; complete Adventure."
+      ],
+      "description": "Collect Phorusrhacos eggs... Score 4 VP; complete Adventure.",
+      "effects": [
+        {
+          "type": "gainVP",
+          "amount": 4
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
+      "action": {
+        "type": "gainVP",
+        "amount": 4
+      },
+      "isComplete": true
     },
     {
       "number": 14,
-      "description": "You carefully collect a live hatchling for study.",
+      "text": [
+        "Don't see any nest around here...",
+        "Complete Adventure."
+      ],
+      "description": "Don't see any nest around here... Complete Adventure.",
+      "effects": [
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 2
-      }
+        "type": "nothing"
+      },
+      "isComplete": true
     },
     {
       "number": 15,
-      "description": "You depart the Phorusrhacos Nest with groundbreaking findings. Adventure complete!",
+      "text": [
+        "Attacked from behind.",
+        "Battle Phorusrhacos; complete Adventure."
+      ],
+      "description": "Attacked from behind. Battle Phorusrhacos; complete Adventure.",
+      "effects": [
+        {
+          "type": "battle",
+          "target": "phorusrhacos"
+        },
+        {
+          "type": "completeAdventure"
+        }
+      ],
       "action": {
-        "type": "gainVP",
-        "amount": 3
+        "type": "battle",
+        "creatureId": "phorusrhacos"
       },
       "isComplete": true
     }

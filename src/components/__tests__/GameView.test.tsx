@@ -114,7 +114,7 @@ describe('GameView reveal banner', () => {
     expect(screen.getByText('Adventure C')).toBeInTheDocument()
     expect(screen.getByText('Frame 3')).toBeInTheDocument()
     expect(
-      screen.getByText('You discover unusual rock formations along the lakeshore.'),
+      screen.getByText('Overturned by a Tylosaurus! Lose Canoe; exit Adventure.'),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Roll Adventure Die' }),

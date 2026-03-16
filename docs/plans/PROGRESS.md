@@ -67,7 +67,12 @@ Tracks completion status against the implementation plans:
 - [x] Task 15.1: Fix creature home advantage in combat
 - [x] Task 15.2: Wire ally usage tracking in combat
 - [x] Task 15.3: Extract adventure text from VASSAL images (15 adventures: A-O)
-- [x] Task 15.4: Verify adventure engine handles all action types
+- [ ] Task 15.4: Verify adventure engine handles all action types
+  Current status:
+  - [x] All 15 adventure charts (`A-O`) now use verified source-backed text/effects data from the VASSAL images
+  - [x] Adventure engine executes ordered source effects for battles, VP, draws, exits/completions, filming, ally gain, tool-gated branches, and ammo loss
+  - [x] Adventure-related UI and turn-machine tests updated to the verified chart text
+  - [ ] Remaining engine semantics: next-move requirements/penalties, explicit player choices during adventures, and escape-specific completion checks
 
 ## Phase 16: Core Art Assets
 - [x] Creature icons (14 silhouettes) — generated via Nano Banana

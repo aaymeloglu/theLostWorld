@@ -35,8 +35,30 @@ export type FrameAction =
   | { type: 'gainAlly'; allyType: string }
   | { type: 'filming'; vpAmount: number }
 
+export type AdventureEffect =
+  | { type: 'nothing' }
+  | { type: 'gainVP'; amount: number }
+  | { type: 'drawExperienceCard'; count: number }
+  | { type: 'drawEventCard' }
+  | { type: 'battle'; target: string }
+  | { type: 'loseItem'; itemType: 'tool' | 'experienceCard' | 'vp' }
+  | { type: 'loseAmmo'; amount: number }
+  | { type: 'exitAdventure' }
+  | { type: 'moveBackward'; frames: number }
+  | { type: 'gainAlly'; ally: string }
+  | { type: 'filming'; vpAmount: number }
+  | { type: 'completeAdventure' }
+  | {
+    type: 'conditionalTool'
+    requiredTool: string
+    ifPresent?: AdventureEffect[]
+    ifAbsent?: AdventureEffect[]
+  }
+
 export interface AdventureFrame {
   number: number
+  text: string[]
+  effects: AdventureEffect[]
   description: string
   action: FrameAction
   hasCamera?: boolean
@@ -104,21 +126,103 @@ function validateAdventureChart(expectedId: string, chart: unknown): AdventureCh
     )
   }
 
-  candidate.frames.forEach((frame, index) => {
+  candidate.frames = candidate.frames.map((frame, index) => {
     const expectedFrameNumber = index + 1
     if (!frame || typeof frame !== 'object') {
       throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is invalid`)
     }
 
-    const candidateFrame = frame as Partial<AdventureFrame>
+    const candidateFrame = normalizeFrame(
+      frame as Partial<AdventureFrame>,
+      expectedFrameNumber,
+    )
     if (candidateFrame.number !== expectedFrameNumber) {
       throw new Error(
         `Adventure ${expectedId} frame ${index} is numbered ${candidateFrame.number}; expected ${expectedFrameNumber}`,
       )
     }
+
+    if (candidateFrame.text.length === 0) {
+      throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is missing text`)
+    }
+
+    if (candidateFrame.effects.length === 0) {
+      throw new Error(`Adventure ${expectedId} frame ${expectedFrameNumber} is missing effects`)
+    }
+
+    return candidateFrame
   })
 
   return candidate as AdventureChart
+}
+
+function normalizeFrame(
+  frame: Partial<AdventureFrame>,
+  expectedFrameNumber: number,
+): AdventureFrame {
+  if (!Array.isArray(frame.text)) {
+    throw new Error(`Adventure frame ${expectedFrameNumber} is missing text`)
+  }
+
+  if (!Array.isArray(frame.effects)) {
+    throw new Error(`Adventure frame ${expectedFrameNumber} is missing effects`)
+  }
+
+  return {
+    number: frame.number ?? expectedFrameNumber,
+    text: frame.text,
+    effects: frame.effects,
+    description: frame.description ?? frame.text.join(' '),
+    action:
+      frame.action ??
+      effectToAction(
+        frame.effects,
+        frame.hasCamera,
+        frame.isExit,
+        frame.isComplete,
+      ),
+    hasCamera: frame.hasCamera,
+    isExit:
+      frame.isExit ??
+      frame.effects.some((effect) => effect.type === 'exitAdventure'),
+    isComplete:
+      frame.isComplete ??
+      frame.effects.some((effect) => effect.type === 'completeAdventure'),
+    isEscapeFrame: frame.isEscapeFrame,
+  }
+}
+
+function effectToAction(
+  effects: AdventureEffect[],
+  hasCamera?: boolean,
+  isExit?: boolean,
+  isComplete?: boolean,
+): FrameAction {
+  const primary = effects.find(
+    (effect) =>
+      effect.type !== 'completeAdventure' &&
+      effect.type !== 'exitAdventure',
+  )
+
+  if (!primary) {
+    if (isExit) return { type: 'exit' }
+    if (isComplete) {
+      return hasCamera ? { type: 'filming', vpAmount: 0 } : { type: 'nothing' }
+    }
+    return { type: 'nothing' }
+  }
+
+  switch (primary.type) {
+    case 'battle':
+      return { type: 'battle', creatureId: primary.target }
+    case 'gainAlly':
+      return { type: 'gainAlly', allyType: primary.ally }
+    case 'loseAmmo':
+    case 'conditionalTool':
+      return { type: 'nothing' }
+    default:
+      return primary as FrameAction
+  }
 }
 
 export const ADVENTURES: Record<string, AdventureChart> = Object.freeze(
