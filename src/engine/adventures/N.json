@@ -14,14 +14,14 @@
   "frames": [
     {
       "number": 1,
-      "description": "You find a sheltered glade filled with nesting mounds.",
+      "description": "Your expedition enters the Triceratops Hatchery. A sheltered glade is filled with nesting mounds.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "Apatosaurus mothers tend their young nearby.",
+      "description": "Triceratops mothers tend their young nearby. You observe and take notes.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,14 +29,14 @@
     },
     {
       "number": 3,
-      "description": "You observe the nesting behavior from cover.",
+      "description": "You observe the nesting behavior carefully from cover, recording every detail.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "Camera opportunity — hatchlings emerging from eggs!",
+      "description": "You film hatchlings emerging from their eggs — an incredible moment!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -45,7 +45,7 @@
     },
     {
       "number": 5,
-      "description": "You collect shell fragments.",
+      "description": "You collect shell fragments from recently hatched eggs.",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -53,15 +53,15 @@
     },
     {
       "number": 6,
-      "description": "An Apatosaurus charges to defend its nest!",
+      "description": "A Triceratops charges to defend its nest! Its horns are lowered!",
       "action": {
         "type": "battle",
-        "creatureId": "apatosaurus"
+        "creatureId": "triceratops"
       }
     },
     {
       "number": 7,
-      "description": "You discover a clutch of perfectly preserved eggs.",
+      "description": "You discover a clutch of perfectly preserved eggs — a remarkable find!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -69,7 +69,7 @@
     },
     {
       "number": 8,
-      "description": "You collect egg specimens.",
+      "description": "You carefully collect egg specimens for study back at camp.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -77,7 +77,7 @@
     },
     {
       "number": 9,
-      "description": "A stampede! You must flee!",
+      "description": "A stampede! The entire herd panics and you must flee the hatchery!",
       "action": {
         "type": "exit"
       },
@@ -85,7 +85,7 @@
     },
     {
       "number": 10,
-      "description": "You find a quiet observation spot.",
+      "description": "You find a quiet observation spot and continue your research.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -93,14 +93,14 @@
     },
     {
       "number": 11,
-      "description": "An event triggers as a predator approaches.",
+      "description": "An event unfolds as a predator approaches the hatchery!",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 12,
-      "description": "A Megalosaurus raids the nests!",
+      "description": "A Megalosaurus raids the nests, drawn by the scent of eggs! Battle!",
       "action": {
         "type": "battle",
         "creatureId": "megalosaurus"
@@ -108,7 +108,7 @@
     },
     {
       "number": 13,
-      "description": "You film the aftermath of the raid.",
+      "description": "You film the aftermath of the predator raid on the hatchery!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -117,7 +117,7 @@
     },
     {
       "number": 14,
-      "description": "You document the entire hatchery ecosystem.",
+      "description": "You document the entire hatchery ecosystem in meticulous detail.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -125,7 +125,7 @@
     },
     {
       "number": 15,
-      "description": "Your hatchery research is complete. Adventure complete!",
+      "description": "Your research at the Triceratops Hatchery is complete. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3
