@@ -4,24 +4,26 @@
   "landmarkId": "landmark-pterodactyl-rookery",
   "totalFrames": 15,
   "usefulTools": [
-    "flashlight",
-    "machete"
+    "specimenCage",
+    "binoculars",
+    "rifle"
   ],
   "experienceCardBonus": {
-    "flashlight": 1,
-    "machete": 1
+    "specimenCage": 1,
+    "binoculars": 1,
+    "rifle": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "You push through dense undergrowth toward the den.",
+      "description": "Your expedition approaches the Pterodactyl Rookery. Shadows of great winged creatures circle overhead.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "Giant millipede tracks mark the trail.",
+      "description": "You observe the pterodactyls from cover and document their behavior.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,7 +31,7 @@
     },
     {
       "number": 3,
-      "description": "You discover shed exoskeletons.",
+      "description": "You discover a nesting ledge littered with bones and eggshells.",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -37,15 +39,15 @@
     },
     {
       "number": 4,
-      "description": "An Arthropleura lunges from the undergrowth!",
+      "description": "A Pterodactyl dives at you, defending its territory!",
       "action": {
         "type": "battle",
-        "creatureId": "arthropleura"
+        "creatureId": "pterodactyl"
       }
     },
     {
       "number": 5,
-      "description": "Camera opportunity — the creature in its natural den.",
+      "description": "You film the pterodactyls soaring above their rookery — spectacular footage!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -54,7 +56,7 @@
     },
     {
       "number": 6,
-      "description": "You enter a network of burrows.",
+      "description": "You climb higher among the nesting cliffs and collect specimen data.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -62,7 +64,7 @@
     },
     {
       "number": 7,
-      "description": "A tunnel collapses! Retreat!",
+      "description": "A rockslide! You tumble back 2 spaces.",
       "action": {
         "type": "moveBackward",
         "frames": 2
@@ -70,7 +72,7 @@
     },
     {
       "number": 8,
-      "description": "You find a chamber full of eggs.",
+      "description": "You find a nest with intact pterodactyl eggs!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -78,22 +80,22 @@
     },
     {
       "number": 9,
-      "description": "Another Arthropleura defends its young!",
+      "description": "Another Pterodactyl attacks to defend its young!",
       "action": {
         "type": "battle",
-        "creatureId": "arthropleura"
+        "creatureId": "pterodactyl"
       }
     },
     {
       "number": 10,
-      "description": "You discover preserved plant matter in the burrow.",
+      "description": "An unexpected event disrupts your expedition!",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 11,
-      "description": "You find an ancient tool left by a previous explorer.",
+      "description": "You discover preserved remains in the rookery.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -101,7 +103,7 @@
     },
     {
       "number": 12,
-      "description": "Camera opportunity — juvenile arthropleura feeding.",
+      "description": "You photograph a pterodactyl feeding its young — extraordinary!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -110,7 +112,7 @@
     },
     {
       "number": 13,
-      "description": "You collect valuable specimens.",
+      "description": "You carefully capture a live hatchling in your specimen cage!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -118,7 +120,7 @@
     },
     {
       "number": 14,
-      "description": "You carefully document the burrow system.",
+      "description": "You document the full extent of the rookery from the highest ledge.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -126,7 +128,7 @@
     },
     {
       "number": 15,
-      "description": "You emerge with groundbreaking findings. Adventure complete!",
+      "description": "You descend from the Pterodactyl Rookery with invaluable specimens and data. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3
