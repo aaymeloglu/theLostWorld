@@ -223,19 +223,94 @@ export interface CornerMarkerLayout {
 }
 
 /**
- * Convert a normalized track entry into absolute canvas bounds.
+ * Compute track square bounds from the square's index and side,
+ * tiling perfectly with no overlaps.
+ *
+ * Track geometry (normalized coordinates):
+ *   outer rect: left=0.015 right=0.985 top=0.035 bottom=0.975
+ *   corner size: 0.11 × 0.11
+ *   8 non-corner squares per side, filling the gap between corners
  */
 export function getTrackSquareBounds(
-  square: Pick<MovementTrackSquare, 'x' | 'y' | 'width' | 'height'>,
+  square: Pick<MovementTrackSquare, 'index' | 'side' | 'isCorner'>,
   boardLeft: number,
   boardTop: number,
   boardWidth: number,
   boardHeight: number,
 ): TrackSquareBounds {
-  const width = square.width * boardWidth
-  const height = square.height * boardHeight
-  const centerX = boardLeft + square.x * boardWidth
-  const centerY = boardTop + square.y * boardHeight
+  const CORNER = 0.11
+  // Outer edges of the track rectangle
+  const L = 0.015, R = 0.985, T = 0.035, B = 0.975
+  // Inner edges where non-corner squares begin/end
+  const innerL = L + CORNER   // 0.125
+  const innerR = R - CORNER   // 0.875
+  const innerT = T + CORNER   // 0.145
+  const innerB = B - CORNER   // 0.865
+
+  const hSpan = innerR - innerL  // horizontal gap for 8 squares
+  const vSpan = innerB - innerT  // vertical gap for 8 squares
+  const sqW = hSpan / 8          // width of each horizontal square
+  const sqH = vSpan / 8          // height of each vertical square
+
+  let nx: number, ny: number, nw: number, nh: number
+
+  if (square.isCorner) {
+    nw = CORNER
+    nh = CORNER
+    switch (square.index) {
+      case 0:  nx = R - CORNER / 2; ny = B - CORNER / 2; break  // bottom-right
+      case 9:  nx = L + CORNER / 2; ny = B - CORNER / 2; break  // bottom-left
+      case 18: nx = L + CORNER / 2; ny = T + CORNER / 2; break  // top-left
+      case 27: nx = R - CORNER / 2; ny = T + CORNER / 2; break  // top-right
+      default: nx = 0.5; ny = 0.5
+    }
+  } else {
+    switch (square.side) {
+      case 'bottom': {
+        // indices 1-8, right to left
+        const pos = square.index - 1
+        nw = sqW
+        nh = CORNER
+        nx = innerR - (pos + 0.5) * sqW
+        ny = B - CORNER / 2
+        break
+      }
+      case 'left': {
+        // indices 10-17, bottom to top
+        const pos = square.index - 10
+        nw = CORNER
+        nh = sqH
+        nx = L + CORNER / 2
+        ny = innerB - (pos + 0.5) * sqH
+        break
+      }
+      case 'top': {
+        // indices 19-26, left to right
+        const pos = square.index - 19
+        nw = sqW
+        nh = CORNER
+        nx = innerL + (pos + 0.5) * sqW
+        ny = T + CORNER / 2
+        break
+      }
+      case 'right': {
+        // indices 28-35, top to bottom
+        const pos = square.index - 28
+        nw = CORNER
+        nh = sqH
+        nx = R - CORNER / 2
+        ny = innerT + (pos + 0.5) * sqH
+        break
+      }
+      default:
+        nx = 0.5; ny = 0.5; nw = 0.1; nh = 0.1
+    }
+  }
+
+  const width = nw * boardWidth
+  const height = nh * boardHeight
+  const centerX = boardLeft + nx * boardWidth
+  const centerY = boardTop + ny * boardHeight
 
   return {
     left: centerX - width / 2,
@@ -451,9 +526,9 @@ function drawCornerDirectionMarker(
 }
 
 /**
- * Draw a movement track square.
+ * Draw the background fill and border of a track square.
  */
-export function drawTrackSquare(
+export function drawTrackSquareBackground(
   ctx: CanvasRenderingContext2D,
   square: MovementTrackSquare,
   bounds: TrackSquareBounds,
@@ -471,7 +546,16 @@ export function drawTrackSquare(
     ctx.lineWidth = 2
     ctx.strokeRect(bounds.left + 2, bounds.top + 2, bounds.width - 4, bounds.height - 4)
   }
+}
 
+/**
+ * Draw the label, badge, and corner marker of a track square (foreground).
+ */
+export function drawTrackSquareForeground(
+  ctx: CanvasRenderingContext2D,
+  square: MovementTrackSquare,
+  bounds: TrackSquareBounds,
+) {
   drawTrackLabel(ctx, bounds, square)
   drawTrackAllowanceBadge(ctx, bounds, square.movementAllowance)
 

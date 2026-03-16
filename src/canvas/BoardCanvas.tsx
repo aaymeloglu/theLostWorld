@@ -22,7 +22,8 @@ import {
   drawPlayerPawn,
   drawCreatureMarker,
   getTrackSquareBounds,
-  drawTrackSquare,
+  drawTrackSquareBackground,
+  drawTrackSquareForeground,
   drawTrackPlayerMarker,
 } from './hexRenderer'
 import { preloadCreatureIcons, getCreaturePortraitUrl } from './creatureImages'
@@ -246,6 +247,8 @@ export function BoardCanvas({
     ctx.lineWidth = 2
     ctx.strokeRect(layout.trackLeft, layout.trackTop, layout.trackWidth, layout.trackHeight)
 
+    // Pass 1: draw all square backgrounds so overlapping edges are settled
+    const trackBounds: ReturnType<typeof getTrackSquareBounds>[] = []
     for (let i = 0; i < MOVEMENT_TRACK.length; i++) {
       const sq = MOVEMENT_TRACK[i]
       const bounds = getTrackSquareBounds(
@@ -255,9 +258,16 @@ export function BoardCanvas({
         layout.trackWidth,
         layout.trackHeight,
       )
-      const isHighlighted = validTrackSet.has(i)
+      trackBounds.push(bounds)
+      drawTrackSquareBackground(ctx, sq, bounds, validTrackSet.has(i))
+    }
 
-      drawTrackSquare(ctx, sq, bounds, isHighlighted)
+    // Pass 2: draw labels, badges, and player markers on top
+    for (let i = 0; i < MOVEMENT_TRACK.length; i++) {
+      const sq = MOVEMENT_TRACK[i]
+      const bounds = trackBounds[i]
+
+      drawTrackSquareForeground(ctx, sq, bounds)
 
       const playersHere = playersByTrack[i]
       if (playersHere) {
