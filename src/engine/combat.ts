@@ -351,7 +351,10 @@ function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): voi
         player.tools.splice(idx, 1)
       }
     } else if (choice.type === 'ally') {
-      // TODO: track ally uses when ally system is implemented
+      const idx = choice.allyIndex
+      if (idx >= 0 && idx < player.allies.length) {
+        player.allies.splice(idx, 1)
+      }
     }
   }
 }

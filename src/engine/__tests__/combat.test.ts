@@ -575,3 +575,50 @@ describe('Chase Track', () => {
     })
   })
 })
+
+// ---------------------------------------------------------------------------
+// Ally usage tracking in combat
+// ---------------------------------------------------------------------------
+
+describe('Ally usage in combat', () => {
+  it('removes ally from player after use in combat', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'indianCaves',
+      pawnInCamp: false,
+    })
+    state.players[0].allies = ['indianAlly']
+    state.creaturePositions['pterodactyl'] = 'indianCaves'
+
+    const result = resolveCombat(
+      state,
+      'pterodactyl',
+      0,
+      [{ type: 'ally', allyIndex: 0 }],
+      1,
+      [6, 6],
+    )
+    expect(result.state.players[0].allies).not.toContain('indianAlly')
+  })
+
+  it('removes only the specified ally when player has multiple allies', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'indianCaves',
+      pawnInCamp: false,
+    })
+    state.players[0].allies = ['indianAlly', 'apemenAlly']
+    state.creaturePositions['pterodactyl'] = 'indianCaves'
+
+    const result = resolveCombat(
+      state,
+      'pterodactyl',
+      0,
+      [{ type: 'ally', allyIndex: 1 }],
+      1,
+      [6, 6],
+    )
+    expect(result.state.players[0].allies).toContain('indianAlly')
+    expect(result.state.players[0].allies).not.toContain('apemenAlly')
+  })
+})
