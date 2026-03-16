@@ -4,24 +4,24 @@
   "landmarkId": "landmark-stegosaurus-meadow",
   "totalFrames": 15,
   "usefulTools": [
-    "machete",
+    "rope",
     "specimenCage"
   ],
   "experienceCardBonus": {
-    "machete": 2,
+    "rope": 1,
     "specimenCage": 1
   },
   "frames": [
     {
       "number": 1,
-      "description": "Tall grass sways in a warm breeze across the meadow.",
+      "description": "Your expedition enters the Stegosaurus Meadow. Tall grass sways in a warm breeze across the open plain.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 2,
-      "description": "You spot Stegosaurus grazing in the distance.",
+      "description": "You spot a herd of Stegosaurus grazing peacefully in the distance.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -29,14 +29,14 @@
     },
     {
       "number": 3,
-      "description": "You approach cautiously through the ferns.",
+      "description": "You approach the herd cautiously through the tall ferns, staying downwind.",
       "action": {
         "type": "nothing"
       }
     },
     {
       "number": 4,
-      "description": "Camera opportunity — a Stegosaurus silhouette at sunset.",
+      "description": "You film a magnificent Stegosaurus silhouetted against the sky!",
       "action": {
         "type": "filming",
         "vpAmount": 2
@@ -45,7 +45,7 @@
     },
     {
       "number": 5,
-      "description": "A Stegosaurus charges to protect its young!",
+      "description": "A Stegosaurus charges to protect its young! Its tail plates flash as it attacks!",
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
@@ -53,7 +53,7 @@
     },
     {
       "number": 6,
-      "description": "You find a watering hole with many species.",
+      "description": "You find a watering hole where many species gather. Valuable observations!",
       "action": {
         "type": "gainVP",
         "amount": 1
@@ -61,7 +61,7 @@
     },
     {
       "number": 7,
-      "description": "You collect plant samples.",
+      "description": "You collect rare plant samples from the meadow floor.",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -69,7 +69,7 @@
     },
     {
       "number": 8,
-      "description": "A sinkhole! You fall back.",
+      "description": "A hidden sinkhole! You stumble and fall back. Go back 2 spaces.",
       "action": {
         "type": "moveBackward",
         "frames": 2
@@ -77,7 +77,7 @@
     },
     {
       "number": 9,
-      "description": "You discover Stegosaurus nests.",
+      "description": "You discover Stegosaurus nesting grounds with intact eggs!",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -85,7 +85,7 @@
     },
     {
       "number": 10,
-      "description": "An Iguanodon wanders into view.",
+      "description": "An Iguanodon wanders into view and attacks!",
       "action": {
         "type": "battle",
         "creatureId": "iguanodon"
@@ -93,14 +93,14 @@
     },
     {
       "number": 11,
-      "description": "An event card triggers.",
+      "description": "Something unexpected happens in the meadow.",
       "action": {
         "type": "drawEventCard"
       }
     },
     {
       "number": 12,
-      "description": "You film the nesting behavior.",
+      "description": "You film the remarkable nesting behavior of the Stegosaurus herd!",
       "action": {
         "type": "filming",
         "vpAmount": 1
@@ -109,7 +109,7 @@
     },
     {
       "number": 13,
-      "description": "You collect tail spike fragments.",
+      "description": "You collect Stegosaurus tail spike fragments — excellent specimens!",
       "action": {
         "type": "drawExperienceCard",
         "count": 1
@@ -117,7 +117,7 @@
     },
     {
       "number": 14,
-      "description": "You document seasonal migration patterns.",
+      "description": "You document the seasonal migration patterns of the herd.",
       "action": {
         "type": "gainVP",
         "amount": 2
@@ -125,7 +125,7 @@
     },
     {
       "number": 15,
-      "description": "Your meadow survey is complete. Adventure complete!",
+      "description": "Your survey of the Stegosaurus Meadow is complete. Adventure complete!",
       "action": {
         "type": "gainVP",
         "amount": 3
