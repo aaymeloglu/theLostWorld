@@ -10,7 +10,7 @@
 import type { GameState, PendingEventResolution } from './gameState'
 import eventCardsData from './eventCards.json'
 import { initializeChase } from './combat'
-import { getHex, hexDistance } from './hexMap'
+import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { TOOLS, type ToolId } from './tools'
 
 // ---------------------------------------------------------------------------
@@ -147,7 +147,7 @@ export function getEventCard(id: string): EventCard {
 // Deck Creation (shuffled)
 // ---------------------------------------------------------------------------
 
-import { shuffle } from './utils'
+import { shuffle, reshuffleDeckIfEmpty } from './utils'
 
 export function createExperienceDeck(): string[] {
   return shuffle(EXPERIENCE_CARDS.map((c) => c.id))
@@ -173,13 +173,9 @@ export function drawExperienceCard(state: GameState, playerIndex: number): GameS
   const player = newState.players[playerIndex]
 
   // Reshuffle discard if deck is empty
+  reshuffleDeckIfEmpty(newState.experienceDeck, newState.experienceDiscard)
   if (newState.experienceDeck.length === 0) {
-    if (newState.experienceDiscard.length === 0) {
-      // No cards available at all
-      return newState
-    }
-    newState.experienceDeck = shuffle(newState.experienceDiscard)
-    newState.experienceDiscard = []
+    return newState
   }
 
   const cardId = newState.experienceDeck.shift()!
@@ -214,12 +210,9 @@ export function drawEventCard(state: GameState, playerIndex: number): GameState 
   const newState = structuredClone(state)
   const player = newState.players[playerIndex]
 
+  reshuffleDeckIfEmpty(newState.eventDeck, newState.eventDiscard)
   if (newState.eventDeck.length === 0) {
-    if (newState.eventDiscard.length === 0) {
-      return newState
-    }
-    newState.eventDeck = shuffle(newState.eventDiscard)
-    newState.eventDiscard = []
+    return newState
   }
 
   const cardId = newState.eventDeck.shift()!
@@ -764,13 +757,7 @@ function isPlayerAtRequiredHex(state: GameState, player: GameState['players'][nu
 }
 
 function isPlayerOnWaterHex(state: GameState, player: GameState['players'][number]): boolean {
-  const hex = getHex(player.pawnHexId)
-  return Boolean(
-    hex?.isLakeshore ||
-    hex?.landmarkId === 'centralLake' ||
-    hex?.landmarkId === 'marsh' ||
-    state.revealedHexes[player.pawnHexId] === 'centralLake',
-  )
+  return isWaterHex(player.pawnHexId) || state.revealedHexes[player.pawnHexId] === 'centralLake'
 }
 
 function findRevealedHexForTile(state: GameState, tileId: string): string | null {

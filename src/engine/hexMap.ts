@@ -203,3 +203,11 @@ export function getHexesByLandmarkId(landmarkId: LandmarkId): Hex {
 export function getUnexploredSiteHexIds(): string[] {
   return unexploredSiteHexIds
 }
+
+/**
+ * Check if a hex is a water hex (lakeshore, Central Lake, or Marsh).
+ */
+export function isWaterHex(hexId: string): boolean {
+  const hex = getHex(hexId)
+  return Boolean(hex?.isLakeshore || hex?.landmarkId === 'centralLake' || hex?.landmarkId === 'marsh')
+}

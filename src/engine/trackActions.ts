@@ -80,10 +80,7 @@ export function resolveTrackAction(
 
     case 'experience': {
       // Draw one Experience Card from the deck
-      if (next.experienceDeck.length === 0 && next.experienceDiscard.length > 0) {
-        next.experienceDeck = shuffle([...next.experienceDiscard])
-        next.experienceDiscard = []
-      }
+      reshuffleDeckIfEmpty(next.experienceDeck, next.experienceDiscard)
       if (next.experienceDeck.length > 0) {
         const cardId = next.experienceDeck.shift()!
         player.experienceCards.push(cardId)
@@ -102,10 +99,7 @@ export function resolveTrackAction(
 
     case 'event': {
       // Draw one Event Card from the deck (uses drawEventCard logic from cards.ts)
-      if (next.eventDeck.length === 0 && next.eventDiscard.length > 0) {
-        next.eventDeck = shuffle([...next.eventDiscard])
-        next.eventDiscard = []
-      }
+      reshuffleDeckIfEmpty(next.eventDeck, next.eventDiscard)
       if (next.eventDeck.length > 0) {
         const cardId = next.eventDeck[0]
         const card = getEventCard(cardId)
@@ -154,4 +148,4 @@ export function resolveTrackAction(
   return next
 }
 
-import { shuffle } from './utils'
+import { reshuffleDeckIfEmpty } from './utils'

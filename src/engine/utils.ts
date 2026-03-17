@@ -13,3 +13,14 @@ export function shuffle<T>(arr: T[]): T[] {
   }
   return result
 }
+
+/**
+ * If `deck` is empty and `discard` has cards, shuffle discard into deck.
+ * Mutates both arrays in-place.
+ */
+export function reshuffleDeckIfEmpty<T>(deck: T[], discard: T[]): void {
+  if (deck.length === 0 && discard.length > 0) {
+    deck.push(...shuffle(discard))
+    discard.length = 0
+  }
+}

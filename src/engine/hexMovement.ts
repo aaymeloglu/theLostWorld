@@ -144,16 +144,16 @@ export function getHexPath(
   const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
   const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
 
-  // BFS with path tracking
+  // BFS with parent pointer map (avoids O(n²) array copies)
   const visited = new Set<string>([fromHex])
-  const queue: [string, string[]][] = [[fromHex, [fromHex]]]
+  const parent = new Map<string, string>()
+  const queue: string[] = [fromHex]
 
   while (queue.length > 0) {
-    const [currentHex, path] = queue.shift()!
+    const currentHex = queue.shift()!
 
     // If current hex blocks passage (and is not the start), cannot continue
     if (currentHex !== fromHex && isBlockingHex(currentHex, unexploredSet, creatureHexes)) {
-      // We already added this hex as a destination — but can't go further
       continue
     }
 
@@ -161,11 +161,21 @@ export function getHexPath(
       if (visited.has(neighbor)) continue
       if (!canEnterHex(neighbor, hasCanoe)) continue
 
-      const newPath = [...path, neighbor]
-      if (neighbor === toHex) return newPath
-
       visited.add(neighbor)
-      queue.push([neighbor, newPath])
+      parent.set(neighbor, currentHex)
+
+      if (neighbor === toHex) {
+        // Reconstruct path from parent pointers
+        const path: string[] = [neighbor]
+        let node = neighbor
+        while (parent.has(node)) {
+          node = parent.get(node)!
+          path.push(node)
+        }
+        return path.reverse()
+      }
+
+      queue.push(neighbor)
     }
   }
 
