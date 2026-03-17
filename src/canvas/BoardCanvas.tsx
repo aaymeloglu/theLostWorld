@@ -4,7 +4,7 @@
  * The canvas is responsive and fills the available center space.
  */
 
-import { useRef, useEffect, useCallback, useState } from 'react'
+import { useRef, useEffect, useCallback, useState, useMemo } from 'react'
 import type { GameState } from '../engine/gameState'
 import { HEX_MAP } from '../engine/hexMap'
 import type { Hex } from '../engine/hexMap'
@@ -12,6 +12,7 @@ import { MOVEMENT_TRACK } from '../engine/board'
 import { CREATURES } from '../engine/creatures'
 import type { CreatureId } from '../engine/creatures'
 import { getTileById } from '../engine/tiles'
+import { getHexesWithUnexploredTiles, getHexesWithCreatures } from '../engine/hexMovement'
 import { COLORS, FONTS } from '../styles/theme'
 import {
   hexToPixel,
@@ -156,39 +157,39 @@ export function BoardCanvas({
     preloadCreatureIcons().then(() => setIconsReady(true))
   }, [])
 
-  // Build a set of hexIds with unexplored tiles
-  const unexploredSet = new Set(
-    Object.keys(gameState.unexploredTileAssignments).filter(
-      (hexId) => !gameState.revealedHexes[hexId],
-    ),
+  // Memoized lookup tables — only recompute when underlying data changes
+  const unexploredSet = useMemo(
+    () => new Set(getHexesWithUnexploredTiles(gameState)),
+    [gameState.unexploredTileAssignments, gameState.revealedHexes],
   )
 
-  // Build creature-hex lookup
-  const creaturesByHex: Record<string, string[]> = {}
-  for (const [creatureId, hexId] of Object.entries(gameState.creaturePositions)) {
-    if (!hexId) continue
-    if (!creaturesByHex[hexId]) creaturesByHex[hexId] = []
-    creaturesByHex[hexId].push(creatureId)
-  }
+  const creaturesByHex = useMemo(
+    () => getHexesWithCreatures(gameState),
+    [gameState.creaturePositions],
+  )
 
-  // Build player-hex lookup for plateau pawns
-  const playersByHex: Record<string, number[]> = {}
-  for (let i = 0; i < gameState.players.length; i++) {
-    const p = gameState.players[i]
-    if (!playersByHex[p.pawnHexId]) playersByHex[p.pawnHexId] = []
-    playersByHex[p.pawnHexId].push(i)
-  }
+  const playersByHex = useMemo(() => {
+    const result: Record<string, number[]> = {}
+    for (let i = 0; i < gameState.players.length; i++) {
+      const p = gameState.players[i]
+      if (!result[p.pawnHexId]) result[p.pawnHexId] = []
+      result[p.pawnHexId].push(i)
+    }
+    return result
+  }, [gameState.players])
 
-  // Build player-track lookup
-  const playersByTrack: Record<number, number[]> = {}
-  for (let i = 0; i < gameState.players.length; i++) {
-    const pos = gameState.players[i].movementTrackPosition
-    if (!playersByTrack[pos]) playersByTrack[pos] = []
-    playersByTrack[pos].push(i)
-  }
+  const playersByTrack = useMemo(() => {
+    const result: Record<number, number[]> = {}
+    for (let i = 0; i < gameState.players.length; i++) {
+      const pos = gameState.players[i].movementTrackPosition
+      if (!result[pos]) result[pos] = []
+      result[pos].push(i)
+    }
+    return result
+  }, [gameState.players])
 
-  const validTrackSet = new Set(validTrackMoves)
-  const validHexSet = new Set(validHexMoves)
+  const validTrackSet = useMemo(() => new Set(validTrackMoves), [validTrackMoves])
+  const validHexSet = useMemo(() => new Set(validHexMoves), [validHexMoves])
 
   // Compute layout dimensions
   const getLayout = useCallback((width: number, height: number) => {

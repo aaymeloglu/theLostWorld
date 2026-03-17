@@ -7,7 +7,7 @@ import { createInitialGameState, type GameState, type GameSetupOptions } from '.
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice as rollDiceEngine } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
-import { getValidHexMoves } from '../engine/hexMovement'
+import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
@@ -201,9 +201,7 @@ export function useGameController(): GameController {
       if (!player.pawnInCamp) {
         const square = getSquare(player.movementTrackPosition)
         if (square.type === 'climbTree') {
-          validHexMoves = Object.keys(gameState.unexploredTileAssignments).filter(
-            (hexId) => !gameState.revealedHexes[hexId],
-          )
+          validHexMoves = getHexesWithUnexploredTiles(gameState)
         } else if (square.type === 'moveCreature') {
           validHexMoves = Object.values(gameState.creaturePositions).filter(
             (hexId) => hexId !== '',

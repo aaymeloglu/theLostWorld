@@ -13,7 +13,7 @@ import {
   type AdventureEffect,
   type AdventureFrame,
 } from './adventureData'
-import { getHex } from './hexMap'
+import { getHex, isWaterHex } from './hexMap'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -61,11 +61,6 @@ export function getAvailableAdventureId(
   }
 
   return null
-}
-
-function isWaterHex(hexId: string): boolean {
-  const hex = getHex(hexId)
-  return Boolean(hex?.isLakeshore || hex?.landmarkId === 'centralLake' || hex?.landmarkId === 'marsh')
 }
 
 function consumeAdventureAmmo(

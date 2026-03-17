@@ -9,7 +9,7 @@ import type { GameState, TurnPhase } from './gameState'
 import { advanceAdventure, getAvailableAdventureId, startAdventure } from './adventures'
 import { getExperienceCard, playExperienceCard } from './cards'
 import { applyHazardReentry, revealTile } from './exploration'
-import { getHex } from './hexMap'
+import { isWaterHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
 
 // --- TurnAction discriminated union ---
@@ -143,8 +143,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
 
 function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
   const player = state.players[state.currentPlayerIndex]
-  const target = getHex(targetHex)
-  if (target?.isLakeshore || target?.landmarkId === 'centralLake' || target?.landmarkId === 'marsh') {
+  if (isWaterHex(targetHex)) {
     player.mustEndTurnInWater = false
   }
 
