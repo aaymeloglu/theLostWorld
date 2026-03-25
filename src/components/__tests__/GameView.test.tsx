@@ -27,6 +27,14 @@ vi.mock('../SaveLoadDialog', () => ({
   SaveLoadDialog: () => null,
 }))
 
+const combatNoops = {
+  onRollCombatCreatureDie: () => {},
+  onFightCombat: () => {},
+  onContinueCombat: () => {},
+  onRollChaseDice: () => {},
+  onAutoResolveChase: () => {},
+}
+
 describe('GameView reveal banner', () => {
   const gameState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
 
@@ -44,6 +52,7 @@ describe('GameView reveal banner', () => {
         onRollDice={() => {}}
         onRollAdventureDie={() => {}}
         onDispatch={() => {}}
+        {...combatNoops}
       />,
     )
 
@@ -63,6 +72,7 @@ describe('GameView reveal banner', () => {
         onRollDice={() => {}}
         onRollAdventureDie={() => {}}
         onDispatch={() => {}}
+        {...combatNoops}
       />,
     )
 
@@ -83,6 +93,7 @@ describe('GameView reveal banner', () => {
         onRollDice={() => {}}
         onRollAdventureDie={() => {}}
         onDispatch={() => {}}
+        {...combatNoops}
       />,
     )
 
@@ -108,6 +119,7 @@ describe('GameView reveal banner', () => {
         onRollDice={() => {}}
         onRollAdventureDie={() => {}}
         onDispatch={() => {}}
+        {...combatNoops}
       />,
     )
 
