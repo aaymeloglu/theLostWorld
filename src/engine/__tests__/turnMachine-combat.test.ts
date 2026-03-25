@@ -122,3 +122,83 @@ describe('advanceChase action', () => {
     ).toThrow(/Invalid action/)
   })
 })
+
+describe('full combat flow', () => {
+  it('goes through weaponSelect → result → continueCombat back to adventure', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'weaponSelect'
+    state.combatCreatureDieRoll = 1
+    state.pendingCreatureAttack = { creatureId: 'pterodactyl', playerIndex: 0 }
+    state.players[0].pawnHexId = 'hex_1'
+    state.players[0].pawnInCamp = false
+    state.players[0].currentAdventure = 'E'
+    state.players[0].currentAdventureFrame = 5
+
+    // Fight with no weapons — pterodactyl (str 2 + roll 1 = 3) vs expedition (roll 6 = 6) → WIN
+    const afterFight = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [],
+      expeditionDieRolls: [6],
+    })
+    expect(afterFight.combatSubPhase).toBe('result')
+    expect(afterFight.lastCombatResult!.outcome).toBe('win')
+    expect(afterFight.turnPhase).toBe('combat')
+
+    // Continue after winning — should return to adventure
+    const afterContinue = advanceTurn(afterFight, { type: 'continueCombat' })
+    expect(afterContinue.turnPhase).toBe('adventure')
+    expect(afterContinue.combatSubPhase).toBeNull()
+    expect(afterContinue.pendingCreatureAttack).toBeNull()
+    expect(afterContinue.lastCombatResult).toBeNull()
+    expect(afterContinue.combatCreatureDieRoll).toBeNull()
+  })
+
+  it('transitions to chase on combat loss', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'weaponSelect'
+    state.combatCreatureDieRoll = 6
+    state.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: 0 }
+    state.players[0].pawnHexId = 'hex_1'
+    state.players[0].pawnInCamp = false
+
+    // Fight T-Rex (str 8 + roll 6 = 14) with bare hands (roll 1 = 1) → LOSE
+    const afterFight = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [],
+      expeditionDieRolls: [1],
+    })
+    expect(afterFight.lastCombatResult!.outcome).toBe('lose')
+    expect(afterFight.combatSubPhase).toBe('result')
+
+    // Continue — should transition to chase
+    const afterContinue = advanceTurn(afterFight, { type: 'continueCombat' })
+    expect(afterContinue.turnPhase).toBe('chase')
+    expect(afterContinue.chaseState).not.toBeNull()
+    expect(afterContinue.chaseState!.pursuingCreatureId).toBe('tyrannosaurus')
+    expect(afterContinue.combatSubPhase).toBeNull()
+  })
+
+  it('clears combat state completely after continueCombat', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'weaponSelect'
+    state.combatCreatureDieRoll = 1
+    state.pendingCreatureAttack = { creatureId: 'pterodactyl', playerIndex: 0 }
+    state.players[0].pawnHexId = 'hex_1'
+    state.players[0].pawnInCamp = false
+
+    const afterFight = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [],
+      expeditionDieRolls: [6],
+    })
+    const afterContinue = advanceTurn(afterFight, { type: 'continueCombat' })
+
+    expect(afterContinue.combatSubPhase).toBeNull()
+    expect(afterContinue.combatCreatureDieRoll).toBeNull()
+    expect(afterContinue.lastCombatResult).toBeNull()
+    expect(afterContinue.pendingCreatureAttack).toBeNull()
+  })
+})
