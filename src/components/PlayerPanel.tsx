@@ -3,10 +3,11 @@
  * summaries of other players below.
  */
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import type { PlayerState } from '../engine/gameState'
 import { TOOLS } from '../engine/tools'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
+import { CardInventoryPopover } from './CardInventoryPopover'
 import styles from './PlayerPanel.module.css'
 
 const EMPTY_EXPANDED_IDS = new Set<number>()
@@ -96,6 +97,19 @@ function PlayerDetail({
   compact?: boolean
 }) {
   const color = PLAYER_COLOR_MAP[player.color]
+  const [cardsOpen, setCardsOpen] = useState(false)
+  const cardsRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!cardsOpen) return
+    function handleClick(e: MouseEvent) {
+      if (cardsRef.current && !cardsRef.current.contains(e.target as Node)) {
+        setCardsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [cardsOpen])
 
   return (
     <>
@@ -159,13 +173,21 @@ function PlayerDetail({
 
       <div className={styles.section}>
         <h4 className={styles.sectionTitle}>Cards</h4>
-        <div className={styles.cardCounts}>
-          <span className={styles.cardCount}>
-            Exp: {player.experienceCards.length}
-          </span>
-          <span className={styles.cardCount}>
-            Evt: {player.eventCards.length}
-          </span>
+        <div className={styles.cardsWrapper} ref={cardsRef}>
+          <button
+            className={styles.cardCountsButton}
+            onClick={() => setCardsOpen((o) => !o)}
+            aria-expanded={cardsOpen}
+          >
+            <span>Exp: {player.experienceCards.length}</span>
+            <span>Evt: {player.eventCards.length}</span>
+          </button>
+          {cardsOpen && (
+            <CardInventoryPopover
+              experienceCardIds={player.experienceCards}
+              eventCardIds={player.eventCards}
+            />
+          )}
         </div>
       </div>
 
