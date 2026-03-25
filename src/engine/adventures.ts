@@ -303,6 +303,11 @@ function resolveFrameAction(
 
       case 'battle':
         state.turnPhase = 'combat'
+        state.combatSubPhase = 'creatureRoll'
+        state.pendingCreatureAttack = {
+          creatureId: effect.target,
+          playerIndex,
+        }
         startedCombat = true
         state.gameLog.push(
           `${player.name} encounters a ${effect.target}! Battle begins!`,
