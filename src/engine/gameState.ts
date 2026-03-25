@@ -156,6 +156,13 @@ export interface GameState {
   currentDiceRoll: [number, number] | null
   chaseState: ChaseState | null
   pendingCreatureAttack: { creatureId: string; playerIndex: number } | null
+  combatSubPhase: 'creatureRoll' | 'weaponSelect' | 'result' | null
+  combatCreatureDieRoll: number | null
+  lastCombatResult: {
+    outcome: 'win' | 'lose' | 'draw'
+    creatureStrength: number
+    expeditionStrength: number
+  } | null
   pendingEventResolution: PendingEventResolution | null
   gameOver: boolean
   winnerId: number | null
@@ -295,6 +302,9 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     currentDiceRoll: null,
     chaseState: null,
     pendingCreatureAttack: null,
+    combatSubPhase: null,
+    combatCreatureDieRoll: null,
+    lastCombatResult: null,
     pendingEventResolution: null,
     gameOver: false,
     winnerId: null,
