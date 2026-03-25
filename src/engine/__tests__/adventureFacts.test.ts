@@ -10,6 +10,9 @@ describe('Adventure source facts', () => {
       'Carnivores hunt here!',
       'Battle Tyrannosaurus.',
     ])
+    expect(frame.artDescription).toBe(
+      "A towering Tyrannosaurus charges tiny explorers through reeds at the swamp's edge.",
+    )
     expect(frame.effects).toContainEqual({
       type: 'battle',
       target: 'tyrannosaurus',
@@ -76,6 +79,9 @@ describe('Adventure source facts', () => {
       'The Volcano erupts.',
       'Exit Adventure.',
     ])
+    expect(frame.artDescription).toBe(
+      'An erupting volcano towers above dark jungle silhouettes, ash billowing across the sky.',
+    )
     expect(frame.effects).toContainEqual({
       type: 'exitAdventure',
     })
@@ -180,6 +186,9 @@ describe('Adventure source facts', () => {
       'Chased from the nest!',
       'Battle Triceratops; complete Adventure.',
     ])
+    expect(frame.artDescription).toBe(
+      'A triceratops head fills the frame as an explorer flees across the clearing.',
+    )
     expect(frame.effects).toContainEqual({
       type: 'battle',
       target: 'triceratops',
@@ -205,6 +214,9 @@ describe('Adventure source facts', () => {
       'Collect eggs.',
       'Score 8 VP; complete Adventure.',
     ])
+    expect(frame.artDescription).toBe(
+      'Three expedition members gather oversized eggs, posed together in a brushy clearing.',
+    )
     expect(frame.effects).toContainEqual({
       type: 'gainVP',
       amount: 8,

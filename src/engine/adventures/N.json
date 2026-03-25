@@ -27,7 +27,8 @@
       "action": {
         "type": "exit"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "An explorer dangles in a rope snare beneath a sturdy tree branch."
     },
     {
       "number": 2,
@@ -45,7 +46,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A giant beaver prowls through low brush, shown in broad side profile."
     },
     {
       "number": 3,
@@ -62,7 +64,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A dark flying reptile swoops overhead as expedition members duck and point."
     },
     {
       "number": 4,
@@ -80,7 +83,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Two explorers kneel beside fresh tracks, pointing across the scrubby clearing."
     },
     {
       "number": 5,
@@ -98,7 +102,8 @@
       "action": {
         "type": "battle",
         "creatureId": "triceratops"
-      }
+      },
+      "artDescription": "A triceratops rushes past as a lone explorer sprints through open brush."
     },
     {
       "number": 6,
@@ -114,7 +119,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers stare toward a distant sparkle beyond sparse grass and shrubs."
     },
     {
       "number": 7,
@@ -130,7 +136,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Close-up of a worried explorer in a hat, framed against blank space."
     },
     {
       "number": 8,
@@ -148,7 +155,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A woman inspects a nest of large eggs while a companion stands nearby."
     },
     {
       "number": 9,
@@ -166,7 +174,8 @@
       "action": {
         "type": "battle",
         "creatureId": "triceratops"
-      }
+      },
+      "artDescription": "A triceratops dominates the foreground while tiny explorers retreat behind it."
     },
     {
       "number": 10,
@@ -184,7 +193,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A woman studies a hanging ornament while a hidden figure peers from behind."
     },
     {
       "number": 11,
@@ -203,7 +213,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "A woman films triceratops from behind cover at the edge of brush."
     },
     {
       "number": 12,
@@ -221,7 +232,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Newborn hatchlings wriggle out among broken eggshells in a crowded nest."
     },
     {
       "number": 13,
@@ -239,7 +251,8 @@
       "action": {
         "type": "battle",
         "creatureId": "triceratops"
-      }
+      },
+      "artDescription": "A triceratops charges back toward the nest as explorers scramble in panic."
     },
     {
       "number": 14,
@@ -261,7 +274,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A small hatchling paces inside a cage trap viewed in profile."
     },
     {
       "number": 15,
@@ -278,7 +292,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Three explorers stand over an empty nest, arms raised in frustration."
     },
     {
       "number": 16,
@@ -300,7 +315,8 @@
         "type": "battle",
         "creatureId": "triceratops"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A triceratops head fills the frame as an explorer flees across the clearing."
     }
   ]
 }

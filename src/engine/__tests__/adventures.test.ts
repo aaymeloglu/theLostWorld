@@ -76,10 +76,20 @@ describe('Adventure Data', () => {
 
   it('stores every checked-in adventure frame in the source-backed shape', () => {
     for (const rawModule of Object.values(ADVENTURE_JSON_MODULES)) {
-      const chart = (rawModule as { default: { frames: Array<{ text?: string[]; effects?: unknown[] }> } }).default
+      const chart = (rawModule as {
+        default: {
+          frames: Array<{
+            text?: string[]
+            effects?: unknown[]
+            artDescription?: string
+          }>
+        }
+      }).default
       for (const frame of chart.frames) {
         expect(Array.isArray(frame.text)).toBe(true)
         expect(Array.isArray(frame.effects)).toBe(true)
+        expect(typeof frame.artDescription).toBe('string')
+        expect(frame.artDescription?.trim().length).toBeGreaterThan(0)
       }
     }
   })
@@ -104,6 +114,7 @@ describe('Adventure Data', () => {
         expect(frame.number).toBe(i + 1)
         expect(frame.text.length).toBeGreaterThan(0)
         expect(frame.effects.length).toBeGreaterThan(0)
+        expect(frame.artDescription.trim().length).toBeGreaterThan(0)
       })
     }
   })

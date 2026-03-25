@@ -30,7 +30,8 @@
       "action": {
         "type": "battle",
         "creatureId": "pterodactyl"
-      }
+      },
+      "artDescription": "Three helmeted explorers glance skyward as pterodactyls circle above a fenced cliffside camp."
     },
     {
       "number": 2,
@@ -48,7 +49,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "A guide leads three explorers through a shadowy jungle passage toward a bright opening."
     },
     {
       "number": 3,
@@ -64,7 +66,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "One explorer probes dense bushes with a rifle while two companions watch tensely."
     },
     {
       "number": 4,
@@ -80,7 +83,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A giant pterodactyl swoops low over grassland as three explorers aim upward."
     },
     {
       "number": 5,
@@ -98,7 +102,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A close-up Eryops head fills the foreground while tiny explorers stand on a ridge."
     },
     {
       "number": 6,
@@ -120,7 +125,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A shrieking pterodactyl sentinel spreads its wings atop tangled branches and nest debris."
     },
     {
       "number": 7,
@@ -136,7 +142,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "A cautious explorer leans around a massive boulder in a grassy clearing."
     },
     {
       "number": 8,
@@ -154,7 +161,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Three explorers approach a hulking glyptodon crossing an open plain."
     },
     {
       "number": 9,
@@ -172,7 +180,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "Close-up of a nauseated woman pinching her nose beneath a safari hat."
     },
     {
       "number": 10,
@@ -191,7 +200,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "Two explorers quietly observe nesting pterodactyls among brush, one filming from behind."
     },
     {
       "number": 11,
@@ -213,7 +223,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A swarm of pterodactyls fills the sky above explorers scrambling beside a tall cage."
     },
     {
       "number": 12,
@@ -235,7 +246,8 @@
         "type": "gainVP",
         "amount": 4
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A close-up clutch of eggs rests beside an explorer's boot and a looming wing."
     },
     {
       "number": 13,
@@ -257,7 +269,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Explorers examine a downed pterodactyl specimen tangled on the rocky nesting ground."
     },
     {
       "number": 14,
@@ -274,7 +287,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Two explorers sprint low across open terrain, fleeing an unseen threat."
     },
     {
       "number": 15,
@@ -296,7 +310,8 @@
         "type": "battle",
         "creatureId": "pterodactyl"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A pterodactyl dives over two ducking explorers in a final chaotic attack."
     }
   ]
 }

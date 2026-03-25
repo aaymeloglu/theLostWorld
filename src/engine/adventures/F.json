@@ -28,7 +28,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Three explorers enter a canyon of cliff dwellings, gazing up at an entire carved city."
     },
     {
       "number": 2,
@@ -46,7 +47,8 @@
       "action": {
         "type": "battle",
         "creatureId": "indians"
-      }
+      },
+      "artDescription": "Hidden archers fire from rocky ledges above explorers in a sudden canyon ambush."
     },
     {
       "number": 3,
@@ -62,7 +64,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "An explorer waves off a curious mammoth looming close beside the canyon wall."
     },
     {
       "number": 4,
@@ -80,7 +83,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Two explorers follow a winding trail of footprints through the canyon floor."
     },
     {
       "number": 5,
@@ -98,7 +102,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A bulky Toxodon stands at the water's edge in a calm side view."
     },
     {
       "number": 6,
@@ -116,7 +121,8 @@
       "action": {
         "type": "battle",
         "creatureId": "indians"
-      }
+      },
+      "artDescription": "A small war party appears in the distance as explorers hurry across open ground."
     },
     {
       "number": 7,
@@ -132,7 +138,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A lone explorer sprints across grassland, escaping conflict beyond the frame."
     },
     {
       "number": 8,
@@ -154,7 +161,8 @@
         "type": "loseItem",
         "itemType": "tool"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "Boulders thunder down a narrow ravine toward tiny explorers below."
     },
     {
       "number": 9,
@@ -172,7 +180,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "Explorers climb a steep rock face as one loses footing and flails backward."
     },
     {
       "number": 10,
@@ -190,7 +199,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A cave bear rounds a canyon bend while distant explorers freeze on the path."
     },
     {
       "number": 11,
@@ -208,7 +218,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Three explorers edge through a dark cave passage, lights raised against the black interior."
     },
     {
       "number": 12,
@@ -226,7 +237,8 @@
       "action": {
         "type": "battle",
         "creatureId": "indians"
-      }
+      },
+      "artDescription": "Inside the cave, armed figures confront the explorers in a tense underground standoff."
     },
     {
       "number": 13,
@@ -245,7 +257,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "An explorer observes a tribal scene from the foreground as figures gather near the caves."
     },
     {
       "number": 14,
@@ -271,7 +284,8 @@
         "type": "gainVP",
         "amount": 4
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "An explorer respectfully meets a tribal chief beside a cave entrance."
     },
     {
       "number": 15,
@@ -293,7 +307,8 @@
         "type": "battle",
         "creatureId": "ankylosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "An Ankylosaurus blocks a cave tunnel as explorers recoil in the foreground."
     },
     {
       "number": 16,
@@ -311,7 +326,8 @@
         "type": "nothing"
       },
       "isComplete": true,
-      "isEscapeFrame": true
+      "isEscapeFrame": true,
+      "artDescription": "Explorers run through a swirling tunnel toward a bright opening ahead."
     }
   ]
 }

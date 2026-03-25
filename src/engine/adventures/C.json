@@ -28,7 +28,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Three explorers paddle a canoe across the lake in calm water."
     },
     {
       "number": 2,
@@ -46,7 +47,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A huge long-necked marine reptile thrashes through foaming water in violent struggle."
     },
     {
       "number": 3,
@@ -68,7 +70,8 @@
         "type": "loseItem",
         "itemType": "tool"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "A giant Tylosaurus erupts beneath a canoe, flinging explorers and gear skyward."
     },
     {
       "number": 4,
@@ -84,7 +87,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A canoe tilts sharply in rough water as explorers cling to it."
     },
     {
       "number": 5,
@@ -102,7 +106,8 @@
       "action": {
         "type": "battle",
         "creatureId": "elasmosaurus"
-      }
+      },
+      "artDescription": "An Elasmosaurus rises from the lake beside tiny swimmers and splashing water."
     },
     {
       "number": 6,
@@ -118,7 +123,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "An armored Dunkleosteus opens its jaws underwater beneath a small canoe."
     },
     {
       "number": 7,
@@ -136,7 +142,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A distant Deinosuchus sprawls along the shore while a canoe passes."
     },
     {
       "number": 8,
@@ -154,7 +161,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Trilobite fossils lie across sandy shallows beside a low stone ledge."
     },
     {
       "number": 9,
@@ -172,7 +180,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "Two explorers jolt in their canoe as one throws up a hand."
     },
     {
       "number": 10,
@@ -190,7 +199,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apatosaurus"
-      }
+      },
+      "artDescription": "An Apatosaurus strides across dangerous sandbanks, towering over tiny figures nearby."
     },
     {
       "number": 11,
@@ -208,7 +218,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "A worried explorer tends a leaking canoe while companions crowd the frame."
     },
     {
       "number": 12,
@@ -227,7 +238,8 @@
         "type": "filming",
         "vpAmount": 2
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "Explorers in a canoe watch and film movement on the rippling lake."
     },
     {
       "number": 13,
@@ -245,7 +257,8 @@
       "action": {
         "type": "battle",
         "creatureId": "elasmosaurus"
-      }
+      },
+      "artDescription": "An Elasmosaurus rears directly over a canoe, towering above the terrified crew."
     },
     {
       "number": 14,
@@ -267,7 +280,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Three explorers haul a young Elasmosaurus into the canoe at close range."
     },
     {
       "number": 15,
@@ -284,7 +298,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A canoe glides toward calmer open water with shoreline stretching ahead."
     },
     {
       "number": 16,
@@ -306,7 +321,8 @@
         "type": "battle",
         "creatureId": "elasmosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "An adult Elasmosaurus surfaces beside the canoe, guarding its young across open water."
     }
   ]
 }

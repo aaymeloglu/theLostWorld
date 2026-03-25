@@ -32,7 +32,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A woman kneels beside giant ferns while two explorers watch in a misty grove."
     },
     {
       "number": 2,
@@ -50,7 +51,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A giant scorpion rears over a fallen explorer on the fern-littered ground."
     },
     {
       "number": 3,
@@ -66,7 +68,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers peer upward beneath dense branches in a shadowy tree fern grove."
     },
     {
       "number": 4,
@@ -84,7 +87,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "A massive tree fern crashes diagonally as scattered explorers dive through undergrowth."
     },
     {
       "number": 5,
@@ -100,7 +104,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Expedition members pause beneath towering ferns, one woman gazing upward in awe."
     },
     {
       "number": 6,
@@ -118,7 +123,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apemen"
-      }
+      },
+      "artDescription": "A huge ape leaps down a rocky drop while explorers raise spears below."
     },
     {
       "number": 7,
@@ -141,7 +147,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Explorers use a long pole to knock seed cones from lofty branches."
     },
     {
       "number": 8,
@@ -159,7 +166,8 @@
       "action": {
         "type": "battle",
         "creatureId": "triceratops"
-      }
+      },
+      "artDescription": "Two triceratops surge in from both sides, hemming in startled explorers."
     },
     {
       "number": 9,
@@ -182,7 +190,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Three expedition members push slowly through shoulder-high reeds in dense jungle."
     },
     {
       "number": 10,
@@ -200,7 +209,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apatosaurus"
-      }
+      },
+      "artDescription": "The colossal hindquarters of an apatosaurus fill the frame above tiny explorers."
     },
     {
       "number": 11,
@@ -218,7 +228,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A woman reaches into a tall leafy tree while companions collect below."
     },
     {
       "number": 12,
@@ -236,7 +247,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "An explorer swings from a snapped branch high above the forest floor."
     },
     {
       "number": 13,
@@ -254,7 +266,8 @@
       "action": {
         "type": "gainVP",
         "amount": 3
-      }
+      },
+      "artDescription": "Explorers gather specimens beneath a towering horsetail-like plant rising into the canopy."
     },
     {
       "number": 14,
@@ -276,7 +289,8 @@
         "type": "gainVP",
         "amount": 3
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A woman steadies a specimen tray while a companion strips bark from a trunk."
     },
     {
       "number": 15,
@@ -293,7 +307,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Three explorers stand at the grove's edge, looking across a bright clearing."
     },
     {
       "number": 16,
@@ -315,7 +330,8 @@
         "type": "battle",
         "creatureId": "ankylosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "An armored ankylosaurus lumbers past as explorers wait tensely among the foliage."
     }
   ]
 }

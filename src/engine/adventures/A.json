@@ -30,7 +30,8 @@
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
-      }
+      },
+      "artDescription": "A towering Tyrannosaurus charges tiny explorers through reeds at the swamp's edge."
     },
     {
       "number": 2,
@@ -48,7 +49,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Long-necked Tanystropheus prowl a flat marsh landscape beneath a wide open sky."
     },
     {
       "number": 3,
@@ -64,7 +66,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Close-up of an explorer covering her nose and mouth from foul swamp fumes."
     },
     {
       "number": 4,
@@ -80,7 +83,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers look up as startled birds burst from dense swamp trees."
     },
     {
       "number": 5,
@@ -98,7 +102,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A shovel-jawed Platybelodon trundles through grasses in a sparse marsh clearing."
     },
     {
       "number": 6,
@@ -116,7 +121,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "Three explorers freeze beneath a thick hanging shape tangled in jungle branches."
     },
     {
       "number": 7,
@@ -132,7 +138,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Explorers launch a canoe from muddy shore toward a broad quiet lake."
     },
     {
       "number": 8,
@@ -155,7 +162,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "An explorer sinks chest-deep in quicksand, arms raised among swamp reeds."
     },
     {
       "number": 9,
@@ -173,7 +181,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Two explorers crouch over fresh tracks, studying the muddy ground closely."
     },
     {
       "number": 10,
@@ -192,7 +201,8 @@
         "type": "gainVP",
         "amount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "A colossal Apatosaurus towers over tiny explorers in an open swamp clearing."
     },
     {
       "number": 11,
@@ -210,7 +220,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apatosaurus"
-      }
+      },
+      "artDescription": "An Apatosaurus neck rises above treetops while tiny explorers scatter below."
     },
     {
       "number": 12,
@@ -229,7 +240,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "A full-bodied Apatosaurus stands calmly amid low flowers and swamp brush."
     },
     {
       "number": 13,
@@ -247,7 +259,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apatosaurus"
-      }
+      },
+      "artDescription": "A nesting Apatosaurus looms over the ground as a lone explorer approaches."
     },
     {
       "number": 14,
@@ -269,7 +282,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Hands gather large eggs from a nest in a tight close-up."
     },
     {
       "number": 15,
@@ -286,7 +300,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A lone explorer shrugs with open palms in a bare swamp clearing."
     },
     {
       "number": 16,
@@ -308,7 +323,8 @@
         "type": "battle",
         "creatureId": "dimetrodon"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A sail-backed Dimetrodon lunges toward armed explorers across muddy ground."
     }
   ]
 }

@@ -27,7 +27,8 @@
       "action": {
         "type": "exit"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "Three explorers stand disoriented in dense jungle, peering through the undergrowth."
     },
     {
       "number": 2,
@@ -45,7 +46,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Explorers watch an ape swing through thick jungle branches ahead."
     },
     {
       "number": 3,
@@ -63,7 +65,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apemen"
-      }
+      },
+      "artDescription": "A huge ape ambushes crouching explorers in a chaotic jungle firefight."
     },
     {
       "number": 4,
@@ -81,7 +84,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A massive Mylodon lumbers in profile across an open forest floor."
     },
     {
       "number": 5,
@@ -97,7 +101,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two armed explorers pause uneasily in a close, tense jungle portrait."
     },
     {
       "number": 6,
@@ -115,7 +120,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apemen"
-      }
+      },
+      "artDescription": "A roaring apeman rears up frontally, filling the frame with fury."
     },
     {
       "number": 7,
@@ -133,7 +139,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "A woman gently helps a wounded apeman while another explorer kneels nearby."
     },
     {
       "number": 8,
@@ -149,7 +156,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A canoe swings away as a sudden disturbance erupts beside the explorers."
     },
     {
       "number": 9,
@@ -165,7 +173,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Three explorers peer out over the canopy toward a distant treetop village."
     },
     {
       "number": 10,
@@ -181,7 +190,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Two explorers crouch in jungle grass, inspecting a dropped expedition tool."
     },
     {
       "number": 11,
@@ -200,7 +210,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "Explorers observe apemen moving through a forest clearing from the foreground."
     },
     {
       "number": 12,
@@ -218,7 +229,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apemen"
-      }
+      },
+      "artDescription": "An apeman drops from above as startled explorers look up defensively."
     },
     {
       "number": 13,
@@ -240,7 +252,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A calm apeman sits beside the expedition in an intimate close portrait."
     },
     {
       "number": 14,
@@ -262,7 +275,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A scruffy cast-out apeman sits with the explorers, newly accepted."
     },
     {
       "number": 15,
@@ -279,7 +293,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "The expedition trudges onward down a jungle path, seen from behind."
     },
     {
       "number": 16,
@@ -301,7 +316,8 @@
         "type": "battle",
         "creatureId": "tyrannosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A Tyrannosaurus looms over fleeing apes and explorers in a rain-soaked clearing."
     }
   ]
 }

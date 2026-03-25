@@ -27,7 +27,8 @@
       "action": {
         "type": "exit"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "A lone figure stands in dense jungle as monsoon rain pours down."
     },
     {
       "number": 2,
@@ -45,7 +46,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A woman crouches and looks up as a giant dragonfly glides overhead."
     },
     {
       "number": 3,
@@ -61,7 +63,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers pause beneath trees, startled by a mysterious sound."
     },
     {
       "number": 4,
@@ -79,7 +82,8 @@
       "action": {
         "type": "battle",
         "creatureId": "phorusrhacos"
-      }
+      },
+      "artDescription": "A Phorusrhacos bursts from underbrush at two armed explorers."
     },
     {
       "number": 5,
@@ -95,7 +99,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Two explorers stand silhouetted against the low sun on a ridge."
     },
     {
       "number": 6,
@@ -113,7 +118,8 @@
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
-      }
+      },
+      "artDescription": "A massive stegosaurus advances toward tiny armed explorers on open ground."
     },
     {
       "number": 7,
@@ -131,7 +137,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "Two explorers hold a captured Ichthyostega between them."
     },
     {
       "number": 8,
@@ -149,7 +156,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Two explorers watch a distant man atop a sheer rock pinnacle."
     },
     {
       "number": 9,
@@ -167,7 +175,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A hand reaches toward a tiny Cooksonia plant for sampling."
     },
     {
       "number": 10,
@@ -185,7 +194,8 @@
       "action": {
         "type": "battle",
         "creatureId": "indians"
-      }
+      },
+      "artDescription": "Spear-wielding tribesmen drive explorers away along the cliff edge."
     },
     {
       "number": 11,
@@ -203,7 +213,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "Two explorers slip and scramble on a treacherous rocky ledge."
     },
     {
       "number": 12,
@@ -225,7 +236,8 @@
         "type": "battle",
         "creatureId": "tyrannosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A towering Tyrannosaurus looms over tiny explorers trapped on a cliff."
     },
     {
       "number": 13,
@@ -242,7 +254,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Three explorers march as silhouettes through the forest at night."
     },
     {
       "number": 14,
@@ -260,7 +273,8 @@
         "type": "nothing"
       },
       "isComplete": true,
-      "isEscapeFrame": true
+      "isEscapeFrame": true,
+      "artDescription": "Two explorers cross a rope bridge toward a tall isolated pinnacle."
     }
   ]
 }
