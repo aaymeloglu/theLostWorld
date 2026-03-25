@@ -16,6 +16,8 @@ import { GameLog } from './GameLog'
 import { ActionPanel, type MoveCreatureSelection } from './ActionPanel'
 import { AdventurePanel } from './AdventurePanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
+import { ChaseOverlay } from './ChaseOverlay'
+import type { WeaponChoice } from '../hooks/useGameController'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
 import { getAdventure } from '../engine/adventureData'
 import { getAvailableAdventureId } from '../engine/adventures'
@@ -29,6 +31,11 @@ interface GameViewProps {
   revealEvent: RevealEvent | null
   onRollDice: () => void
   onRollAdventureDie: () => void
+  onRollCombatCreatureDie: () => void
+  onFightCombat: (weaponChoices: WeaponChoice[]) => void
+  onContinueCombat: () => void
+  onRollChaseDice: () => void
+  onAutoResolveChase: () => void
   onDispatch: (action: TurnAction) => void
   onLoadGame?: (state: GameState) => void
 }
@@ -40,6 +47,11 @@ export function GameView({
   revealEvent,
   onRollDice,
   onRollAdventureDie,
+  onRollCombatCreatureDie,
+  onFightCombat,
+  onContinueCombat,
+  onRollChaseDice,
+  onAutoResolveChase,
   onDispatch,
   onLoadGame,
 }: GameViewProps) {
@@ -230,7 +242,23 @@ export function GameView({
         isMoveCreature={isMoveCreaturePhase}
         moveCreatureSelection={moveCreatureSelection}
         onCancelMoveCreature={() => setMoveCreatureSelection(null)}
+        combatSubPhase={gameState.combatSubPhase}
+        combatCreatureDieRoll={gameState.combatCreatureDieRoll}
+        pendingCreatureAttack={gameState.pendingCreatureAttack}
+        lastCombatResult={gameState.lastCombatResult}
+        currentPlayer={currentPlayer}
+        onRollCombatCreatureDie={onRollCombatCreatureDie}
+        onFightCombat={onFightCombat}
+        onContinueCombat={onContinueCombat}
       />
+
+      {gameState.turnPhase === 'chase' && gameState.chaseState && (
+        <ChaseOverlay
+          chaseState={gameState.chaseState}
+          onRollChaseDice={onRollChaseDice}
+          onAutoResolve={onAutoResolveChase}
+        />
+      )}
 
       {showSaveLoad && (
         <SaveLoadDialog
