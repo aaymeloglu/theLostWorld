@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import styles from './AdventurePanel.module.css'
 
 interface ToolHint {
@@ -17,13 +18,14 @@ interface AdventurePanelProps {
   frameNumber: number
   description: string
   isActive: boolean
-  isComplete?: boolean
+  isEnding?: boolean
   experienceCards: AdventureCardOption[]
   usefulTools: ToolHint[]
   onStartAdventure: () => void
-  onCompleteAdventure: () => void
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
+  onEndAdventure: () => void
+  artImageSrc?: string
 }
 
 export function AdventurePanel({
@@ -32,14 +34,18 @@ export function AdventurePanel({
   frameNumber,
   description,
   isActive,
-  isComplete,
+  isEnding,
   experienceCards,
   usefulTools,
   onStartAdventure,
-  onCompleteAdventure,
   onRollAdventureDie,
   onUseExperienceCard,
+  onEndAdventure,
+  artImageSrc,
 }: AdventurePanelProps) {
+  const [errorSrc, setErrorSrc] = useState<string>()
+  const imageError = errorSrc === artImageSrc
+
   return (
     <section className={styles.panel} aria-label={`Adventure ${adventureId}`}>
       <div className={styles.header}>
@@ -66,12 +72,20 @@ export function AdventurePanel({
       </div>
 
       <div className={styles.body}>
-        {isComplete ? (
+        {artImageSrc && !imageError && (
+          <img
+            className={styles.artBanner}
+            src={artImageSrc}
+            alt=""
+            onError={() => setErrorSrc(artImageSrc)}
+          />
+        )}
+        {isEnding ? (
           <>
-            <div className={styles.frameMeta}>Adventure Complete!</div>
+            <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
             <p className={styles.description}>{description}</p>
-            <button className={styles.primaryButton} onClick={onCompleteAdventure}>
-              Finish Adventure
+            <button className={styles.primaryButton} onClick={onEndAdventure}>
+              End Adventure
             </button>
           </>
         ) : isActive ? (

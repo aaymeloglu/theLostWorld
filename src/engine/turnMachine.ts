@@ -6,7 +6,8 @@
  */
 
 import type { GameState, TurnPhase } from './gameState'
-import { advanceAdventure, completeAdventure, getAvailableAdventureId, startAdventure } from './adventures'
+import { advanceAdventure, completeAdventure, exitAdventure, getAvailableAdventureId, startAdventure } from './adventures'
+import { ADVENTURES } from './adventureData'
 import { getExperienceCard, playExperienceCard } from './cards'
 import { resolveCombat as resolveCombatEngine, advanceChase as advanceChaseEngine, type WeaponChoice } from './combat'
 import { applyHazardReentry, revealTile } from './exploration'
@@ -27,7 +28,7 @@ export type TurnAction =
   | { type: 'resolveCombat'; weaponChoices: WeaponChoice[]; expeditionDieRolls: number[] }
   | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
   | { type: 'continueCombat' }
-  | { type: 'completeAdventure' }
+  | { type: 'endAdventure' }
   | { type: 'endTurn' }
 
 // --- Phase validation ---
@@ -45,7 +46,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
   continueCombat: ['combat'],
-  completeAdventure: ['adventureComplete'],
+  endAdventure: ['adventureEnd'],
   endTurn: ['endTurn'],
 }
 
@@ -185,9 +186,19 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
       return advanceChaseEngine(state, action.expeditionDieRoll, action.creatureDieRoll)
     }
 
-    case 'completeAdventure': {
-      return completeAdventure(state, next.currentPlayerIndex)
+    case 'endAdventure': {
+      const adventureId = player.currentAdventure
+      if (!adventureId) {
+        throw new Error('Player is not in an adventure')
+      }
+      const adventure = ADVENTURES[adventureId]
+      const frame = adventure.frames[player.currentAdventureFrame - 1]
+      if (frame?.isComplete) {
+        return completeAdventure(state, next.currentPlayerIndex)
+      }
+      return exitAdventure(state, next.currentPlayerIndex, 'Adventure ended').state
     }
+
 
     case 'endTurn': {
       if (next.extraTurn) {

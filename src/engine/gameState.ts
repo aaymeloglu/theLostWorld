@@ -22,7 +22,7 @@ export type TurnPhase =
   | 'combat'             // Battle in progress
   | 'chase'              // Chase Track sequence
   | 'adventure'          // Currently in an Adventure
-  | 'adventureComplete'  // Adventure finished — show final frame before cleanup
+  | 'adventureEnd'       // Landed on exit/complete frame, awaiting player acknowledgement
   | 'endTurn'            // Cleanup, advance to next player
 
 // --- Player State ---

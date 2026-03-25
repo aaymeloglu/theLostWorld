@@ -112,3 +112,25 @@ Three tribal warriors standing guard in a dense tropical jungle, holding wooden 
 
 **apemen-portrait.png**
 Muscular cave-dwelling ape-men with wooden clubs emerging from a dark cave entrance, sepia-toned pencil artwork, warm earthy browns, detailed crosshatching and shading, the figures dominate the full canvas, absolutely zero text zero words zero letters zero labels zero borders zero frames anywhere in the image
+
+## Adventure Panel Art (frame illustrations)
+
+Landscape banner images displayed in the adventure panel UI during gameplay. Each adventure frame has a unique illustration depicting the scene described in the frame's `artDescription` field.
+
+**Art style:** Detailed ink and watercolor illustration. Warm earthy tones of brown, olive green, and amber. Intentionally more dynamic than the sepia creature portraits — these are action scenes, not reference art.
+
+**Common parameters:**
+- aspectRatio: 16:9
+- purpose: Landscape banner in adventure panel, dynamic action scene
+- quality: quality
+
+**Common prompt pattern:**
+`Detailed ink and watercolor illustration, warm earthy tones of brown olive green and amber, [FRAME artDescription], this illustration contains absolutely zero text zero words zero letters zero numbers zero annotations zero captions zero labels zero plates zero titles anywhere in the image`
+
+**File naming:** `public/assets/adventures/{adventureId}-{frameNumber}.png` (zero-padded, e.g. `A-01.png`)
+
+**Tips:**
+- The artDescription for each frame lives in `src/engine/adventures/{letter}.json`. Wrap each description in the common prompt pattern above.
+- CRITICAL: Avoid words like "vintage", "naturalist", "1920s", "adventure serial", "comic book panel", "plate", or "illustration" in the style prefix — all of these trigger Gemini to add text labels, scientific annotations, or speech bubbles.
+- For indoor-sounding descriptions (cages, specimens, labs), add "outdoors on a prehistoric plateau" to keep the setting consistent.
+- The no-text suffix ("this illustration contains absolutely zero text...") is essential. Shorter variants like "no text no border" are unreliable.

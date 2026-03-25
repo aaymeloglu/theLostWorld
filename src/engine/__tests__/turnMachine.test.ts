@@ -297,7 +297,7 @@ describe('advanceTurn', () => {
     expect(next.players[0].currentAdventureFrame).toBe(2)
   })
 
-  it('rollAdventureDie pauses at adventureComplete, then completeAdventure finalizes', () => {
+  it('rollAdventureDie pauses at adventureEnd when the adventure completes', () => {
     let state = twoPlayerState()
     state = structuredClone(state)
     state.players[0].pawnHexId = 'centralLake'
@@ -306,17 +306,16 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'skipToAdventure' })
     state.players[0].currentAdventureFrame = 15
 
-    const paused = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 2 })
+    const next = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 2 })
 
-    expect(paused.turnPhase).toBe('adventureComplete')
-    expect(paused.players[0].currentAdventure).toBe('C')
+    expect(next.turnPhase).toBe('adventureEnd')
+    expect(next.players[0].currentAdventure).toBe('C')
 
-    const next = advanceTurn(paused, { type: 'completeAdventure' })
-
-    expect(next.turnPhase).toBe('endTurn')
-    expect(next.players[0].currentAdventure).toBeNull()
-    expect(next.players[0].currentAdventureFrame).toBe(0)
-    expect(next.players[0].completedAdventures).toContain('C')
+    // Dispatching endAdventure completes it
+    const final = advanceTurn(next, { type: 'endAdventure' })
+    expect(final.turnPhase).toBe('endTurn')
+    expect(final.players[0].currentAdventure).toBeNull()
+    expect(final.players[0].completedAdventures).toContain('C')
   })
 
   it('useAdventureExperienceCard advances by the card movement value and discards the card', () => {
