@@ -18,6 +18,7 @@ import { AdventurePanel } from './AdventurePanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
 import { getAdventure } from '../engine/adventureData'
+import { TOOLS } from '../engine/tools'
 import { getAvailableAdventureId } from '../engine/adventures'
 import { getExperienceCard } from '../engine/cards'
 import styles from './GameView.module.css'
@@ -186,6 +187,13 @@ export function GameView({
             }
             isActive={inAdventurePhase}
             experienceCards={adventureCards}
+            usefulTools={(visibleAdventure.usefulTools ?? []).map((toolId) => {
+              const tool = TOOLS[toolId as keyof typeof TOOLS]
+              return {
+                name: tool?.name ?? toolId,
+                owned: currentPlayer.tools.includes(toolId),
+              }
+            })}
             onStartAdventure={() => onDispatch({ type: 'skipToAdventure' })}
             onRollAdventureDie={onRollAdventureDie}
             onUseExperienceCard={(cardId) =>

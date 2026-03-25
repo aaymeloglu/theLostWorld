@@ -1,5 +1,10 @@
 import styles from './AdventurePanel.module.css'
 
+interface ToolHint {
+  name: string
+  owned: boolean
+}
+
 interface AdventureCardOption {
   id: string
   name: string
@@ -13,6 +18,7 @@ interface AdventurePanelProps {
   description: string
   isActive: boolean
   experienceCards: AdventureCardOption[]
+  usefulTools: ToolHint[]
   onStartAdventure: () => void
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
@@ -25,6 +31,7 @@ export function AdventurePanel({
   description,
   isActive,
   experienceCards,
+  usefulTools,
   onStartAdventure,
   onRollAdventureDie,
   onUseExperienceCard,
@@ -36,6 +43,22 @@ export function AdventurePanel({
           <div className={styles.eyebrow}>{`Adventure ${adventureId}`}</div>
           <h2 className={styles.title}>{title}</h2>
         </div>
+        {usefulTools.length > 0 && (
+          <div className={styles.toolHints}>
+            <span className={styles.toolHintsLabel}>Useful tools</span>
+            <div className={styles.toolHintsList}>
+              {usefulTools.map((tool) => (
+                <span
+                  key={tool.name}
+                  className={`${styles.toolHint} ${tool.owned ? styles.toolOwned : styles.toolMissing}`}
+                >
+                  {tool.name}
+                  {tool.owned ? ' \u2713' : ''}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className={styles.body}>
