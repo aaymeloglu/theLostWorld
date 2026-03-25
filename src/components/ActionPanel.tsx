@@ -357,10 +357,10 @@ export function ActionPanel({
           </div>
         )
 
-      case 'adventureComplete':
+      case 'adventureEnd':
         return (
           <div className={styles.instruction}>
-            Adventure complete — finish in the adventure panel
+            Adventure ending — finish in the adventure panel
           </div>
         )
 

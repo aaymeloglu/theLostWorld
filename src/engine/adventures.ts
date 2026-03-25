@@ -384,19 +384,14 @@ function resolveFrameAction(
     }
   }
 
-  // Check for forced exit
-  if (shouldExit) {
-    return exitAdventure(state, playerIndex, 'Forced to exit by adventure event')
-  }
-
-  // Check for adventure completion — pause to show the final frame
-  if (shouldComplete) {
-    state.turnPhase = 'adventureComplete'
+  // Check for exit or completion — pause at the frame for player acknowledgement
+  if (shouldExit || shouldComplete) {
+    state.turnPhase = 'adventureEnd'
     return {
       state,
       frame,
       exitedAdventure: false,
-      startedCombat: false,
+      startedCombat,
     }
   }
 
@@ -417,7 +412,7 @@ function resolveFrameAction(
  * The player returns to the landmark hex but does NOT add it to completedAdventures,
  * so they can return to it later.
  */
-function exitAdventure(
+export function exitAdventure(
   state: GameState,
   playerIndex: number,
   reason: string,

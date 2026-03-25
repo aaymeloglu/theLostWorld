@@ -18,13 +18,13 @@ interface AdventurePanelProps {
   frameNumber: number
   description: string
   isActive: boolean
-  isComplete?: boolean
+  isEnding?: boolean
   experienceCards: AdventureCardOption[]
   usefulTools: ToolHint[]
   onStartAdventure: () => void
-  onCompleteAdventure: () => void
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
+  onEndAdventure: () => void
   artImageSrc?: string
 }
 
@@ -34,13 +34,13 @@ export function AdventurePanel({
   frameNumber,
   description,
   isActive,
-  isComplete,
+  isEnding,
   experienceCards,
   usefulTools,
   onStartAdventure,
-  onCompleteAdventure,
   onRollAdventureDie,
   onUseExperienceCard,
+  onEndAdventure,
   artImageSrc,
 }: AdventurePanelProps) {
   const [imageError, setImageError] = useState(false)
@@ -83,12 +83,12 @@ export function AdventurePanel({
             onError={() => setImageError(true)}
           />
         )}
-        {isComplete ? (
+        {isEnding ? (
           <>
-            <div className={styles.frameMeta}>Adventure Complete!</div>
+            <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
             <p className={styles.description}>{description}</p>
-            <button className={styles.primaryButton} onClick={onCompleteAdventure}>
-              Finish Adventure
+            <button className={styles.primaryButton} onClick={onEndAdventure}>
+              End Adventure
             </button>
           </>
         ) : isActive ? (
