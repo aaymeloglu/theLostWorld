@@ -213,6 +213,11 @@ export function GameView({
             onRollAdventureDie={onRollAdventureDie}
             onUseExperienceCard={(cardId) =>
               onDispatch({ type: 'useAdventureExperienceCard', cardId })}
+            artImageSrc={
+              inAdventurePhase && currentPlayer.currentAdventureFrame > 0
+                ? `/assets/adventures/${visibleAdventure.id}-${String(currentPlayer.currentAdventureFrame).padStart(2, '0')}.png`
+                : undefined
+            }
           />
         )}
         {/* Left panel: player info */}

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import styles from './AdventurePanel.module.css'
 
 interface ToolHint {
@@ -24,6 +25,7 @@ interface AdventurePanelProps {
   onCompleteAdventure: () => void
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
+  artImageSrc?: string
 }
 
 export function AdventurePanel({
@@ -39,7 +41,14 @@ export function AdventurePanel({
   onCompleteAdventure,
   onRollAdventureDie,
   onUseExperienceCard,
+  artImageSrc,
 }: AdventurePanelProps) {
+  const [imageError, setImageError] = useState(false)
+
+  useEffect(() => {
+    setImageError(false)
+  }, [artImageSrc])
+
   return (
     <section className={styles.panel} aria-label={`Adventure ${adventureId}`}>
       <div className={styles.header}>
@@ -66,6 +75,14 @@ export function AdventurePanel({
       </div>
 
       <div className={styles.body}>
+        {artImageSrc && !imageError && (
+          <img
+            className={styles.artBanner}
+            src={artImageSrc}
+            alt=""
+            onError={() => setImageError(true)}
+          />
+        )}
         {isComplete ? (
           <>
             <div className={styles.frameMeta}>Adventure Complete!</div>
