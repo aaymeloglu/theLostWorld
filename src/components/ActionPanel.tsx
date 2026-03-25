@@ -304,13 +304,13 @@ export function ActionPanel({
           )
         }
 
-        if (combatSubPhase === 'weaponSelect') {
+        if (combatSubPhase === 'weaponSelect' && currentPlayer && onFightCombat) {
           return (
             <CombatWeaponSelect
               creature={creature}
               creatureDieRoll={combatCreatureDieRoll ?? 0}
-              currentPlayer={currentPlayer!}
-              onFight={onFightCombat!}
+              currentPlayer={currentPlayer}
+              onFight={onFightCombat}
             />
           )
         }

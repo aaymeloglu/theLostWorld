@@ -225,6 +225,13 @@ export function useGameController(): GameController {
           expeditionDieRoll,
           creatureDieRoll,
         })
+        next.gameLog = [
+          ...next.gameLog,
+          `Expedition rolls ${expeditionDieRoll}, creature rolls ${creatureDieRoll}.`,
+        ]
+        if (!next.chaseState) {
+          next.gameLog = [...next.gameLog, 'Chase ends! Expedition returns to camp.']
+        }
         autoSave(next)
         return next
       } catch (e) {
@@ -249,6 +256,9 @@ export function useGameController(): GameController {
         } catch {
           break
         }
+      }
+      if (!current.chaseState) {
+        current.gameLog = [...current.gameLog, `Chase auto-resolved after ${rounds} round(s). Expedition returns to camp.`]
       }
       autoSave(current)
       return current
