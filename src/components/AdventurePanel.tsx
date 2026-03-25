@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import styles from './AdventurePanel.module.css'
 
 interface ToolHint {
@@ -43,11 +43,8 @@ export function AdventurePanel({
   onEndAdventure,
   artImageSrc,
 }: AdventurePanelProps) {
-  const [imageError, setImageError] = useState(false)
-
-  useEffect(() => {
-    setImageError(false)
-  }, [artImageSrc])
+  const [errorSrc, setErrorSrc] = useState<string>()
+  const imageError = errorSrc === artImageSrc
 
   return (
     <section className={styles.panel} aria-label={`Adventure ${adventureId}`}>
@@ -80,7 +77,7 @@ export function AdventurePanel({
             className={styles.artBanner}
             src={artImageSrc}
             alt=""
-            onError={() => setImageError(true)}
+            onError={() => setErrorSrc(artImageSrc)}
           />
         )}
         {isEnding ? (
