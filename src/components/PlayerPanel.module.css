@@ -187,3 +187,29 @@
   margin-left: 4px;
   margin-top: 4px;
 }
+
+.cardsWrapper {
+  position: relative;
+}
+
+.cardCountsButton {
+  display: flex;
+  gap: 16px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-dark-brown);
+  transition: border-color 0.2s;
+  width: calc(100% + 16px);
+  text-align: left;
+}
+
+.cardCountsButton:hover {
+  border-color: var(--color-gold-light);
+  background: rgba(139, 105, 20, 0.05);
+}
