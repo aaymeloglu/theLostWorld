@@ -91,20 +91,22 @@
   font-style: italic;
 }
 
-.outcomeWin {
-  color: var(--color-jungle-green);
+.outcomeText {
   font-family: var(--font-heading);
   font-size: 20px;
+}
+
+.outcomeWin {
+  composes: outcomeText;
+  color: var(--color-jungle-green);
 }
 
 .outcomeDraw {
+  composes: outcomeText;
   color: var(--color-gold);
-  font-family: var(--font-heading);
-  font-size: 20px;
 }
 
 .outcomeLose {
+  composes: outcomeText;
   color: var(--color-danger-red);
-  font-family: var(--font-heading);
-  font-size: 20px;
 }

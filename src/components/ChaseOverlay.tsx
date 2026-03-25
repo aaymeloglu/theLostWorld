@@ -3,6 +3,8 @@ import type { ChaseState } from '../engine/gameState'
 import { CHASE_TRACK_LENGTH, CHASE_SPECIAL_SPACES } from '../engine/combat'
 import styles from './ChaseOverlay.module.css'
 
+const SPACES = Array.from({ length: CHASE_TRACK_LENGTH + 1 }, (_, i) => i)
+
 interface ChaseOverlayProps {
   chaseState: ChaseState
   onRollChaseDice: () => void
@@ -11,7 +13,6 @@ interface ChaseOverlayProps {
 
 export function ChaseOverlay({ chaseState, onRollChaseDice, onAutoResolve }: ChaseOverlayProps) {
   const creature = CREATURES[chaseState.pursuingCreatureId as CreatureId]
-  const spaces = Array.from({ length: CHASE_TRACK_LENGTH + 1 }, (_, i) => i)
 
   return (
     <div className={styles.overlay}>
@@ -19,7 +20,7 @@ export function ChaseOverlay({ chaseState, onRollChaseDice, onAutoResolve }: Cha
         <h2 className={styles.title}>Chase! Fleeing from {creature.name}</h2>
 
         <div className={styles.track}>
-          {spaces.map((i) => {
+          {SPACES.map((i) => {
             let spaceClass = styles.space
             let label = String(i)
 

@@ -46,7 +46,7 @@
 }
 
 .spaceDinosaur {
-  background: #d4a017;
+  background: var(--color-gold-light);
   color: var(--color-white);
 }
 

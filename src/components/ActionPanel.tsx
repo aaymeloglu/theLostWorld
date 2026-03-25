@@ -5,8 +5,8 @@
 import { useState } from 'react'
 import type { TurnPhase, PlayerState } from '../engine/gameState'
 import type { MovementTrackSquareType } from '../engine/board'
-import { CREATURES, type CreatureId } from '../engine/creatures'
-import type { WeaponChoice } from '../engine/combat'
+import { CREATURES, type CreatureId, type Creature } from '../engine/creatures'
+import { calculateCreatureStrength, type WeaponChoice } from '../engine/combat'
 import styles from './ActionPanel.module.css'
 
 interface ClimbTreePeek {
@@ -59,14 +59,14 @@ function creatureName(id: string): string {
 }
 
 function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight }: {
-  creature: { name: string; strength: number }
+  creature: Creature
   creatureDieRoll: number
   currentPlayer: PlayerState
   onFight: (weaponChoices: WeaponChoice[]) => void
 }) {
   const [selectedWeapons, setSelectedWeapons] = useState<WeaponChoice[]>([])
 
-  const creatureTotal = creature.strength + creatureDieRoll
+  const creatureTotal = calculateCreatureStrength(creature, creatureDieRoll)
 
   const toggleRifle = (rifleIndex: number) => {
     setSelectedWeapons(prev => {
@@ -307,6 +307,7 @@ export function ActionPanel({
         if (combatSubPhase === 'weaponSelect' && currentPlayer && onFightCombat) {
           return (
             <CombatWeaponSelect
+              key={pendingCreatureAttack.creatureId}
               creature={creature}
               creatureDieRoll={combatCreatureDieRoll ?? 0}
               currentPlayer={currentPlayer}

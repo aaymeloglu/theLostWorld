@@ -12,7 +12,8 @@ import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
 import { CREATURES, type CreatureId } from '../engine/creatures'
-import type { WeaponChoice } from '../engine/combat'
+import { calculateCreatureStrength, type WeaponChoice } from '../engine/combat'
+import { rollSingleDie } from '../engine/dice'
 
 export type { WeaponChoice } from '../engine/combat'
 
@@ -167,13 +168,14 @@ export function useGameController(): GameController {
       const attack = prev.pendingCreatureAttack
       if (!attack) return prev
       const next = structuredClone(prev)
-      const dieRoll = Math.floor(Math.random() * 6) + 1
+      const dieRoll = rollSingleDie()
       next.combatCreatureDieRoll = dieRoll
       next.combatSubPhase = 'weaponSelect'
       const creature = CREATURES[attack.creatureId as CreatureId]
+      const totalStrength = calculateCreatureStrength(creature, dieRoll)
       next.gameLog = [
         ...next.gameLog,
-        `${creature.name} rolls ${dieRoll} (strength: ${creature.strength} + ${dieRoll} = ${creature.strength + dieRoll}).`,
+        `${creature.name} rolls ${dieRoll} (strength: ${creature.strength} + ${dieRoll} = ${totalStrength}).`,
       ]
       autoSave(next)
       return next
@@ -192,9 +194,7 @@ export function useGameController(): GameController {
         return true
       }).length
       const totalDice = 1 + validCount
-      const expeditionDieRolls = Array.from({ length: totalDice }, () =>
-        Math.floor(Math.random() * 6) + 1,
-      )
+      const expeditionDieRolls = Array.from({ length: totalDice }, () => rollSingleDie())
       try {
         const next = advanceTurn(prev, {
           type: 'resolveCombat',
@@ -217,21 +217,19 @@ export function useGameController(): GameController {
   const rollChaseDice = useCallback(() => {
     setGameState((prev) => {
       if (!prev || prev.turnPhase !== 'chase') return prev
-      const expeditionDieRoll = Math.floor(Math.random() * 6) + 1
-      const creatureDieRoll = Math.floor(Math.random() * 6) + 1
+      const expeditionDieRoll = rollSingleDie()
+      const creatureDieRoll = rollSingleDie()
       try {
         const next = advanceTurn(prev, {
           type: 'advanceChase',
           expeditionDieRoll,
           creatureDieRoll,
         })
-        next.gameLog = [
-          ...next.gameLog,
-          `Expedition rolls ${expeditionDieRoll}, creature rolls ${creatureDieRoll}.`,
-        ]
+        const chaseLog = [`Expedition rolls ${expeditionDieRoll}, creature rolls ${creatureDieRoll}.`]
         if (!next.chaseState) {
-          next.gameLog = [...next.gameLog, 'Chase ends! Expedition returns to camp.']
+          chaseLog.push('Chase ends! Expedition returns to camp.')
         }
+        next.gameLog = [...next.gameLog, ...chaseLog]
         autoSave(next)
         return next
       } catch (e) {
@@ -248,8 +246,8 @@ export function useGameController(): GameController {
       let rounds = 0
       const maxRounds = 30
       while (current.turnPhase === 'chase' && current.chaseState && rounds < maxRounds) {
-        const expeditionDieRoll = Math.floor(Math.random() * 6) + 1
-        const creatureDieRoll = Math.floor(Math.random() * 6) + 1
+        const expeditionDieRoll = rollSingleDie()
+        const creatureDieRoll = rollSingleDie()
         try {
           current = advanceTurn(current, { type: 'advanceChase', expeditionDieRoll, creatureDieRoll })
           rounds++
