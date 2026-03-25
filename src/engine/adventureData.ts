@@ -60,6 +60,7 @@ export interface AdventureFrame {
   text: string[]
   effects: AdventureEffect[]
   description: string
+  artDescription: string
   action: FrameAction
   hasCamera?: boolean
   isExit?: boolean
@@ -173,6 +174,7 @@ function normalizeFrame(
     text: frame.text,
     effects: frame.effects,
     description: frame.description ?? frame.text.join(' '),
+    artDescription: frame.artDescription ?? frame.description ?? frame.text.join(' '),
     action:
       frame.action ??
       effectToAction(

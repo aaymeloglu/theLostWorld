@@ -27,7 +27,8 @@
       "action": {
         "type": "exit"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "Three explorers crouch in tall grass, watching an Iguanodon herd across the glade."
     },
     {
       "number": 2,
@@ -43,7 +44,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "A tense explorer turns toward off-panel rustling while a companion watches from the foreground."
     },
     {
       "number": 3,
@@ -61,7 +63,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A giant antlered Megaloceros stands alert, framed frontally against scrubby trees."
     },
     {
       "number": 4,
@@ -77,7 +80,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A grazing Iguanodon bends low in the meadow while another feeds in the distance."
     },
     {
       "number": 5,
@@ -95,7 +99,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "A startled explorer recoils mid-step, caught off balance in a sudden close-up."
     },
     {
       "number": 6,
@@ -113,7 +118,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apatosaurus"
-      }
+      },
+      "artDescription": "An enormous Apatosaurus strides through the glade as explorers scramble out of its path."
     },
     {
       "number": 7,
@@ -131,7 +137,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A long armored Polacanthus lies grazing in profile across the full width of the panel."
     },
     {
       "number": 8,
@@ -147,7 +154,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Several Iguanodons dash across open ground, their bodies stretched in a panicked stampede."
     },
     {
       "number": 9,
@@ -165,7 +173,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "A stampeding herd barrels toward two fleeing explorers in a wide, frantic scene."
     },
     {
       "number": 10,
@@ -184,7 +193,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "An explorer films a distant Iguanodon herd from behind, camera raised in the foreground."
     },
     {
       "number": 11,
@@ -202,7 +212,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "A peaceful Iguanodon lowers its beaked head to graze among low plants."
     },
     {
       "number": 12,
@@ -220,7 +231,8 @@
       "action": {
         "type": "battle",
         "creatureId": "iguanodon"
-      }
+      },
+      "artDescription": "An adult Iguanodon rears defensively over its young as explorers approach below."
     },
     {
       "number": 13,
@@ -242,7 +254,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Explorers cast a net over a young Iguanodon in an open field."
     },
     {
       "number": 14,
@@ -259,7 +272,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "From behind, an explorer watches the herd recede across a broad, quiet plain."
     },
     {
       "number": 15,
@@ -281,7 +295,8 @@
         "type": "battle",
         "creatureId": "iguanodon"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Two Iguanodon sentries charge downhill toward fleeing explorers in a fast, diagonal composition."
     }
   ]
 }

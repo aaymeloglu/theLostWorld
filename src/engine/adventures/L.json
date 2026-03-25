@@ -32,7 +32,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A striped smilodon prowls through tall grass beneath spreading trees."
     },
     {
       "number": 2,
@@ -50,7 +51,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apemen"
-      }
+      },
+      "artDescription": "Three hostile apemen charge forward across a wooded clearing."
     },
     {
       "number": 3,
@@ -66,7 +68,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers pause in a leafy clearing as something approaches from offscreen."
     },
     {
       "number": 4,
@@ -82,7 +85,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Three explorers watch a distant stegosaurus family grazing across the open meadow."
     },
     {
       "number": 5,
@@ -100,7 +104,8 @@
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
-      }
+      },
+      "artDescription": "A huge stegosaurus dominates the frame while tiny explorers scatter below."
     },
     {
       "number": 6,
@@ -118,7 +123,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Three explorers interrupt a deinonychus, rifles raised in a forest clearing."
     },
     {
       "number": 7,
@@ -136,7 +142,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Dark silhouettes move through brush toward a narrow opening in the trees."
     },
     {
       "number": 8,
@@ -154,7 +161,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "Close-up of a stegosaurus tail sweeping past a crouching explorer."
     },
     {
       "number": 9,
@@ -170,7 +178,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Two women sit on the grass sharing lunch in the meadow."
     },
     {
       "number": 10,
@@ -189,7 +198,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "Explorers watch and film distant stegosaurs from a hillside overlook."
     },
     {
       "number": 11,
@@ -207,7 +217,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Two women study a large stegosaurus plate held upright like a shield."
     },
     {
       "number": 12,
@@ -225,7 +236,8 @@
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
-      }
+      },
+      "artDescription": "An adult stegosaurus guards its young while tiny explorers keep their distance."
     },
     {
       "number": 13,
@@ -247,7 +259,8 @@
         "type": "gainVP",
         "amount": 5
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A young stegosaurus is confined inside a large wooden cage trap."
     },
     {
       "number": 14,
@@ -264,7 +277,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "The stegosaurus family recedes into the distance across a sparse meadow."
     },
     {
       "number": 15,
@@ -286,7 +300,8 @@
         "type": "battle",
         "creatureId": "stegosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A charging stegosaurus faces three explorers aiming rifles in open grassland."
     }
   ]
 }

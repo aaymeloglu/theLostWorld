@@ -26,7 +26,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers peer around a massive tree trunk in dense jungle shadows."
     },
     {
       "number": 2,
@@ -42,7 +43,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Three explorers move cautiously through a silent clearing, glancing around uneasily."
     },
     {
       "number": 3,
@@ -58,7 +60,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Explorers crouch in broad jungle leaves, hiding as something approaches."
     },
     {
       "number": 4,
@@ -76,7 +79,8 @@
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
-      }
+      },
+      "artDescription": "A towering tyrannosaur spots the expedition, looming above them on a rocky rise."
     },
     {
       "number": 5,
@@ -94,7 +98,8 @@
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
-      }
+      },
+      "artDescription": "A tyrannosaur advances from the trees while explorers flee across open ground."
     },
     {
       "number": 6,
@@ -110,7 +115,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Explorers hack through steep, tangled jungle growth beneath overhanging branches."
     },
     {
       "number": 7,
@@ -128,7 +134,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "An explorer points at large three-toed tracks impressed in pale mud."
     },
     {
       "number": 8,
@@ -146,7 +153,8 @@
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
-      }
+      },
+      "artDescription": "A roaring tyrannosaur rears above the brush while explorers react below."
     },
     {
       "number": 9,
@@ -164,7 +172,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Two explorers kneel beside rounded earthen mounds, inspecting them closely."
     },
     {
       "number": 10,
@@ -182,7 +191,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "Sunlit egg mounds bulge from the ground, their cracked surfaces hard and barren."
     },
     {
       "number": 11,
@@ -198,7 +208,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Extreme close-up of watchful human eyes scanning the scene."
     },
     {
       "number": 12,
@@ -214,7 +225,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Dense jungle foliage and a shadowy path suggest something large approaching."
     },
     {
       "number": 13,
@@ -233,7 +245,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "A woman films a tyrannosaur from concealment, camera raised to her eye."
     },
     {
       "number": 14,
@@ -251,7 +264,8 @@
       "action": {
         "type": "battle",
         "creatureId": "tyrannosaurus"
-      }
+      },
+      "artDescription": "The mother tyrannosaur lunges near the nest as explorers run for cover."
     },
     {
       "number": 15,
@@ -273,7 +287,8 @@
         "type": "gainVP",
         "amount": 8
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Three expedition members gather oversized eggs, posed together in a brushy clearing."
     },
     {
       "number": 16,
@@ -290,7 +305,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "The whole expedition sprints away through grass, fleeing the lair together."
     }
   ]
 }

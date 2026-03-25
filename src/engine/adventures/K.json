@@ -32,7 +32,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Three explorers stare up at a sheer rock wall blocking their route."
     },
     {
       "number": 2,
@@ -50,7 +51,8 @@
       "action": {
         "type": "battle",
         "creatureId": "phorusrhacos"
-      }
+      },
+      "artDescription": "A huge terror bird lunges downhill at two explorers on a rocky slope."
     },
     {
       "number": 3,
@@ -68,7 +70,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A massive paraceratherium strides past the frame while explorers crouch at lower right."
     },
     {
       "number": 4,
@@ -90,7 +93,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A shaggy predatory mammal stalks across the canyon floor in side profile."
     },
     {
       "number": 5,
@@ -108,7 +112,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Close-up of an explorer scanning the cliffs through binoculars for a route."
     },
     {
       "number": 6,
@@ -124,7 +129,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Close-up profile of a stern man against a steep canyon wall."
     },
     {
       "number": 7,
@@ -142,7 +148,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A diprotodon stands broadside on rocky ground with explorers watching from below."
     },
     {
       "number": 8,
@@ -160,7 +167,8 @@
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
-      }
+      },
+      "artDescription": "A stegosaurus confronts two tiny explorers in a narrow canyon choke point."
     },
     {
       "number": 9,
@@ -178,7 +186,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "An explorer edges into a dark blind canyon beneath towering rock walls."
     },
     {
       "number": 10,
@@ -196,7 +205,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A quetzalcoatlus glides high above the canyon, dwarfing the tiny observers."
     },
     {
       "number": 11,
@@ -214,7 +224,8 @@
       "action": {
         "type": "battle",
         "creatureId": "ankylosaurus"
-      }
+      },
+      "artDescription": "An ankylosaurus looms over resting explorers beneath a shaded rocky overhang."
     },
     {
       "number": 12,
@@ -232,7 +243,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A shaggy elephant-like beast walks across the canyon while explorers watch below."
     },
     {
       "number": 13,
@@ -250,7 +262,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "Two explorers slip and tumble down a steep rocky incline."
     },
     {
       "number": 14,
@@ -272,7 +285,8 @@
         "type": "gainVP",
         "amount": 3
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "An immense sauropod towers above tiny explorers at the base of cliffs."
     },
     {
       "number": 15,
@@ -289,7 +303,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Two explorers dash into dense forest as rain lashes the ravine."
     },
     {
       "number": 16,
@@ -311,7 +326,8 @@
         "type": "battle",
         "creatureId": "tyrannosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A tyrannosaur bears down on two explorers across a windswept rocky expanse."
     }
   ]
 }

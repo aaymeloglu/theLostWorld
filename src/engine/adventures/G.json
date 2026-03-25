@@ -29,7 +29,8 @@
       "action": {
         "type": "exit"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "An erupting volcano towers above dark jungle silhouettes, ash billowing across the sky."
     },
     {
       "number": 2,
@@ -45,7 +46,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Two explorers sit on rocks, gazing at a smoking volcano in the distance."
     },
     {
       "number": 3,
@@ -63,7 +65,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "Helmeted explorers duck and run as fiery debris rains diagonally from the sky."
     },
     {
       "number": 4,
@@ -81,7 +84,8 @@
       "action": {
         "type": "battle",
         "creatureId": "pterodactyl"
-      }
+      },
+      "artDescription": "Explorers aim upward while pterodactyls sweep low over an open prehistoric plain."
     },
     {
       "number": 5,
@@ -99,7 +103,8 @@
       "action": {
         "type": "battle",
         "creatureId": "stegosaurus"
-      }
+      },
+      "artDescription": "A hulking stegosaurus lumbers beside a lava flow, driving smaller figures ahead."
     },
     {
       "number": 6,
@@ -115,7 +120,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Two explorers halt before a wide stream of molten lava cutting the path."
     },
     {
       "number": 7,
@@ -133,7 +139,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "The volcano settles into a smoky plume above a calm, empty landscape."
     },
     {
       "number": 8,
@@ -151,7 +158,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A bright gold vein gleams inside a shadowy rock crevice."
     },
     {
       "number": 9,
@@ -169,7 +177,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "An explorer admires a massive faceted ruby while a companion looks on."
     },
     {
       "number": 10,
@@ -187,7 +196,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "Tiny explorers face a vast steaming lava pit seen from a high rim."
     },
     {
       "number": 11,
@@ -205,7 +215,8 @@
       "action": {
         "type": "battle",
         "creatureId": "indians"
-      }
+      },
+      "artDescription": "Two explorers confront a dense line of spear-wielding tribesmen across the clearing."
     },
     {
       "number": 12,
@@ -227,7 +238,8 @@
         "type": "gainVP",
         "amount": 4
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A smiling woman kneels, holding several oversized diamonds in her hands."
     },
     {
       "number": 13,
@@ -244,7 +256,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Four armed explorers with packs march away across open ground."
     },
     {
       "number": 14,
@@ -266,7 +279,8 @@
         "type": "battle",
         "creatureId": "phorusrhacos"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A giant terror bird swoops at two armed explorers in tall grass."
     }
   ]
 }

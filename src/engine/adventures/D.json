@@ -28,7 +28,8 @@
       "action": {
         "type": "battle",
         "creatureId": "dimetrodon"
-      }
+      },
+      "artDescription": "A snarling Dimetrodon lunges over two helmeted explorers in a tight, low-angle close-up."
     },
     {
       "number": 2,
@@ -46,7 +47,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Two explorers peer at a bubbling ground vent amid swirling steam and rocky flats."
     },
     {
       "number": 3,
@@ -63,7 +65,8 @@
       "action": {
         "type": "exit"
       },
-      "isExit": true
+      "isExit": true,
+      "artDescription": "The same vent shrivels dry as two explorers watch from the foreground."
     },
     {
       "number": 4,
@@ -81,7 +84,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A massive horned Arsinoitherium fills the frame, striding across the open plain."
     },
     {
       "number": 5,
@@ -97,7 +101,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Explorers square off with a rearing Dimetrodon, one brandishing a bottle of gas."
     },
     {
       "number": 6,
@@ -115,7 +120,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "A gigantic Arthropleura crawls over a rocky ledge above tiny explorers."
     },
     {
       "number": 7,
@@ -133,7 +139,8 @@
       "action": {
         "type": "battle",
         "creatureId": "apemen"
-      }
+      },
+      "artDescription": "Swinging apes crowd tree branches above startled explorers near a geyser field."
     },
     {
       "number": 8,
@@ -151,7 +158,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "experienceCard"
-      }
+      },
+      "artDescription": "An explorer doubles over, retching beside the rocky ground as gas overwhelms him."
     },
     {
       "number": 9,
@@ -169,7 +177,8 @@
       "action": {
         "type": "battle",
         "creatureId": "triceratops"
-      }
+      },
+      "artDescription": "A towering Triceratops lowers its head over a fallen explorer and scattered gear."
     },
     {
       "number": 10,
@@ -187,7 +196,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A small spotted ceratopsian stands alert in profile against a blank plain."
     },
     {
       "number": 11,
@@ -205,7 +215,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "A lone explorer gestures helplessly as a tool drops into a geyser vent."
     },
     {
       "number": 12,
@@ -221,7 +232,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "A geyser erupts in a tall white column against an otherwise empty landscape."
     },
     {
       "number": 13,
@@ -238,7 +250,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Two explorers leap away from surging hot water in a chaotic splash-filled panel."
     },
     {
       "number": 14,
@@ -260,7 +273,8 @@
         "type": "battle",
         "creatureId": "ankylosaurus"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "An Ankylosaurus thrusts its armored head toward cornered explorers in a tight confrontation."
     },
     {
       "number": 15,
@@ -278,7 +292,8 @@
         "type": "nothing"
       },
       "isComplete": true,
-      "isEscapeFrame": true
+      "isEscapeFrame": true,
+      "artDescription": "A small balloon drifts upward over the empty plateau and distant horizon."
     }
   ]
 }

@@ -28,7 +28,8 @@
       "action": {
         "type": "loseItem",
         "itemType": "tool"
-      }
+      },
+      "artDescription": "Two explorers sprint through brush as dark predator birds chase behind them."
     },
     {
       "number": 2,
@@ -46,7 +47,8 @@
       "action": {
         "type": "battle",
         "creatureId": "phorusrhacos"
-      }
+      },
+      "artDescription": "A giant Phorusrhacos bursts from the brush toward startled armed explorers."
     },
     {
       "number": 3,
@@ -64,7 +66,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A helmeted explorer cradles a young hypsilophodon while a woman watches."
     },
     {
       "number": 4,
@@ -80,7 +83,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "Two explorers raise rifles as a pterodactyl dives overhead."
     },
     {
       "number": 5,
@@ -98,7 +102,8 @@
       "action": {
         "type": "drawExperienceCard",
         "count": 1
-      }
+      },
+      "artDescription": "Three explorers investigate a narrow side trail through dense foliage."
     },
     {
       "number": 6,
@@ -116,7 +121,8 @@
       "action": {
         "type": "gainVP",
         "amount": 2
-      }
+      },
+      "artDescription": "A large feathered Archaeopteryx looms beside a hunter reaching up."
     },
     {
       "number": 7,
@@ -134,7 +140,8 @@
       "action": {
         "type": "battle",
         "creatureId": "triceratops"
-      }
+      },
+      "artDescription": "A triceratops charges straight at two tiny explorers on open ground."
     },
     {
       "number": 8,
@@ -150,7 +157,8 @@
       ],
       "action": {
         "type": "nothing"
-      }
+      },
+      "artDescription": "A lone explorer shades his eyes, searching a scrubby hillside for a glint."
     },
     {
       "number": 9,
@@ -166,7 +174,8 @@
       ],
       "action": {
         "type": "drawEventCard"
-      }
+      },
+      "artDescription": "Three explorers in brush react to an unseen chirping sound nearby."
     },
     {
       "number": 10,
@@ -185,7 +194,8 @@
         "type": "filming",
         "vpAmount": 1
       },
-      "hasCamera": true
+      "hasCamera": true,
+      "artDescription": "An explorer films two Phorusrhacos birds performing on a sunlit ledge."
     },
     {
       "number": 11,
@@ -203,7 +213,8 @@
       "action": {
         "type": "gainVP",
         "amount": 1
-      }
+      },
+      "artDescription": "Three explorers peer through foliage at a small horse-like Hyraecotherium."
     },
     {
       "number": 12,
@@ -221,7 +232,8 @@
       "action": {
         "type": "battle",
         "creatureId": "phorusrhacos"
-      }
+      },
+      "artDescription": "A fierce Phorusrhacos rushes forward to defend its nest."
     },
     {
       "number": 13,
@@ -243,7 +255,8 @@
         "type": "gainVP",
         "amount": 4
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A hand carefully gathers speckled Phorusrhacos eggs from a nest."
     },
     {
       "number": 14,
@@ -260,7 +273,8 @@
       "action": {
         "type": "nothing"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "Two men stand nearby as a woman crouches, searching the ground."
     },
     {
       "number": 15,
@@ -282,7 +296,8 @@
         "type": "battle",
         "creatureId": "phorusrhacos"
       },
-      "isComplete": true
+      "isComplete": true,
+      "artDescription": "A Phorusrhacos lunges from behind the bushes at a startled explorer."
     }
   ]
 }
