@@ -334,6 +334,20 @@ describe('advanceAdventure', () => {
     expect(result.state.turnPhase).toBe('combat')
   })
 
+  it('resolves battle frame action — sets pendingCreatureAttack and combatSubPhase', () => {
+    const state = startedAdventure('C')
+    // Adventure C frame 5 (0-indexed 4) is a battle with elasmosaurus
+    const stateAtFrame4 = structuredClone(state)
+    stateAtFrame4.players[0].currentAdventureFrame = 4
+
+    const result = advanceAdventure(stateAtFrame4, 0, 1)
+    expect(result.state.pendingCreatureAttack).toEqual({
+      creatureId: 'elasmosaurus',
+      playerIndex: 0,
+    })
+    expect(result.state.combatSubPhase).toBe('creatureRoll')
+  })
+
   it('resolves filming frame — awards VP only with camera', () => {
     const stateWithCamera = startedAdventure('C', { tools: ['camera'] })
     const atFrame11 = structuredClone(stateWithCamera)

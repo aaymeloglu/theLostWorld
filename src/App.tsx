@@ -19,7 +19,9 @@ type AppView = 'menu' | 'setup' | 'toolSelection' | 'playing'
 function App() {
   const [view, setView] = useState<AppView>('menu')
   const {
-    gameState, startGame, dispatch, rollDice, rollAdventureDie, loadGame, hasExistingSave,
+    gameState, startGame, dispatch, rollDice, rollAdventureDie,
+    rollCombatCreatureDie, fightCombat, continueCombat, rollChaseDice, autoResolveChase,
+    loadGame, hasExistingSave,
     validTrackMoves, validHexMoves, revealEvent,
   } = useGameController()
 
@@ -126,6 +128,11 @@ function App() {
           revealEvent={revealEvent}
           onRollDice={rollDice}
           onRollAdventureDie={rollAdventureDie}
+          onRollCombatCreatureDie={rollCombatCreatureDie}
+          onFightCombat={fightCombat}
+          onContinueCombat={continueCombat}
+          onRollChaseDice={rollChaseDice}
+          onAutoResolveChase={autoResolveChase}
           onDispatch={dispatch}
           onLoadGame={loadGame}
         />
