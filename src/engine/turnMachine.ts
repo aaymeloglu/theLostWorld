@@ -6,7 +6,7 @@
  */
 
 import type { GameState, TurnPhase } from './gameState'
-import { advanceAdventure, getAvailableAdventureId, startAdventure } from './adventures'
+import { advanceAdventure, completeAdventure, getAvailableAdventureId, startAdventure } from './adventures'
 import { getExperienceCard, playExperienceCard } from './cards'
 import { resolveCombat as resolveCombatEngine, advanceChase as advanceChaseEngine, type WeaponChoice } from './combat'
 import { applyHazardReentry, revealTile } from './exploration'
@@ -27,6 +27,7 @@ export type TurnAction =
   | { type: 'resolveCombat'; weaponChoices: WeaponChoice[]; expeditionDieRolls: number[] }
   | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
   | { type: 'continueCombat' }
+  | { type: 'completeAdventure' }
   | { type: 'endTurn' }
 
 // --- Phase validation ---
@@ -44,6 +45,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
   continueCombat: ['combat'],
+  completeAdventure: ['adventureComplete'],
   endTurn: ['endTurn'],
 }
 
@@ -181,6 +183,10 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
 
     case 'advanceChase': {
       return advanceChaseEngine(state, action.expeditionDieRoll, action.creatureDieRoll)
+    }
+
+    case 'completeAdventure': {
+      return completeAdventure(state, next.currentPlayerIndex)
     }
 
     case 'endTurn': {

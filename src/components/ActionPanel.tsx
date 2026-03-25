@@ -357,6 +357,13 @@ export function ActionPanel({
           </div>
         )
 
+      case 'adventureComplete':
+        return (
+          <div className={styles.instruction}>
+            Adventure complete — finish in the adventure panel
+          </div>
+        )
+
       default:
         return null
     }

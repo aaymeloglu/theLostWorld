@@ -17,9 +17,11 @@ interface AdventurePanelProps {
   frameNumber: number
   description: string
   isActive: boolean
+  isComplete?: boolean
   experienceCards: AdventureCardOption[]
   usefulTools: ToolHint[]
   onStartAdventure: () => void
+  onCompleteAdventure: () => void
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
 }
@@ -30,9 +32,11 @@ export function AdventurePanel({
   frameNumber,
   description,
   isActive,
+  isComplete,
   experienceCards,
   usefulTools,
   onStartAdventure,
+  onCompleteAdventure,
   onRollAdventureDie,
   onUseExperienceCard,
 }: AdventurePanelProps) {
@@ -62,7 +66,15 @@ export function AdventurePanel({
       </div>
 
       <div className={styles.body}>
-        {isActive ? (
+        {isComplete ? (
+          <>
+            <div className={styles.frameMeta}>Adventure Complete!</div>
+            <p className={styles.description}>{description}</p>
+            <button className={styles.primaryButton} onClick={onCompleteAdventure}>
+              Finish Adventure
+            </button>
+          </>
+        ) : isActive ? (
           <>
             <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
             <p className={styles.description}>{description}</p>
