@@ -11,6 +11,10 @@ import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMove
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
+import { CREATURES, type CreatureId } from '../engine/creatures'
+import type { WeaponChoice } from '../engine/combat'
+
+export type { WeaponChoice } from '../engine/combat'
 
 export interface RevealEvent {
   id: number
@@ -26,6 +30,11 @@ export interface GameController {
   dispatch: (action: TurnAction) => void
   rollDice: () => void
   rollAdventureDie: () => void
+  rollCombatCreatureDie: () => void
+  fightCombat: (weaponChoices: WeaponChoice[]) => void
+  continueCombat: () => void
+  rollChaseDice: () => void
+  autoResolveChase: () => void
   loadGame: (state: GameState) => void
   saveGame: (slot: number, name?: string) => void
   hasExistingSave: boolean
@@ -152,6 +161,100 @@ export function useGameController(): GameController {
     })
   }, [])
 
+  const rollCombatCreatureDie = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'creatureRoll') return prev
+      const attack = prev.pendingCreatureAttack
+      if (!attack) return prev
+      const next = structuredClone(prev)
+      const dieRoll = Math.floor(Math.random() * 6) + 1
+      next.combatCreatureDieRoll = dieRoll
+      next.combatSubPhase = 'weaponSelect'
+      const creature = CREATURES[attack.creatureId as CreatureId]
+      next.gameLog = [
+        ...next.gameLog,
+        `${creature.name} rolls ${dieRoll} (strength: ${creature.strength} + ${dieRoll} = ${creature.strength + dieRoll}).`,
+      ]
+      autoSave(next)
+      return next
+    })
+  }, [])
+
+  const fightCombat = useCallback((weaponChoices: WeaponChoice[]) => {
+    setGameState((prev) => {
+      if (!prev || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'weaponSelect') return prev
+      let rifleCount = 0
+      const validCount = weaponChoices.filter((w) => {
+        if (w.type === 'rifle') {
+          if (rifleCount >= 2) return false
+          rifleCount++
+        }
+        return true
+      }).length
+      const totalDice = 1 + validCount
+      const expeditionDieRolls = Array.from({ length: totalDice }, () =>
+        Math.floor(Math.random() * 6) + 1,
+      )
+      try {
+        const next = advanceTurn(prev, {
+          type: 'resolveCombat',
+          weaponChoices,
+          expeditionDieRolls,
+        })
+        autoSave(next)
+        return next
+      } catch (e) {
+        console.error('Combat resolution failed:', e)
+        return prev
+      }
+    })
+  }, [])
+
+  const continueCombat = useCallback(() => {
+    dispatch({ type: 'continueCombat' })
+  }, [dispatch])
+
+  const rollChaseDice = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev || prev.turnPhase !== 'chase') return prev
+      const expeditionDieRoll = Math.floor(Math.random() * 6) + 1
+      const creatureDieRoll = Math.floor(Math.random() * 6) + 1
+      try {
+        const next = advanceTurn(prev, {
+          type: 'advanceChase',
+          expeditionDieRoll,
+          creatureDieRoll,
+        })
+        autoSave(next)
+        return next
+      } catch (e) {
+        console.error('Chase advance failed:', e)
+        return prev
+      }
+    })
+  }, [])
+
+  const autoResolveChase = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
+      let current = prev
+      let rounds = 0
+      const maxRounds = 30
+      while (current.turnPhase === 'chase' && current.chaseState && rounds < maxRounds) {
+        const expeditionDieRoll = Math.floor(Math.random() * 6) + 1
+        const creatureDieRoll = Math.floor(Math.random() * 6) + 1
+        try {
+          current = advanceTurn(current, { type: 'advanceChase', expeditionDieRoll, creatureDieRoll })
+          rounds++
+        } catch {
+          break
+        }
+      }
+      autoSave(current)
+      return current
+    })
+  }, [])
+
   const loadGame = useCallback((state: GameState) => {
     if (revealEventTimer.current !== null) {
       window.clearTimeout(revealEventTimer.current)
@@ -217,6 +320,11 @@ export function useGameController(): GameController {
     dispatch,
     rollDice,
     rollAdventureDie,
+    rollCombatCreatureDie,
+    fightCombat,
+    continueCombat,
+    rollChaseDice,
+    autoResolveChase,
     loadGame,
     saveGame,
     hasExistingSave,
