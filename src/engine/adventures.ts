@@ -389,13 +389,13 @@ function resolveFrameAction(
     return exitAdventure(state, playerIndex, 'Forced to exit by adventure event')
   }
 
-  // Check for adventure completion
+  // Check for adventure completion — pause to show the final frame
   if (shouldComplete) {
-    const completedState = completeAdventure(state, playerIndex)
+    state.turnPhase = 'adventureComplete'
     return {
-      state: completedState,
+      state,
       frame,
-      exitedAdventure: true,
+      exitedAdventure: false,
       startedCombat: false,
     }
   }

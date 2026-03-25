@@ -386,7 +386,7 @@ describe('advanceAdventure', () => {
     expect(result.state.players[0].completedAdventures).not.toContain('E')
   })
 
-  it('resolves completion frame — completes adventure', () => {
+  it('resolves completion frame — pauses at adventureComplete phase', () => {
     // Adventure B, frame 14 (last frame): isComplete
     const state = startedAdventure('B', undefined, {
       experienceDeck: ['exp-completion'],
@@ -395,9 +395,16 @@ describe('advanceAdventure', () => {
     atFrame13.players[0].currentAdventureFrame = 13
 
     const result = advanceAdventure(atFrame13, 0, 1)
-    expect(result.exitedAdventure).toBe(true)
-    expect(result.state.players[0].completedAdventures).toContain('B')
-    expect(result.state.players[0].currentAdventure).toBeNull()
+    // Should NOT immediately exit — pauses for the player to see the final frame
+    expect(result.exitedAdventure).toBe(false)
+    expect(result.state.turnPhase).toBe('adventureComplete')
+    expect(result.state.players[0].currentAdventure).toBe('B')
+    expect(result.state.players[0].currentAdventureFrame).toBe(14)
+
+    // Completing the adventure finalizes it
+    const completed = completeAdventure(result.state, 0)
+    expect(completed.players[0].completedAdventures).toContain('B')
+    expect(completed.players[0].currentAdventure).toBeNull()
   })
 
   it('throws if player is not in an adventure', () => {
@@ -504,9 +511,10 @@ describe('Beyond Final Frame', () => {
 
     const result = advanceAdventure(atFrame12, 0, 5)
     // Should stop at frame 14 (last frame) — which is also the completion frame
-    // so the adventure should complete
-    expect(result.exitedAdventure).toBe(true)
-    expect(result.state.players[0].completedAdventures).toContain('B')
+    // so the adventure should pause at adventureComplete
+    expect(result.exitedAdventure).toBe(false)
+    expect(result.state.turnPhase).toBe('adventureComplete')
+    expect(result.state.players[0].currentAdventure).toBe('B')
   })
 })
 

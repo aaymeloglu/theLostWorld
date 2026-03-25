@@ -297,7 +297,7 @@ describe('advanceTurn', () => {
     expect(next.players[0].currentAdventureFrame).toBe(2)
   })
 
-  it('rollAdventureDie returns to endTurn when the adventure completes', () => {
+  it('rollAdventureDie pauses at adventureComplete, then completeAdventure finalizes', () => {
     let state = twoPlayerState()
     state = structuredClone(state)
     state.players[0].pawnHexId = 'centralLake'
@@ -306,7 +306,12 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'skipToAdventure' })
     state.players[0].currentAdventureFrame = 15
 
-    const next = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 2 })
+    const paused = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 2 })
+
+    expect(paused.turnPhase).toBe('adventureComplete')
+    expect(paused.players[0].currentAdventure).toBe('C')
+
+    const next = advanceTurn(paused, { type: 'completeAdventure' })
 
     expect(next.turnPhase).toBe('endTurn')
     expect(next.players[0].currentAdventure).toBeNull()

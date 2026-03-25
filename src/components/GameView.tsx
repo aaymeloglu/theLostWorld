@@ -63,12 +63,13 @@ export function GameView({
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
   const activeAdventureId = currentPlayer.currentAdventure
   const inAdventurePhase = gameState.turnPhase === 'adventure'
+  const isAdventureComplete = gameState.turnPhase === 'adventureComplete'
   const availableAdventureId = gameState.turnPhase === 'rollDice'
     ? getAvailableAdventureId(gameState, gameState.currentPlayerIndex)
     : null
-  const visibleAdventureId = inAdventurePhase ? activeAdventureId : availableAdventureId
+  const visibleAdventureId = (inAdventurePhase || isAdventureComplete) ? activeAdventureId : availableAdventureId
   const visibleAdventure = visibleAdventureId ? getAdventure(visibleAdventureId) : null
-  const currentFrame = inAdventurePhase && activeAdventureId && currentPlayer.currentAdventureFrame > 0
+  const currentFrame = (inAdventurePhase || isAdventureComplete) && activeAdventureId && currentPlayer.currentAdventureFrame > 0
     ? visibleAdventure?.frames[currentPlayer.currentAdventureFrame - 1] ?? null
     : null
   const adventureCards = currentPlayer.experienceCards.map((cardId) => {
@@ -198,6 +199,7 @@ export function GameView({
                 ?? `Your expedition is poised to enter ${visibleAdventure.name}.`
             }
             isActive={inAdventurePhase}
+            isComplete={isAdventureComplete}
             experienceCards={adventureCards}
             usefulTools={(visibleAdventure.usefulTools ?? []).map((toolId) => {
               const tool = TOOLS[toolId as keyof typeof TOOLS]
@@ -207,6 +209,7 @@ export function GameView({
               }
             })}
             onStartAdventure={() => onDispatch({ type: 'skipToAdventure' })}
+            onCompleteAdventure={() => onDispatch({ type: 'completeAdventure' })}
             onRollAdventureDie={onRollAdventureDie}
             onUseExperienceCard={(cardId) =>
               onDispatch({ type: 'useAdventureExperienceCard', cardId })}
@@ -293,6 +296,7 @@ function formatPhase(phase: string): string {
     combat: 'Combat',
     chase: 'Chase',
     adventure: 'Adventure',
+    adventureComplete: 'Adventure Complete',
     endTurn: 'End Turn',
   }
   return labels[phase] ?? phase
