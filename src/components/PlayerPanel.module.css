@@ -92,16 +92,6 @@
   composes: emptyText from '../styles/common.module.css';
 }
 
-.cardCounts {
-  display: flex;
-  gap: 16px;
-}
-
-.cardCount {
-  font-size: 14px;
-  color: var(--color-dark-brown);
-}
-
 .escapeItem {
   font-size: 14px;
   color: var(--color-jungle-green);

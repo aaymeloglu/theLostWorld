@@ -177,6 +177,7 @@ function PlayerDetail({
           <button
             className={styles.cardCountsButton}
             onClick={() => setCardsOpen((o) => !o)}
+            aria-expanded={cardsOpen}
           >
             <span>Exp: {player.experienceCards.length}</span>
             <span>Evt: {player.eventCards.length}</span>

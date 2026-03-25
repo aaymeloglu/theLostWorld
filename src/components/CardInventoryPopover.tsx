@@ -1,5 +1,4 @@
-import { getExperienceCard } from '../engine/cards'
-import { getEventCard } from '../engine/cards'
+import { getExperienceCard, getEventCard } from '../engine/cards'
 import styles from './CardInventoryPopover.module.css'
 
 interface CardInventoryPopoverProps {
@@ -11,6 +10,14 @@ export function CardInventoryPopover({
   experienceCardIds,
   eventCardIds,
 }: CardInventoryPopoverProps) {
+  if (experienceCardIds.length === 0 && eventCardIds.length === 0) {
+    return (
+      <div className={styles.popover}>
+        <span className={styles.emptyText}>No cards</span>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.popover}>
       <h5 className={styles.sectionTitleFirst}>Experience Cards</h5>
