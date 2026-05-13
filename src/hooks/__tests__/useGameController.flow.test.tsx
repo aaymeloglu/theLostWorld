@@ -1,0 +1,140 @@
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useGameController } from '../useGameController'
+
+let diceRolls: Array<[number, number]> = []
+let singleDieRolls: number[] = []
+let storage: Map<string, string>
+
+vi.mock('../../engine/dice', () => ({
+  rollDice: vi.fn(() => diceRolls.shift() ?? [1, 1]),
+  rollSingleDie: vi.fn(() => singleDieRolls.shift() ?? 1),
+}))
+
+describe('useGameController flow scenarios', () => {
+  beforeEach(() => {
+    diceRolls = []
+    singleDieRolls = []
+    storage = new Map()
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: vi.fn((key: string) => storage.get(key) ?? null),
+        setItem: vi.fn((key: string, value: string) => {
+          storage.set(key, value)
+        }),
+        removeItem: vi.fn((key: string) => {
+          storage.delete(key)
+        }),
+      },
+    })
+    vi.restoreAllMocks()
+  })
+
+  it('drives an adventure battle through controller helpers and autosaves the result', () => {
+    diceRolls = [[1, 1]]
+    singleDieRolls = [1, 6, 6]
+
+    const { result } = renderHook(() => useGameController())
+
+    act(() => {
+      result.current.startGame({
+        playerCount: 2,
+        aiPlayers: [],
+        playerNames: ['Alice', 'Bob'],
+      })
+    })
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.players[0].pawnHexId = 'centralLake'
+    arranged.players[0].pawnInCamp = false
+    arranged.players[0].tools = ['rifle']
+    arranged.players[0].rifleAmmo = [5]
+
+    act(() => {
+      result.current.loadGame(arranged)
+    })
+
+    act(() => {
+      result.current.dispatch({ type: 'skipToAdventure' })
+    })
+    expect(result.current.gameState?.turnPhase).toBe('adventure')
+    expect(result.current.gameState?.players[0].currentAdventure).toBe('C')
+
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.7)
+    act(() => {
+      result.current.rollAdventureDie()
+    })
+    expect(result.current.gameState?.turnPhase).toBe('combat')
+    expect(result.current.gameState?.combatSubPhase).toBe('creatureRoll')
+
+    act(() => {
+      result.current.rollCombatCreatureDie()
+    })
+    expect(result.current.gameState?.combatSubPhase).toBe('weaponSelect')
+    expect(result.current.gameState?.combatCreatureDieRoll).toBe(1)
+
+    act(() => {
+      result.current.fightCombat([{ type: 'rifle', rifleIndex: 0 }])
+    })
+    expect(result.current.gameState?.combatSubPhase).toBe('result')
+    expect(result.current.gameState?.lastCombatResult?.outcome).toBe('win')
+
+    act(() => {
+      result.current.continueCombat()
+    })
+
+    expect(result.current.gameState?.turnPhase).toBe('adventure')
+    expect(result.current.gameState?.players[0].currentAdventureFrame).toBe(5)
+    expect(result.current.gameState?.players[0].rifleAmmo).toEqual([4])
+    expect(window.localStorage.getItem('lost-world-autosave')).toContain('"turnPhase":"adventure"')
+  })
+
+  it('computes valid moves while a controller-driven turn crosses track and plateau', () => {
+    diceRolls = [[1, 1]]
+    const { result } = renderHook(() => useGameController())
+
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [] })
+    })
+
+    act(() => {
+      result.current.rollDice()
+    })
+
+    expect(result.current.gameState?.turnPhase).toBe('moveOnTrack')
+    expect(result.current.validTrackMoves).toEqual([2])
+
+    act(() => {
+      result.current.dispatch({
+        type: 'moveOnTrack',
+        targetSquare: result.current.validTrackMoves[0],
+      })
+    })
+    act(() => {
+      result.current.dispatch({ type: 'resolveTrackAction' })
+    })
+
+    expect(result.current.gameState?.turnPhase).toBe('moveOnPlateau')
+    const revealTarget = result.current.validHexMoves.find((hexId) => hexId !== 'camp')
+    expect(revealTarget).toBeDefined()
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.unexploredTileAssignments = { [revealTarget!]: 'discovery-map' }
+    arranged.revealedHexes = {}
+
+    act(() => {
+      result.current.loadGame(arranged)
+    })
+    expect(result.current.validHexMoves).toContain(revealTarget)
+
+    act(() => {
+      result.current.dispatch({ type: 'moveOnPlateau', targetHex: revealTarget! })
+    })
+
+    expect(result.current.gameState?.turnPhase).toBe('endTurn')
+    expect(result.current.gameState?.players[0].pawnInCamp).toBe(false)
+    expect(result.current.gameState?.players[0].escapeItems).toContain('lostMap')
+    expect(result.current.revealEvent?.title).toBe('Lost Map')
+  })
+})
