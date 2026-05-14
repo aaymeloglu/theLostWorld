@@ -463,6 +463,22 @@ describe('advanceAdventure', () => {
     expect(withPoleResult.state.players[0].victoryPoints).toBe(1)
   })
 
+  it('resolves immediate event cards drawn from a frame instead of adding them to hand', () => {
+    // Adventure A frame 4 has a drawEventCard effect.
+    // evt_20 ("Captured by Apemen") is isImmediate: true and should resolve on draw.
+    const state = startedAdventure('A', undefined, {
+      eventDeck: ['evt_20'],
+    })
+    const atFrame3 = structuredClone(state)
+    atFrame3.players[0].currentAdventureFrame = 3
+
+    const result = advanceAdventure(atFrame3, 0, 1)
+
+    expect(result.state.players[0].eventCards).not.toContain('evt_20')
+    expect(result.state.eventDiscard).toContain('evt_20')
+    expect(result.state.players[0].capturedByApemen).toBe(true)
+  })
+
   it('only applies conditional experience-card loss when the required tool is missing', () => {
     const withoutMachete = startedAdventure('M', {
       experienceCards: ['exp1'],
