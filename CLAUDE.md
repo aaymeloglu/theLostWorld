@@ -46,6 +46,7 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 - **Deployed on Vercel** — auto-deploys from `main`; live at [the-lost-world.vercel.app](https://the-lost-world.vercel.app/). Keep the build Vercel-compatible (no server-side runtime, no custom server, output must be static files from `vite build`)
 - **CLI tools available**: `gh` (GitHub CLI) for PRs/issues, `vercel` CLI for deployment management
 - **Debugging failed Vercel deployments**: Use `vercel inspect <deployment-url-or-id> --logs` to get full build logs. Use `vercel ls the-lost-world` to list recent deployments and find failures. Note: `vercel logs` is for runtime logs only, not build errors.
+- **Image generation MCP**: `.mcp.json` registers the `mcp-image` server used by the art-director workflow. Requires `GEMINI_API_KEY` to be exported in your shell (e.g. `~/.zshenv`) before launching Claude Code. Without it the MCP server fails to start but the rest of the project is unaffected.
 
 ### Architecture
 
