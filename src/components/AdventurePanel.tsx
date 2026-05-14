@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { AdventureFrame } from '../engine/adventureData'
+import { AdventureChartModal } from './AdventureChartModal'
 import styles from './AdventurePanel.module.css'
 
 interface ToolHint {
@@ -22,6 +24,7 @@ interface AdventurePanelProps {
   pauseForCombat?: boolean
   experienceCards: AdventureCardOption[]
   usefulTools: ToolHint[]
+  frames: AdventureFrame[]
   onStartAdventure: () => void
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
@@ -39,6 +42,7 @@ export function AdventurePanel({
   pauseForCombat,
   experienceCards,
   usefulTools,
+  frames,
   onStartAdventure,
   onRollAdventureDie,
   onUseExperienceCard,
@@ -46,14 +50,22 @@ export function AdventurePanel({
   artImageSrc,
 }: AdventurePanelProps) {
   const [errorSrc, setErrorSrc] = useState<string>()
+  const [chartOpen, setChartOpen] = useState(false)
   const imageError = errorSrc === artImageSrc
 
   return (
     <section className={styles.panel} aria-label={`Adventure ${adventureId}`}>
       <div className={styles.header}>
-        <div>
+        <div className={styles.headerLeft}>
           <div className={styles.eyebrow}>{`Adventure ${adventureId}`}</div>
           <h2 className={styles.title}>{title}</h2>
+          <button
+            type="button"
+            className={styles.viewChartButton}
+            onClick={() => setChartOpen(true)}
+          >
+            View full chart
+          </button>
         </div>
         {usefulTools.length > 0 && (
           <div className={styles.toolHints}>
@@ -131,6 +143,15 @@ export function AdventurePanel({
           </>
         )}
       </div>
+      {chartOpen && (
+        <AdventureChartModal
+          adventureId={adventureId}
+          title={title}
+          frames={frames}
+          currentFrameNumber={frameNumber}
+          onClose={() => setChartOpen(false)}
+        />
+      )}
     </section>
   )
 }

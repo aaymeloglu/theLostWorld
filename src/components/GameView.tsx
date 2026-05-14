@@ -204,6 +204,7 @@ export function GameView({
             isEnding={inAdventureEnd}
             pauseForCombat={inAdventureCombat}
             experienceCards={adventureCards}
+            frames={visibleAdventure.frames}
             usefulTools={(visibleAdventure.usefulTools ?? []).map((toolId) => {
               const tool = TOOLS[toolId as keyof typeof TOOLS]
               return {

@@ -22,6 +22,33 @@
   gap: 16px;
 }
 
+.headerLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.viewChartButton {
+  margin-top: 4px;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--color-gold);
+  border: 1px solid var(--color-gold-light);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.viewChartButton:hover {
+  background: rgba(120, 80, 26, 0.08);
+  color: var(--color-dark-brown);
+}
+
 .eyebrow {
   font-family: var(--font-heading);
   font-size: 12px;
