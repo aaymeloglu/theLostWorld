@@ -71,7 +71,7 @@ export function GameView({
     : null
   const visibleAdventureId = showAdventurePanel ? activeAdventureId : availableAdventureId
   const visibleAdventure = visibleAdventureId ? getAdventure(visibleAdventureId) : null
-  const currentFrame = (inAdventurePhase || inAdventureEnd) && activeAdventureId && currentPlayer.currentAdventureFrame > 0
+  const currentFrame = (inAdventurePhase || inAdventureEnd || inAdventureCombat) && activeAdventureId && currentPlayer.currentAdventureFrame > 0
     ? visibleAdventure?.frames[currentPlayer.currentAdventureFrame - 1] ?? null
     : null
   const adventureCards = currentPlayer.experienceCards.map((cardId) => {
@@ -202,6 +202,7 @@ export function GameView({
             }
             isActive={inAdventurePhase}
             isEnding={inAdventureEnd}
+            pauseForCombat={inAdventureCombat}
             experienceCards={adventureCards}
             usefulTools={(visibleAdventure.usefulTools ?? []).map((toolId) => {
               const tool = TOOLS[toolId as keyof typeof TOOLS]
@@ -216,7 +217,7 @@ export function GameView({
               onDispatch({ type: 'useAdventureExperienceCard', cardId })}
             onEndAdventure={() => onDispatch({ type: 'endAdventure' })}
             artImageSrc={
-              (inAdventurePhase || inAdventureEnd) && currentPlayer.currentAdventureFrame > 0
+              (inAdventurePhase || inAdventureEnd || inAdventureCombat) && currentPlayer.currentAdventureFrame > 0
                 ? `/assets/adventures/${visibleAdventure.id}-${String(currentPlayer.currentAdventureFrame).padStart(2, '0')}.png`
                 : undefined
             }
