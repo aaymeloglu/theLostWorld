@@ -135,4 +135,38 @@ describe('GameView reveal banner', () => {
       screen.getByRole('button', { name: 'Canyon Crossing (5)' }),
     ).toBeInTheDocument()
   })
+
+  it('keeps the current adventure frame visible during in-adventure combat', () => {
+    const adventureState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    adventureState.turnPhase = 'combat'
+    adventureState.players[0].pawnHexId = 'centralLake'
+    adventureState.players[0].pawnInCamp = false
+    adventureState.players[0].currentAdventure = 'C'
+    adventureState.players[0].currentAdventureFrame = 3
+
+    render(
+      <GameView
+        gameState={adventureState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+        {...combatNoops}
+      />,
+    )
+
+    expect(screen.getByText('Adventure C')).toBeInTheDocument()
+    expect(screen.getByText('Frame 3')).toBeInTheDocument()
+    expect(
+      screen.getByText('Overturned by a Tylosaurus! Lose Canoe; exit Adventure.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Roll Adventure Die' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Have Adventure' }),
+    ).not.toBeInTheDocument()
+  })
 })

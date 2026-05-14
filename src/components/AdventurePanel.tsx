@@ -19,6 +19,7 @@ interface AdventurePanelProps {
   description: string
   isActive: boolean
   isEnding?: boolean
+  pauseForCombat?: boolean
   experienceCards: AdventureCardOption[]
   usefulTools: ToolHint[]
   onStartAdventure: () => void
@@ -35,6 +36,7 @@ export function AdventurePanel({
   description,
   isActive,
   isEnding,
+  pauseForCombat,
   experienceCards,
   usefulTools,
   onStartAdventure,
@@ -80,7 +82,12 @@ export function AdventurePanel({
             onError={() => setErrorSrc(artImageSrc)}
           />
         )}
-        {isEnding ? (
+        {pauseForCombat ? (
+          <>
+            <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
+            <p className={styles.description}>{description}</p>
+          </>
+        ) : isEnding ? (
           <>
             <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
             <p className={styles.description}>{description}</p>
