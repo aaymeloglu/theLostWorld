@@ -33,6 +33,8 @@ const combatNoops = {
   onContinueCombat: () => {},
   onRollChaseDice: () => {},
   onAutoResolveChase: () => {},
+  chaseResult: null,
+  onDismissChaseResult: () => {},
 }
 
 describe('GameView reveal banner', () => {
