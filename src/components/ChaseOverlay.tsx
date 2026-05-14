@@ -1,17 +1,55 @@
 import { CREATURES, type CreatureId } from '../engine/creatures'
 import type { ChaseState } from '../engine/gameState'
 import { CHASE_TRACK_LENGTH, CHASE_SPECIAL_SPACES } from '../engine/combat'
+import type { ChaseResult } from '../hooks/useGameController'
 import styles from './ChaseOverlay.module.css'
 
 const SPACES = Array.from({ length: CHASE_TRACK_LENGTH + 1 }, (_, i) => i)
 
 interface ChaseOverlayProps {
-  chaseState: ChaseState
+  chaseState: ChaseState | null
+  chaseResult: ChaseResult | null
   onRollChaseDice: () => void
   onAutoResolve: () => void
+  onDismissResult: () => void
 }
 
-export function ChaseOverlay({ chaseState, onRollChaseDice, onAutoResolve }: ChaseOverlayProps) {
+export function ChaseOverlay({
+  chaseState,
+  chaseResult,
+  onRollChaseDice,
+  onAutoResolve,
+  onDismissResult,
+}: ChaseOverlayProps) {
+  if (chaseResult) {
+    const creature = CREATURES[chaseResult.creatureId as CreatureId]
+    const title =
+      chaseResult.reason === 'camp'
+        ? 'Escape! Back to Camp'
+        : 'Dinosaur Encounter!'
+    const message =
+      chaseResult.reason === 'camp'
+        ? `Your expedition outran the ${creature.name} and made it back to camp.`
+        : `Fleeing the ${creature.name}, your expedition ran into another dinosaur and was driven back to camp.`
+
+    return (
+      <div className={styles.overlay}>
+        <div className={styles.card}>
+          <h2 className={styles.title}>{title}</h2>
+          <p className={styles.resultMessage}>{message}</p>
+          <p className={styles.resultMessage}>You will lose your next turn.</p>
+          <div className={styles.actions}>
+            <button className={styles.actionButton} onClick={onDismissResult}>
+              OK
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!chaseState) return null
+
   const creature = CREATURES[chaseState.pursuingCreatureId as CreatureId]
 
   return (

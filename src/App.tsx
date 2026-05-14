@@ -21,6 +21,7 @@ function App() {
   const {
     gameState, startGame, dispatch, rollDice, rollAdventureDie,
     rollCombatCreatureDie, fightCombat, continueCombat, rollChaseDice, autoResolveChase,
+    dismissChaseResult, chaseResult,
     loadGame, hasExistingSave,
     validTrackMoves, validHexMoves, revealEvent,
   } = useGameController()
@@ -133,6 +134,8 @@ function App() {
           onContinueCombat={continueCombat}
           onRollChaseDice={rollChaseDice}
           onAutoResolveChase={autoResolveChase}
+          chaseResult={chaseResult}
+          onDismissChaseResult={dismissChaseResult}
           onDispatch={dispatch}
           onLoadGame={loadGame}
         />
