@@ -14,6 +14,7 @@ import {
   type AdventureFrame,
 } from './adventureData'
 import { getHex, isWaterHex } from './hexMap'
+import { drawEventCardInPlace } from './cards'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -294,11 +295,7 @@ function resolveFrameAction(
         break
 
       case 'drawEventCard':
-        if (state.eventDeck.length > 0) {
-          const card = state.eventDeck.shift()!
-          player.eventCards.push(card)
-        }
-        state.gameLog.push(`${player.name} draws an Event Card`)
+        drawEventCardInPlace(state, playerIndex)
         break
 
       case 'battle':

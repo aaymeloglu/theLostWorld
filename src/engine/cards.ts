@@ -208,34 +208,39 @@ export function drawExperienceCard(state: GameState, playerIndex: number): GameS
  */
 export function drawEventCard(state: GameState, playerIndex: number): GameState {
   const newState = structuredClone(state)
-  const player = newState.players[playerIndex]
+  drawEventCardInPlace(newState, playerIndex)
+  return newState
+}
 
-  reshuffleDeckIfEmpty(newState.eventDeck, newState.eventDiscard)
-  if (newState.eventDeck.length === 0) {
-    return newState
+/**
+ * Mutating variant of drawEventCard. Use when the caller already owns a fresh
+ * (cloned) state — e.g. mid-resolution inside an adventure frame.
+ */
+export function drawEventCardInPlace(state: GameState, playerIndex: number): void {
+  const player = state.players[playerIndex]
+
+  reshuffleDeckIfEmpty(state.eventDeck, state.eventDiscard)
+  if (state.eventDeck.length === 0) {
+    return
   }
 
-  const cardId = newState.eventDeck.shift()!
+  const cardId = state.eventDeck.shift()!
   const card = getEventCard(cardId)
   const pendingResolution = card.isImmediate
     ? createPendingEventResolution(cardId, playerIndex)
     : null
 
   if (pendingResolution) {
-    newState.pendingEventResolution = pendingResolution
-    newState.gameLog.push(`${player.name} draws ${card.name} — awaiting resolution.`)
+    state.pendingEventResolution = pendingResolution
+    state.gameLog.push(`${player.name} draws ${card.name} — awaiting resolution.`)
   } else if (card.isImmediate) {
-    // Resolve immediately
-    applyEventEffect(newState, playerIndex, card)
-    newState.eventDiscard.push(cardId)
-    newState.gameLog.push(`${player.name} draws ${card.name} — resolved immediately!`)
+    applyEventEffect(state, playerIndex, card)
+    state.eventDiscard.push(cardId)
+    state.gameLog.push(`${player.name} draws ${card.name} — resolved immediately!`)
   } else {
-    // Add to hand
     player.eventCards.push(cardId)
-    newState.gameLog.push(`${player.name} draws ${card.name}.`)
+    state.gameLog.push(`${player.name} draws ${card.name}.`)
   }
-
-  return newState
 }
 
 function createPendingEventResolution(
