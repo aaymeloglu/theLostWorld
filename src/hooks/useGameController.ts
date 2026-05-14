@@ -12,7 +12,7 @@ import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
 import { CREATURES, type CreatureId } from '../engine/creatures'
-import { calculateCreatureStrength, type WeaponChoice } from '../engine/combat'
+import { calculateCreatureStrength, getChaseEndReason, type WeaponChoice } from '../engine/combat'
 import { rollSingleDie } from '../engine/dice'
 
 export type { WeaponChoice } from '../engine/combat'
@@ -23,6 +23,11 @@ export interface RevealEvent {
   description: string
   eyebrow?: string
   variant?: 'discovery' | 'event-bad' | 'event-good' | 'card'
+}
+
+export interface ChaseResult {
+  reason: 'dinosaurEncounter' | 'camp'
+  creatureId: string
 }
 
 export interface GameController {
@@ -36,17 +41,20 @@ export interface GameController {
   continueCombat: () => void
   rollChaseDice: () => void
   autoResolveChase: () => void
+  dismissChaseResult: () => void
   loadGame: (state: GameState) => void
   saveGame: (slot: number, name?: string) => void
   hasExistingSave: boolean
   validTrackMoves: number[]
   validHexMoves: string[]
   revealEvent: RevealEvent | null
+  chaseResult: ChaseResult | null
 }
 
 export function useGameController(): GameController {
   const [gameState, setGameState] = useState<GameState | null>(null)
   const [revealEvent, setRevealEvent] = useState<RevealEvent | null>(null)
+  const [chaseResult, setChaseResult] = useState<ChaseResult | null>(null)
   const revealEventId = useRef(1)
   const revealEventTimer = useRef<number | null>(null)
 
@@ -58,6 +66,7 @@ export function useGameController(): GameController {
       revealEventTimer.current = null
     }
     setRevealEvent(null)
+    setChaseResult(null)
     setGameState(state)
   }, [])
 
@@ -216,9 +225,10 @@ export function useGameController(): GameController {
 
   const rollChaseDice = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'chase') return prev
+      if (!prev || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
       const expeditionDieRoll = rollSingleDie()
       const creatureDieRoll = rollSingleDie()
+      const prevChase = prev.chaseState
       try {
         const next = advanceTurn(prev, {
           type: 'advanceChase',
@@ -227,7 +237,9 @@ export function useGameController(): GameController {
         })
         const chaseLog = [`Expedition rolls ${expeditionDieRoll}, creature rolls ${creatureDieRoll}.`]
         if (!next.chaseState) {
+          const reason = getChaseEndReason(prevChase.expeditionPosition, expeditionDieRoll) ?? 'camp'
           chaseLog.push('Chase ends! Expedition returns to camp.')
+          setChaseResult({ reason, creatureId: prevChase.pursuingCreatureId })
         }
         next.gameLog = [...next.gameLog, ...chaseLog]
         autoSave(next)
@@ -245,9 +257,14 @@ export function useGameController(): GameController {
       let current = prev
       let rounds = 0
       const maxRounds = 30
+      let endingExpeditionRoll = 0
+      let endingPrevPosition = prev.chaseState.expeditionPosition
+      const pursuingCreatureId = prev.chaseState.pursuingCreatureId
       while (current.turnPhase === 'chase' && current.chaseState && rounds < maxRounds) {
         const expeditionDieRoll = rollSingleDie()
         const creatureDieRoll = rollSingleDie()
+        endingPrevPosition = current.chaseState.expeditionPosition
+        endingExpeditionRoll = expeditionDieRoll
         try {
           current = advanceTurn(current, { type: 'advanceChase', expeditionDieRoll, creatureDieRoll })
           rounds++
@@ -256,11 +273,17 @@ export function useGameController(): GameController {
         }
       }
       if (!current.chaseState) {
+        const reason = getChaseEndReason(endingPrevPosition, endingExpeditionRoll) ?? 'camp'
         current.gameLog = [...current.gameLog, `Chase auto-resolved after ${rounds} round(s). Expedition returns to camp.`]
+        setChaseResult({ reason, creatureId: pursuingCreatureId })
       }
       autoSave(current)
       return current
     })
+  }, [])
+
+  const dismissChaseResult = useCallback(() => {
+    setChaseResult(null)
   }, [])
 
   const loadGame = useCallback((state: GameState) => {
@@ -269,6 +292,7 @@ export function useGameController(): GameController {
       revealEventTimer.current = null
     }
     setRevealEvent(null)
+    setChaseResult(null)
     setGameState(state)
   }, [])
 
@@ -333,12 +357,14 @@ export function useGameController(): GameController {
     continueCombat,
     rollChaseDice,
     autoResolveChase,
+    dismissChaseResult,
     loadGame,
     saveGame,
     hasExistingSave,
     validTrackMoves,
     validHexMoves,
     revealEvent,
+    chaseResult,
   }
 }
 

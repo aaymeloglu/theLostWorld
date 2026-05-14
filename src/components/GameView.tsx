@@ -5,7 +5,7 @@
 import { useState, useCallback } from 'react'
 import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
-import type { RevealEvent } from '../hooks/useGameController'
+import type { RevealEvent, ChaseResult } from '../hooks/useGameController'
 import { getSquare } from '../engine/board'
 import { getTileById } from '../engine/tiles'
 import { getNeighbors } from '../engine/hexMap'
@@ -37,6 +37,8 @@ interface GameViewProps {
   onContinueCombat: () => void
   onRollChaseDice: () => void
   onAutoResolveChase: () => void
+  chaseResult: ChaseResult | null
+  onDismissChaseResult: () => void
   onDispatch: (action: TurnAction) => void
   onLoadGame?: (state: GameState) => void
 }
@@ -53,6 +55,8 @@ export function GameView({
   onContinueCombat,
   onRollChaseDice,
   onAutoResolveChase,
+  chaseResult,
+  onDismissChaseResult,
   onDispatch,
   onLoadGame,
 }: GameViewProps) {
@@ -270,11 +274,13 @@ export function GameView({
         onContinueCombat={onContinueCombat}
       />
 
-      {gameState.turnPhase === 'chase' && gameState.chaseState && (
+      {((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
         <ChaseOverlay
-          chaseState={gameState.chaseState}
+          chaseState={gameState.turnPhase === 'chase' ? gameState.chaseState : null}
+          chaseResult={chaseResult}
           onRollChaseDice={onRollChaseDice}
           onAutoResolve={onAutoResolveChase}
+          onDismissResult={onDismissChaseResult}
         />
       )}
 

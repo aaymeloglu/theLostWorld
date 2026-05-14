@@ -459,6 +459,39 @@ export function advanceChase(
 }
 
 /**
+ * Determine the reason a chase ended for a given roll, without mutating state.
+ * Returns null if the chase would not end on this roll.
+ *
+ * Mirrors the position-update logic in advanceChase so the UI can describe
+ * the outcome after chaseState has been cleared.
+ */
+export function getChaseEndReason(
+  prevExpeditionPosition: number,
+  expeditionDieRoll: number,
+): 'dinosaurEncounter' | 'camp' | null {
+  let pos = prevExpeditionPosition + expeditionDieRoll
+  if (pos === CHASE_SPECIAL_SPACES.shortcut) {
+    pos += 2
+  } else if (pos === CHASE_SPECIAL_SPACES.roughTerrain) {
+    pos -= 1
+  }
+
+  if (
+    pos >= CHASE_SPECIAL_SPACES.dinosaurEncounter &&
+    pos - expeditionDieRoll < CHASE_SPECIAL_SPACES.dinosaurEncounter
+  ) {
+    return 'dinosaurEncounter'
+  }
+  if (pos === CHASE_SPECIAL_SPACES.dinosaurEncounter) {
+    return 'dinosaurEncounter'
+  }
+  if (pos >= CHASE_TRACK_LENGTH) {
+    return 'camp'
+  }
+  return null
+}
+
+/**
  * End the chase: expedition goes to camp, chase state cleared.
  */
 function endChase(state: GameState, player: PlayerState): void {
