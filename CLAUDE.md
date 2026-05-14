@@ -60,6 +60,7 @@ Current implementation status is tracked in [`docs/plans/PROGRESS.md`](docs/plan
 
 Full implementation plan: [`docs/plans/2026-03-13-implementation-plan.md`](docs/plans/2026-03-13-implementation-plan.md)
 Complete rules reference: [`docs/rules-reference.md`](docs/rules-reference.md)
+Art direction (visual vision): [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md)
 Art asset tracker: [`docs/art-needs.md`](docs/art-needs.md)
 Art generation prompts: [`docs/art-prompts.md`](docs/art-prompts.md)
 
