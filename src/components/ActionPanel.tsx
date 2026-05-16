@@ -7,13 +7,13 @@ import type { TurnPhase, PlayerState } from '../engine/gameState'
 import type { MovementTrackSquareType } from '../engine/board'
 import { CREATURES, type CreatureId, type Creature } from '../engine/creatures'
 import { calculateCreatureStrength, type WeaponChoice } from '../engine/combat'
+import type { ClimbTreePeek, MoveCreatureSelection } from './gameViewLogic'
+import {
+  toggleWeapon,
+  isWeaponSelected,
+  hasGasBombSelected,
+} from './weaponToggleLogic'
 import styles from './ActionPanel.module.css'
-
-interface ClimbTreePeek {
-  hexId: string
-  tileName: string
-  tileType: string
-}
 
 const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
   climbTree: 'Climb a Tree',
@@ -23,12 +23,6 @@ const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
   event: 'Draw Event Card',
   findTool: 'Find a Tool',
   start: 'Start',
-}
-
-export interface MoveCreatureSelection {
-  creatureId: string
-  fromHex: string
-  targetHex?: string
 }
 
 interface ActionPanelProps {
@@ -68,33 +62,13 @@ function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight 
 
   const creatureTotal = calculateCreatureStrength(creature, creatureDieRoll)
 
-  const toggleRifle = (rifleIndex: number) => {
-    setSelectedWeapons(prev => {
-      const existing = prev.findIndex(w => w.type === 'rifle' && w.rifleIndex === rifleIndex)
-      if (existing >= 0) return prev.filter((_, i) => i !== existing)
-      return [...prev, { type: 'rifle' as const, rifleIndex }]
-    })
-  }
-
-  const toggleGasBomb = () => {
-    setSelectedWeapons(prev => {
-      const existing = prev.findIndex(w => w.type === 'gasBomb')
-      if (existing >= 0) return prev.filter((_, i) => i !== existing)
-      return [...prev, { type: 'gasBomb' as const }]
-    })
-  }
-
-  const toggleAlly = (allyIndex: number) => {
-    setSelectedWeapons(prev => {
-      const existing = prev.findIndex(w => w.type === 'ally' && w.allyIndex === allyIndex)
-      if (existing >= 0) return prev.filter((_, i) => i !== existing)
-      return [...prev, { type: 'ally' as const, allyIndex }]
-    })
+  const toggle = (choice: WeaponChoice) => {
+    setSelectedWeapons(prev => toggleWeapon(prev, choice))
   }
 
   const hasGasBomb = currentPlayer.tools.includes('gasBomb')
   const totalDice = 1 + selectedWeapons.length
-  const isGasBombSelected = selectedWeapons.some(w => w.type === 'gasBomb')
+  const isGasBombSelected = hasGasBombSelected(selectedWeapons)
 
   return (
     <div className={styles.combatPanel}>
@@ -109,8 +83,8 @@ function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight 
             <button
               key={`rifle-${i}`}
               className={styles.weaponToggle}
-              data-selected={selectedWeapons.some(w => w.type === 'rifle' && w.rifleIndex === i)}
-              onClick={() => toggleRifle(i)}
+              data-selected={isWeaponSelected(selectedWeapons, { type: 'rifle', rifleIndex: i })}
+              onClick={() => toggle({ type: 'rifle', rifleIndex: i })}
             >
               Rifle ({ammo} clips)
             </button>
@@ -119,7 +93,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight 
             <button
               className={styles.weaponToggle}
               data-selected={isGasBombSelected}
-              onClick={toggleGasBomb}
+              onClick={() => toggle({ type: 'gasBomb' })}
             >
               Gas Bomb (auto-win)
             </button>
@@ -128,8 +102,8 @@ function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight 
             <button
               key={`ally-${i}`}
               className={styles.weaponToggle}
-              data-selected={selectedWeapons.some(w => w.type === 'ally' && w.allyIndex === i)}
-              onClick={() => toggleAlly(i)}
+              data-selected={isWeaponSelected(selectedWeapons, { type: 'ally', allyIndex: i })}
+              onClick={() => toggle({ type: 'ally', allyIndex: i })}
             >
               {ally}
             </button>

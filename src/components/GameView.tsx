@@ -7,13 +7,20 @@ import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
 import type { RevealEvent, ChaseResult } from '../hooks/useGameController'
 import { getSquare } from '../engine/board'
-import { getTileById } from '../engine/tiles'
-import { getNeighbors } from '../engine/hexMap'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import { PlayerPanel } from './PlayerPanel'
 import { DiceDisplay } from './DiceDisplay'
 import { GameLog } from './GameLog'
-import { ActionPanel, type MoveCreatureSelection } from './ActionPanel'
+import { ActionPanel } from './ActionPanel'
+import {
+  isClimbTreePhase as computeIsClimbTreePhase,
+  isMoveCreaturePhase as computeIsMoveCreaturePhase,
+  getEffectiveValidHexMoves,
+  routeHexClick,
+  planResolveTrackAction,
+  type ClimbTreePeek,
+  type MoveCreatureSelection,
+} from './gameViewLogic'
 import { AdventurePanel } from './AdventurePanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
 import { ChaseOverlay } from './ChaseOverlay'
@@ -61,7 +68,7 @@ export function GameView({
   onLoadGame,
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
-  const [climbTreePeek, setClimbTreePeek] = useState<{ hexId: string; tileName: string; tileType: string } | null>(null)
+  const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
   const [moveCreatureSelection, setMoveCreatureSelection] = useState<MoveCreatureSelection | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
@@ -87,22 +94,13 @@ export function GameView({
     }
   })
 
-  // Detect if the current resolveTrackAction is a climbTree
-  const isClimbTreePhase =
-    gameState.turnPhase === 'resolveTrackAction' &&
-    !currentPlayer.pawnInCamp &&
-    getSquare(currentPlayer.movementTrackPosition).type === 'climbTree'
-
-  // Detect if the current resolveTrackAction is a moveCreature
-  const isMoveCreaturePhase =
-    gameState.turnPhase === 'resolveTrackAction' &&
-    !currentPlayer.pawnInCamp &&
-    getSquare(currentPlayer.movementTrackPosition).type === 'moveCreature'
-
-  // Override validHexMoves when a creature is selected (show adjacent hexes as targets)
-  const effectiveValidHexMoves = isMoveCreaturePhase && moveCreatureSelection && !moveCreatureSelection.targetHex
-    ? getNeighbors(moveCreatureSelection.fromHex)
-    : validHexMoves
+  const isClimbTreePhase = computeIsClimbTreePhase(gameState, currentPlayer)
+  const isMoveCreaturePhase = computeIsMoveCreaturePhase(gameState, currentPlayer)
+  const effectiveValidHexMoves = getEffectiveValidHexMoves(
+    isMoveCreaturePhase,
+    moveCreatureSelection,
+    validHexMoves,
+  )
 
   const handleTrackSquareClick = (index: number) => {
     if (gameState.turnPhase === 'moveOnTrack') {
@@ -111,51 +109,59 @@ export function GameView({
   }
 
   const handleHexClick = useCallback((hexId: string) => {
-    if (gameState.turnPhase === 'moveOnPlateau') {
-      onDispatch({ type: 'moveOnPlateau', targetHex: hexId })
-    } else if (isClimbTreePhase && !climbTreePeek) {
-      // Peek at the unexplored tile
-      const tileId = gameState.unexploredTileAssignments[hexId]
-      if (tileId && !gameState.revealedHexes[hexId]) {
-        const tile = getTileById(tileId)
-        setClimbTreePeek({ hexId, tileName: tile.name, tileType: tile.type })
-      }
-    } else if (isMoveCreaturePhase) {
-      if (!moveCreatureSelection) {
-        // Step 1: select a creature
-        const entry = Object.entries(gameState.creaturePositions).find(
-          ([, pos]) => pos === hexId,
-        )
-        if (entry) {
-          setMoveCreatureSelection({ creatureId: entry[0], fromHex: hexId })
-        }
-      } else if (!moveCreatureSelection.targetHex) {
-        // Step 2: select target hex
-        const neighbors = getNeighbors(moveCreatureSelection.fromHex)
-        if (neighbors.includes(hexId)) {
-          setMoveCreatureSelection({ ...moveCreatureSelection, targetHex: hexId })
-        }
-      }
+    const action = routeHexClick(
+      {
+        gameState,
+        isClimbTreePhase,
+        isMoveCreaturePhase,
+        climbTreePeek,
+        moveCreatureSelection,
+      },
+      hexId,
+    )
+    switch (action.kind) {
+      case 'moveOnPlateau':
+        onDispatch({ type: 'moveOnPlateau', targetHex: action.targetHex })
+        return
+      case 'setClimbTreePeek':
+        setClimbTreePeek(action.peek)
+        return
+      case 'setMoveCreatureSelection':
+        setMoveCreatureSelection(action.selection)
+        return
+      case 'none':
+        return
     }
   }, [gameState, isClimbTreePhase, climbTreePeek, isMoveCreaturePhase, moveCreatureSelection, onDispatch])
 
   const handleResolveTrackAction = () => {
-    if (isClimbTreePhase && climbTreePeek) {
-      setClimbTreePeek(null)
+    const steps = planResolveTrackAction(
+      isClimbTreePhase,
+      climbTreePeek,
+      isMoveCreaturePhase,
+      moveCreatureSelection,
+    )
+    for (const step of steps) {
+      switch (step.kind) {
+        case 'clearClimbTreePeek':
+          setClimbTreePeek(null)
+          break
+        case 'confirmCreatureMove':
+          onDispatch({
+            type: 'resolveTrackAction',
+            choice: {
+              type: 'moveCreature',
+              creatureId: step.creatureId,
+              targetHex: step.targetHex,
+            },
+          })
+          setMoveCreatureSelection(null)
+          break
+        case 'defaultResolve':
+          onDispatch({ type: 'resolveTrackAction' })
+          break
+      }
     }
-    if (isMoveCreaturePhase && moveCreatureSelection?.targetHex) {
-      onDispatch({
-        type: 'resolveTrackAction',
-        choice: {
-          type: 'moveCreature',
-          creatureId: moveCreatureSelection.creatureId,
-          targetHex: moveCreatureSelection.targetHex,
-        },
-      })
-      setMoveCreatureSelection(null)
-      return
-    }
-    onDispatch({ type: 'resolveTrackAction' })
   }
 
   const handleEndTurn = () => {
