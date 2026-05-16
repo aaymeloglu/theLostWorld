@@ -1,73 +1,39 @@
 /**
  * Save/Load dialog — modal with auto-save resume and 5 manual save slots.
  * Victorian-themed styling (parchment background, serif fonts).
+ *
+ * State and side effects live in useSaveLoadDialog; this file is the JSX shell.
  */
 
-import { useState } from 'react'
-import {
-  getSaveSlots,
-  loadAutoSave,
-  saveToSlot,
-  loadFromSlot,
-  deleteSlot,
-  type SaveSlotInfo,
-} from '../engine/saveLoad'
 import type { GameState } from '../engine/gameState'
+import type { StorageBackend } from '../engine/saveLoad'
+import { useSaveLoadDialog, formatSaveTimestamp } from './useSaveLoadDialog'
 import styles from './SaveLoadDialog.module.css'
 
 interface SaveLoadDialogProps {
   mode: 'save' | 'load'
-  currentState?: GameState | null  // needed for save mode
+  currentState?: GameState | null
   onLoad: (state: GameState) => void
   onClose: () => void
+  storage?: StorageBackend
 }
 
-export function SaveLoadDialog({ mode, currentState, onLoad, onClose }: SaveLoadDialogProps) {
-  const [slots, setSlots] = useState<(SaveSlotInfo | null)[]>(() => getSaveSlots())
-  const [autoSaveState, setAutoSaveState] = useState<GameState | null>(() => loadAutoSave())
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null)
-
-  const refreshSlots = () => {
-    setSlots(getSaveSlots())
-    setAutoSaveState(loadAutoSave())
-  }
-
-  const handleSave = (slotNumber: number) => {
-    if (!currentState) return
-    const name = `Save ${slotNumber} - Turn ${currentState.turnNumber}`
-    saveToSlot(currentState, slotNumber, name)
-    refreshSlots()
-  }
-
-  const handleLoad = (slotNumber: number) => {
-    const state = loadFromSlot(slotNumber)
-    if (state) onLoad(state)
-  }
-
-  const handleLoadAutoSave = () => {
-    if (autoSaveState) onLoad(autoSaveState)
-  }
-
-  const handleDelete = (slotNumber: number) => {
-    if (confirmDelete === slotNumber) {
-      deleteSlot(slotNumber)
-      setConfirmDelete(null)
-      refreshSlots()
-    } else {
-      setConfirmDelete(slotNumber)
-    }
-  }
-
-  const formatTimestamp = (ts: number): string => {
-    const d = new Date(ts)
-    return d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
+export function SaveLoadDialog({
+  mode,
+  currentState,
+  onLoad,
+  onClose,
+  storage,
+}: SaveLoadDialogProps) {
+  const {
+    slots,
+    autoSaveState,
+    confirmDelete,
+    handleSave,
+    handleLoad,
+    handleLoadAutoSave,
+    handleDelete,
+  } = useSaveLoadDialog({ storage, currentState, onLoad })
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -81,7 +47,6 @@ export function SaveLoadDialog({ mode, currentState, onLoad, onClose }: SaveLoad
 
         <div className={styles.divider} />
 
-        {/* Auto-save section */}
         {mode === 'load' && (
           <div className={styles.autoSaveSection}>
             <div className={styles.slotRow}>
@@ -110,7 +75,6 @@ export function SaveLoadDialog({ mode, currentState, onLoad, onClose }: SaveLoad
           </div>
         )}
 
-        {/* Save slots */}
         <div className={styles.slotsContainer}>
           {[1, 2, 3, 4, 5].map((slotNum) => {
             const info = slots[slotNum - 1]
@@ -121,7 +85,7 @@ export function SaveLoadDialog({ mode, currentState, onLoad, onClose }: SaveLoad
                     <>
                       <span className={styles.slotName}>{info.name}</span>
                       <span className={styles.slotDetail}>
-                        {formatTimestamp(info.timestamp)} &mdash; {info.playerCount} player
+                        {formatSaveTimestamp(info.timestamp)} &mdash; {info.playerCount} player
                         {info.playerCount !== 1 ? 's' : ''} &mdash; {info.currentPlayer}'s turn
                       </span>
                     </>

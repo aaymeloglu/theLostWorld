@@ -76,6 +76,16 @@ Art generation prompts: [`docs/art-prompts.md`](docs/art-prompts.md)
 - **Do not use** styled-components, emotion, Tailwind, or other CSS-in-JS libraries
 - When creating a new component, create a matching `.module.css` file alongside it
 
+## Testable Component Architecture
+
+When a component has substantial state or branching logic alongside its JSX, split the logic out so it can be tested in Node without a browser. A component should contain logic OR JSX, not heavy amounts of both — but trivial components don't need this treatment.
+
+- Pure helpers live in `<name>Logic.ts` (e.g. `gameViewLogic.ts`, `weaponToggleLogic.ts`). Zero React imports; tested as plain functions.
+- Stateful logic with side effects lives in `use<Name>.ts` (e.g. `useSaveLoadDialog.ts`). Side-effect deps (storage, API, toaster) are injected via the args so tests can pass fakes — no module mocking.
+- The component file becomes a thin JSX shell that calls the hook/helpers and wires return values to children.
+
+Apply this only when extraction adds test value. A 60-line component that reads props and renders does not need three files.
+
 ## Development Guidelines
 
 - Faithfulness to the original board game mechanics is the top priority
