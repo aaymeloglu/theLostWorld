@@ -93,3 +93,14 @@ Apply this only when extraction adds test value. A 60-line component that reads 
 - All game state should be serializable for save/load and multiplayer sync
 - Write tests for game logic -- especially combat resolution, movement rules, and victory conditions
 - Keep the UI responsive and accessible
+
+## Code Intelligence (LSP)
+
+The TypeScript language server is available for this repo. Use it — game logic, state
+types, and UI components are interconnected, and the type boundary is load-bearing.
+
+- Run `findReferences` before renaming or changing the signature of shared types,
+  game-state shapes, or exported functions. Don't refactor across components blind.
+- Use `goToDefinition` to navigate unfamiliar code instead of guessing from grep.
+- Check LSP diagnostics after every edit, before moving on — keep `theme.ts` and
+  `theme.css` in sync as called out above, and let the checker catch the drift.

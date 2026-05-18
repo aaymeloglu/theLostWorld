@@ -13,6 +13,20 @@ npm run dev
 
 Then open [http://localhost:5173](http://localhost:5173) in your browser.
 
+## Claude Code Setup
+
+This repo enables the `typescript-lsp` plugin (see `.claude/settings.json`) so Claude Code
+gets real TypeScript code intelligence — find-references, go-to-definition, and post-edit
+diagnostics — instead of plain text search. It shells out to a language server binary that
+must be installed globally:
+
+```bash
+npm install -g typescript-language-server typescript
+```
+
+This is only needed if you use Claude Code in this repo. Without it Claude Code still runs;
+it just falls back to text search for navigating the TypeScript.
+
 ## How to Play
 
 1. Click **New Game** from the main menu
