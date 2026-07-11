@@ -41,6 +41,7 @@ interface ActionPanelProps {
   combatSubPhase?: 'creatureRoll' | 'weaponSelect' | 'result' | null
   combatCreatureDieRoll?: number | null
   pendingCreatureAttack?: { creatureId: string; playerIndex: number } | null
+  combatCreatureIsHome?: boolean
   lastCombatResult?: { outcome: 'win' | 'lose' | 'draw'; creatureStrength: number; expeditionStrength: number } | null
   currentPlayer?: PlayerState
   onRollCombatCreatureDie?: () => void
@@ -52,15 +53,17 @@ function creatureName(id: string): string {
   return CREATURES[id as CreatureId]?.name ?? id
 }
 
-function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight }: {
+function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, onFight }: {
   creature: Creature
   creatureDieRoll: number
+  isHome: boolean
   currentPlayer: PlayerState
   onFight: (weaponChoices: WeaponChoice[]) => void
 }) {
   const [selectedWeapons, setSelectedWeapons] = useState<WeaponChoice[]>([])
 
-  const creatureTotal = calculateCreatureStrength(creature, creatureDieRoll)
+  const creatureBase = calculateCreatureStrength(creature, 0, isHome)
+  const creatureTotal = calculateCreatureStrength(creature, creatureDieRoll, isHome)
 
   const toggle = (choice: WeaponChoice) => {
     setSelectedWeapons(prev => toggleWeapon(prev, choice))
@@ -74,7 +77,9 @@ function CombatWeaponSelect({ creature, creatureDieRoll, currentPlayer, onFight 
     <div className={styles.combatPanel}>
       <div className={styles.combatStrength}>
         <span>{creature.name}: {creatureTotal}</span>
-        <span className={styles.strengthVs}>(base {creature.strength} + roll {creatureDieRoll})</span>
+        <span className={styles.strengthVs}>
+          (base {creatureBase}{isHome ? ' at home' : ''} + roll {creatureDieRoll})
+        </span>
       </div>
 
       {(currentPlayer.rifleAmmo.length > 0 || hasGasBomb || currentPlayer.allies.length > 0) && (
@@ -138,6 +143,7 @@ export function ActionPanel({
   combatSubPhase,
   combatCreatureDieRoll,
   pendingCreatureAttack,
+  combatCreatureIsHome,
   lastCombatResult,
   currentPlayer,
   onRollCombatCreatureDie,
@@ -284,6 +290,7 @@ export function ActionPanel({
               key={pendingCreatureAttack.creatureId}
               creature={creature}
               creatureDieRoll={combatCreatureDieRoll ?? 0}
+              isHome={combatCreatureIsHome ?? false}
               currentPlayer={currentPlayer}
               onFight={onFightCombat}
             />

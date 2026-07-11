@@ -12,7 +12,7 @@ import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
 import { CREATURES, type CreatureId } from '../engine/creatures'
-import { calculateCreatureStrength, getChaseEndReason, type WeaponChoice } from '../engine/combat'
+import { calculateCreatureStrength, getChaseEndReason, isCreatureAtHome, type WeaponChoice } from '../engine/combat'
 import { rollSingleDie } from '../engine/dice'
 
 export type { WeaponChoice } from '../engine/combat'
@@ -181,10 +181,12 @@ export function useGameController(): GameController {
       next.combatCreatureDieRoll = dieRoll
       next.combatSubPhase = 'weaponSelect'
       const creature = CREATURES[attack.creatureId as CreatureId]
-      const totalStrength = calculateCreatureStrength(creature, dieRoll)
+      const isHome = isCreatureAtHome(next, attack.creatureId)
+      const baseStrength = calculateCreatureStrength(creature, 0, isHome)
+      const totalStrength = calculateCreatureStrength(creature, dieRoll, isHome)
       next.gameLog = [
         ...next.gameLog,
-        `${creature.name} rolls ${dieRoll} (strength: ${creature.strength} + ${dieRoll} = ${totalStrength}).`,
+        `${creature.name} rolls ${dieRoll} (strength: ${baseStrength}${isHome ? ' at home' : ''} + ${dieRoll} = ${totalStrength}).`,
       ]
       autoSave(next)
       return next

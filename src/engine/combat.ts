@@ -11,6 +11,7 @@
 import type { Creature, CreatureId } from './creatures'
 import { CREATURES } from './creatures'
 import type { GameState, PlayerState } from './gameState'
+import tileData from './tiles.json'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,12 +54,52 @@ export const CHASE_SPECIAL_SPACES = {
 // Creature home landmarks (for variable-strength creatures)
 // ---------------------------------------------------------------------------
 
-const CREATURE_HOME_LANDMARKS: Record<string, string> = {
+/**
+ * Creature home landmarks that are PRINTED on the board (always visible). The
+ * hex id equals the landmark name, and the creature starts there.
+ */
+const CREATURE_HOME_PRINTED_HEX: Record<string, string> = {
   indians: 'indianCaves',
-  apemen: 'apetown',
   elasmosaurus: 'centralLake',
   dimetrodon: 'marsh',
   ankylosaurus: 'rockyTract',
+}
+
+/**
+ * Creature home landmarks that are Unexplored Site TILES (e.g. Apetown). These
+ * are only "home" once revealed, and the creature then lives on a real hex id
+ * (`hex_q_r`), not the landmark name — derived here from the tile data.
+ */
+const CREATURE_HOME_TILE: Record<string, string> = Object.fromEntries(
+  tileData.landmarks
+    .filter((l): l is typeof l & { creatureId: string } => Boolean(l.creatureId))
+    .map((l) => [l.creatureId, l.id]),
+)
+
+/**
+ * Resolve the hex a creature currently calls home, or null if it has no visible
+ * home (chart-only creatures, or a lair tile not yet revealed). Used both for
+ * the home-strength bonus (#62) and for returning a creature after a chase (#51).
+ */
+export function getCreatureHomeHex(state: GameState, creatureId: string): string | null {
+  const printedHex = CREATURE_HOME_PRINTED_HEX[creatureId]
+  if (printedHex) return printedHex
+
+  const tileId = CREATURE_HOME_TILE[creatureId]
+  if (tileId) {
+    for (const hexId of Object.keys(state.revealedHexes)) {
+      if (state.revealedHexes[hexId] === tileId) return hexId
+    }
+  }
+  return null
+}
+
+/**
+ * Whether the given creature is currently standing on its home landmark.
+ */
+export function isCreatureAtHome(state: GameState, creatureId: string): boolean {
+  const homeHex = getCreatureHomeHex(state, creatureId)
+  return homeHex !== null && state.creaturePositions[creatureId] === homeHex
 }
 
 // ---------------------------------------------------------------------------
@@ -187,9 +228,7 @@ export function resolveCombat(
   }
 
   // Calculate strengths
-  const homeLandmark = CREATURE_HOME_LANDMARKS[attackingCreatureId]
-  const creatureHex = state.creaturePositions[attackingCreatureId]
-  const isHome = !!(homeLandmark && creatureHex === homeLandmark)
+  const isHome = isCreatureAtHome(state, attackingCreatureId)
   const creatureStrength = calculateCreatureStrength(creature, creatureDieRoll, isHome)
   const expeditionStrength = calculateExpeditionStrength(player, expeditionDieRolls, weaponChoices)
 
@@ -423,16 +462,8 @@ export function advanceChase(
     chase.expeditionPosition -= 1
   }
 
-  // 3. Check dinosaur encounter — chase ends immediately
-  if (chase.expeditionPosition >= CHASE_SPECIAL_SPACES.dinosaurEncounter &&
-      chase.expeditionPosition - expeditionDieRoll < CHASE_SPECIAL_SPACES.dinosaurEncounter) {
-    // Expedition landed on or passed through dinosaur encounter
-    chase.expeditionPosition = CHASE_SPECIAL_SPACES.dinosaurEncounter
-    endChase(newState, player)
-    return newState
-  }
-
-  // Also check if rough terrain caused position to match dinosaur encounter
+  // 3. Dinosaur Encounter (space 8): rule 9.3 — the Expedition must END its move
+  //    on the space to be affected. Passing through has no effect (#50).
   if (chase.expeditionPosition === CHASE_SPECIAL_SPACES.dinosaurEncounter) {
     endChase(newState, player)
     return newState
@@ -451,18 +482,26 @@ export function advanceChase(
   if (chase.creaturePosition >= chase.expeditionPosition) {
     chase.creaturePosition = chase.expeditionPosition
 
-    // Expedition loses a tool or experience card (not event card, not escape item)
+    // Rule 9.2: the caught Expedition abandons one Tool or Experience Card (never
+    // an Event Card or Escape item); with neither, it forfeits 1 VP. Log every
+    // outcome and send caught Experience Cards to the discard pile so the deck is
+    // conserved through reshuffles (#51).
+    const creatureName = CREATURES[chase.pursuingCreatureId as CreatureId]?.name ?? 'The creature'
     const loseableToolIdx = player.tools.findIndex(
       (t) => t !== 'rope' && t !== 'tarpaulin', // not escape items
     )
 
     if (loseableToolIdx !== -1) {
-      player.tools.splice(loseableToolIdx, 1)
+      const lost = player.tools.splice(loseableToolIdx, 1)[0]
+      newState.gameLog.push(`${creatureName} catches up — ${player.name} drops ${lost}.`)
     } else if (player.experienceCards.length > 0) {
-      player.experienceCards.shift()
+      const lost = player.experienceCards.shift()!
+      newState.experienceDiscard.push(lost)
+      newState.gameLog.push(`${creatureName} catches up — ${player.name} loses an Experience Card.`)
     } else {
       // No loseable items — lose 1 VP (min 0)
       player.victoryPoints = Math.max(0, player.victoryPoints - 1)
+      newState.gameLog.push(`${creatureName} catches up — ${player.name} loses 1 VP.`)
     }
   }
 
@@ -487,12 +526,7 @@ export function getChaseEndReason(
     pos -= 1
   }
 
-  if (
-    pos >= CHASE_SPECIAL_SPACES.dinosaurEncounter &&
-    pos - expeditionDieRoll < CHASE_SPECIAL_SPACES.dinosaurEncounter
-  ) {
-    return 'dinosaurEncounter'
-  }
+  // Rule 9.3 (#50): only an exact landing on space 8 ends the chase here.
   if (pos === CHASE_SPECIAL_SPACES.dinosaurEncounter) {
     return 'dinosaurEncounter'
   }
@@ -503,11 +537,33 @@ export function getChaseEndReason(
 }
 
 /**
- * End the chase: expedition goes to camp, chase state cleared.
+ * End the chase: expedition returns to Camp and loses its next turn (rule 9 EXIT
+ * / 16.4). The pursuing creature returns home (rule 12.2#4 / 9.4), and a chase
+ * that began inside an Adventure exits it, returning Experience Cards (rule 14.3).
  */
 function endChase(state: GameState, player: PlayerState): void {
+  // Return the pursuing creature to its home Landmark if visible, else off-board.
+  const chase = state.chaseState
+  if (chase) {
+    const homeHex = getCreatureHomeHex(state, chase.pursuingCreatureId)
+    state.creaturePositions[chase.pursuingCreatureId] = homeHex ?? ''
+  }
+
+  // A chase that began inside an Adventure exits it now (rules 7.3, 14.3):
+  // return all Experience Cards to the discard pile and clear adventure state.
+  if (player.currentAdventure) {
+    state.experienceDiscard.push(...player.experienceCards)
+    player.experienceCards = []
+    player.currentAdventure = null
+    player.currentAdventureFrame = 0
+  }
+
   player.pawnHexId = 'camp'
   player.pawnInCamp = true
+  player.lostTurn = true // rule 9 EXIT / 16.4: loses its next turn
   state.chaseState = null
   state.turnPhase = 'endTurn'
+  state.gameLog.push(
+    `${player.name}'s expedition escapes to Camp and will lose its next turn.`,
+  )
 }

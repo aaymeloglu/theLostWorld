@@ -279,10 +279,12 @@ describe('advanceTurn', () => {
     expect(next.players[0].currentAdventure).toBe('B')
   })
 
-  it('abandons the adventure when a final-frame battle is lost (#55)', () => {
+  it('sends a lost final-frame battle to the chase without completing the adventure (#55)', () => {
     const next = advanceTurn(combatInAdventure(16, 'lose'), { type: 'continueCombat' })
     expect(next.turnPhase).toBe('chase')
-    expect(next.players[0].currentAdventure).toBeNull()
+    // The adventure is not completed by a loss; it is exited when the chase ends
+    // (rule 14.3, handled in endChase — see combat.test.ts #51).
+    expect(next.players[0].completedAdventures).not.toContain('B')
   })
 
   it('returns to the adventure after winning a non-final battle frame (#55)', () => {
