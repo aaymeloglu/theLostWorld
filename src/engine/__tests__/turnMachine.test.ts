@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { advanceTurn } from '../turnMachine'
 import { createInitialGameState, type GameState } from '../gameState'
 import { MOVEMENT_TRACK } from '../board'
-import { getNeighbors } from '../hexMap'
+import { getNeighbors, getHexesByLandmarkId } from '../hexMap'
 
 /** Helper: create a minimal 2-player game state starting at rollDice. */
 function twoPlayerState(): GameState {
@@ -63,6 +63,27 @@ describe('advanceTurn', () => {
     const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
     expect(next.players[0].pawnHexId).toBe('centralLake')
     expect(next.turnPhase).toBe('endTurn')
+  })
+
+  // Issue #68 (rule 15.1): ending the turn at the Watering Place draws an Event Card.
+  it('draws an Event Card when ending the turn at the Watering Place', () => {
+    const state = plateauState()
+    const wateringPlace = getHexesByLandmarkId('wateringPlace')
+    const deckBefore = state.eventDeck.length
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: wateringPlace.id })
+
+    expect(next.players[0].pawnHexId).toBe(wateringPlace.id)
+    expect(next.eventDeck.length).toBe(deckBefore - 1)
+  })
+
+  it('does not draw an Event Card when ending the turn elsewhere', () => {
+    const state = plateauState()
+    const deckBefore = state.eventDeck.length
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'camp' })
+
+    expect(next.eventDeck.length).toBe(deckBefore)
   })
 
   it('moveOnPlateau reveals and resolves an unexplored tile on entry', () => {
@@ -206,6 +227,71 @@ describe('advanceTurn', () => {
     expect(state.turnNumber).toBe(2)
   })
 
+  // Issue #54: two consecutive flagged players must both be skipped and cleared.
+  it('skips consecutive players who both have lostTurn', () => {
+    let state = threePlayerState()
+    state = structuredClone(state)
+    state.players[1].lostTurn = true
+    state.players[2].lostTurn = true
+    state.currentPlayerIndex = 0
+    state.turnPhase = 'endTurn'
+
+    state = advanceTurn(state, { type: 'endTurn' })
+
+    // Both flagged players skipped, both flags cleared, back to player 0.
+    expect(state.currentPlayerIndex).toBe(0)
+    expect(state.players[1].lostTurn).toBe(false)
+    expect(state.players[2].lostTurn).toBe(false)
+    expect(state.turnNumber).toBe(2)
+  })
+
+  // Issue #54: turnNumber must advance in a solitaire (1-player) game.
+  it('increments turnNumber every turn in a solitaire game', () => {
+    let state = createInitialGameState({ playerCount: 1, aiPlayers: [], solitaire: true })
+    expect(state.turnNumber).toBe(1)
+    state.turnPhase = 'endTurn'
+
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(0)
+    expect(state.turnNumber).toBe(2)
+
+    state.turnPhase = 'endTurn'
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.turnNumber).toBe(3)
+  })
+
+  // Issue #55: after a final-frame adventure battle, route to completion / abandon.
+  function combatInAdventure(frame: number, outcome: 'win' | 'lose' | 'draw') {
+    const state = structuredClone(twoPlayerState())
+    state.players[0].currentAdventure = 'B'
+    state.players[0].currentAdventureFrame = frame
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'result'
+    state.combatCreatureDieRoll = 3
+    state.lastCombatResult = { outcome, creatureStrength: 5, expeditionStrength: 9 }
+    state.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: 0 }
+    return state
+  }
+
+  it('routes a won final-frame adventure battle to adventureEnd (#55)', () => {
+    const next = advanceTurn(combatInAdventure(16, 'win'), { type: 'continueCombat' })
+    expect(next.turnPhase).toBe('adventureEnd')
+    expect(next.players[0].currentAdventure).toBe('B')
+  })
+
+  it('abandons the adventure when a final-frame battle is lost (#55)', () => {
+    const next = advanceTurn(combatInAdventure(16, 'lose'), { type: 'continueCombat' })
+    expect(next.turnPhase).toBe('chase')
+    expect(next.players[0].currentAdventure).toBeNull()
+  })
+
+  it('returns to the adventure after winning a non-final battle frame (#55)', () => {
+    // B frame 3 is a battle frame that is not a completion frame.
+    const next = advanceTurn(combatInAdventure(3, 'win'), { type: 'continueCombat' })
+    expect(next.turnPhase).toBe('adventure')
+    expect(next.players[0].currentAdventure).toBe('B')
+  })
+
   // --- Turn number increments when wrapping ---
 
   it('turn number increments when wrapping past all players', () => {
@@ -304,7 +390,9 @@ describe('advanceTurn', () => {
     state.players[0].pawnInCamp = false
 
     state = advanceTurn(state, { type: 'skipToAdventure' })
-    state.players[0].currentAdventureFrame = 15
+    // Frame 15 is a pure completion frame (no battle), so it pauses at
+    // adventureEnd. (Frame 16 is "battle then complete" and starts combat — #55.)
+    state.players[0].currentAdventureFrame = 13
 
     const next = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 2 })
 

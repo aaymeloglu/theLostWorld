@@ -522,11 +522,12 @@ describe('Beyond Final Frame', () => {
     atFrame12.players[0].currentAdventureFrame = 12
 
     const result = advanceAdventure(atFrame12, 0, 5)
-    // Should stop at frame 16 (last frame) — which is also the completion frame
-    // so the adventure should pause at adventureEnd
-    expect(result.state.turnPhase).toBe('adventureEnd')
+    // Movement clamps at frame 16 (the last frame) rather than overshooting.
+    // Frame 16 is "battle then complete", so it starts the battle first (#55);
+    // completion happens only after the battle is resolved.
     expect(result.state.players[0].currentAdventureFrame).toBe(16)
     expect(result.state.players[0].currentAdventure).toBe('B')
+    expect(result.state.turnPhase).toBe('combat')
   })
 })
 
@@ -734,5 +735,55 @@ describe('Camera VP', () => {
     atFrame11Without.players[0].currentAdventureFrame = 11
     const resultWithout = advanceAdventure(atFrame11Without, 0, 1)
     expect(resultWithout.state.players[0].victoryPoints).toBe(0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Final-frame battles (issue #55) and mid-adventure event soft-lock (issue #56)
+// ---------------------------------------------------------------------------
+
+describe('final-frame battle handling (#55)', () => {
+  it('starts the battle on a "battle then complete" final frame instead of skipping to completion', () => {
+    // B frame 16 = [battle tyrannosaurus, completeAdventure], isComplete.
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'B',
+      currentAdventureFrame: 15,
+      pawnHexId: getAdventure('B').landmarkId,
+      pawnInCamp: false,
+    })
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.startedCombat).toBe(true)
+    expect(result.state.turnPhase).toBe('combat')
+    expect(result.state.combatSubPhase).toBe('creatureRoll')
+    expect(result.state.pendingCreatureAttack).toEqual({
+      creatureId: 'tyrannosaurus',
+      playerIndex: 0,
+    })
+  })
+})
+
+describe('mid-adventure event soft-lock (#56)', () => {
+  it('does not leave a dangling adventure phase when a drawn event card ejects the player', () => {
+    // E frame 2 draws an Event Card; evt_05 (not allied) sends the player to Camp,
+    // which nulls the adventure. The turn must not stay stuck in the adventure phase.
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'E',
+      currentAdventureFrame: 1,
+      pawnHexId: getAdventure('E').landmarkId,
+      pawnInCamp: false,
+      allies: [],
+    })
+    state.turnPhase = 'adventure'
+    state.eventDeck = ['evt_05', ...state.eventDeck.filter((c) => c !== 'evt_05')]
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].currentAdventure).toBeNull()
+    expect(result.state.turnPhase).toBe('endTurn')
+    expect(result.exitedAdventure).toBe(true)
   })
 })
