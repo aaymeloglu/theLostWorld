@@ -30,6 +30,7 @@ import { getAdventure } from '../engine/adventureData'
 import { TOOLS } from '../engine/tools'
 import { getAvailableAdventureId } from '../engine/adventures'
 import { getExperienceCard } from '../engine/cards'
+import { isCreatureAtHome } from '../engine/combat'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -275,6 +276,11 @@ export function GameView({
         combatSubPhase={gameState.combatSubPhase}
         combatCreatureDieRoll={gameState.combatCreatureDieRoll}
         pendingCreatureAttack={gameState.pendingCreatureAttack}
+        combatCreatureIsHome={
+          gameState.pendingCreatureAttack
+            ? isCreatureAtHome(gameState, gameState.pendingCreatureAttack.creatureId)
+            : false
+        }
         lastCombatResult={gameState.lastCombatResult}
         currentPlayer={currentPlayer}
         onRollCombatCreatureDie={onRollCombatCreatureDie}

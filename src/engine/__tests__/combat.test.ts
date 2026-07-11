@@ -6,6 +6,7 @@ import {
   resolveExpeditionCombat,
   initializeChase,
   advanceChase,
+  getChaseEndReason,
   CHASE_SPECIAL_SPACES,
 } from '../combat'
 import type { WeaponChoice } from '../combat'
@@ -539,6 +540,49 @@ describe('Chase Track', () => {
       expect(result.players[0].pawnInCamp).toBe(true)
     })
 
+    // Issue #50: rule 9.3 — the Dinosaur Encounter only fires on an exact landing.
+    it('does not end the chase when the expedition passes through space 8', () => {
+      const state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 6,
+        creaturePosition: -1,
+      }
+      state.turnPhase = 'chase'
+
+      // Roll 4 => 10 => rough terrain => 9. Passed through 8 without landing.
+      const result = advanceChase(state, 4, 1)
+
+      expect(result.chaseState).not.toBeNull()
+      expect(result.chaseState!.expeditionPosition).toBe(9)
+      expect(result.turnPhase).toBe('chase')
+    })
+
+    it('ends the chase on an exact landing on space 8', () => {
+      const state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 6,
+        creaturePosition: -1,
+      }
+      state.turnPhase = 'chase'
+
+      const result = advanceChase(state, 2, 1) // 6 + 2 = 8 exactly
+
+      expect(result.chaseState).toBeNull()
+      expect(result.turnPhase).toBe('endTurn')
+    })
+
+    it('getChaseEndReason returns null when passing through space 8', () => {
+      expect(getChaseEndReason(6, 4)).toBeNull() // 10 -> rough -> 9
+    })
+
+    it('getChaseEndReason returns dinosaurEncounter only on exact landing', () => {
+      expect(getChaseEndReason(6, 2)).toBe('dinosaurEncounter')
+    })
+
     it('shortcut space jumps expedition ahead 2 spaces', () => {
       const shortcutPos = CHASE_SPECIAL_SPACES.shortcut
       const state = makeTestState()
@@ -572,6 +616,85 @@ describe('Chase Track', () => {
       const result = advanceChase(state, 1, 1)
 
       expect(result.chaseState!.expeditionPosition).toBe(roughPos - 1)
+    })
+  })
+
+  // Issue #51: chase-end cleanup cluster.
+  describe('chase end cleanup (#51)', () => {
+    function chaseToCamp(overrides: Partial<GameState> = {}) {
+      const state = makeTestState(overrides)
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 13,
+        creaturePosition: 5,
+      }
+      state.turnPhase = 'chase'
+      return state
+    }
+
+    it('returns the pursuing creature off-board when its home is not visible', () => {
+      const state = chaseToCamp()
+      state.creaturePositions['tyrannosaurus'] = 'hex_1_0'
+
+      const result = advanceChase(state, 3, 1) // 13 + 3 = 16 >= 15 -> camp
+
+      expect(result.chaseState).toBeNull()
+      expect(result.creaturePositions['tyrannosaurus']).toBe('')
+    })
+
+    it('returns the pursuing creature to its visible home landmark', () => {
+      const state = chaseToCamp()
+      state.chaseState!.pursuingCreatureId = 'indians'
+      state.creaturePositions['indians'] = 'hex_1_0'
+
+      const result = advanceChase(state, 3, 1)
+
+      expect(result.creaturePositions['indians']).toBe('indianCaves')
+    })
+
+    it('sets lostTurn on the fleeing player at chase end', () => {
+      const state = chaseToCamp()
+      state.players[0].lostTurn = false
+
+      const result = advanceChase(state, 3, 1)
+
+      expect(result.players[0].lostTurn).toBe(true)
+      expect(result.players[0].pawnHexId).toBe('camp')
+    })
+
+    it('exits the adventure and returns Experience Cards to the discard when the chase ends', () => {
+      const state = chaseToCamp()
+      state.players[0].currentAdventure = 'B'
+      state.players[0].currentAdventureFrame = 6
+      state.players[0].experienceCards = ['exp_01', 'exp_02']
+
+      const result = advanceChase(state, 3, 1)
+
+      expect(result.players[0].currentAdventure).toBeNull()
+      expect(result.players[0].currentAdventureFrame).toBe(0)
+      expect(result.players[0].experienceCards).toEqual([])
+      expect(result.experienceDiscard).toEqual(expect.arrayContaining(['exp_01', 'exp_02']))
+    })
+
+    it('discards a caught Experience Card instead of leaking it from the deck', () => {
+      const state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 3,
+        creaturePosition: 2,
+      }
+      state.turnPhase = 'chase'
+      state.players[0].tools = []
+      state.players[0].experienceCards = ['exp_01']
+
+      // Expedition rolls 1 -> 4; creature rolls 3 -> 5 >= 4, so it catches up.
+      const result = advanceChase(state, 1, 3)
+
+      expect(result.players[0].experienceCards).toEqual([])
+      expect(result.experienceDiscard).toContain('exp_01')
+      expect(result.chaseState).not.toBeNull() // chase continues after a catch
     })
   })
 })

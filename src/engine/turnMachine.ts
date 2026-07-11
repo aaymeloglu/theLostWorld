@@ -165,13 +165,10 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
       // Player has seen the combat result, now transition appropriately
       const p = next.players[next.currentPlayerIndex]
       if (next.lastCombatResult?.outcome === 'lose') {
-        // Rule 8.41: a lost battle chases the Expedition out of its current hex
-        // OR Adventure Frame. Abandon the adventure before the chase (#55).
-        if (p.currentAdventure) {
-          p.currentAdventure = null
-          p.currentAdventureFrame = 0
-        }
-        // Chase was already initialized by resolveCombat engine
+        // Rule 8.41: a lost battle sends the Expedition to the Chase Track. If it
+        // was in an Adventure, the exit (and Experience-card return) happens when
+        // the chase ends, not now (rule 14.3) — handled in endChase (#51).
+        // Chase was already initialized by resolveCombat engine.
         next.turnPhase = 'chase'
       } else if (p.currentAdventure) {
         // Win or draw during an adventure. If the battle was on a completion or
