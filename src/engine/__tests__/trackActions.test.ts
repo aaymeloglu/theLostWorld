@@ -350,7 +350,7 @@ describe('Find a Tool', () => {
 // === Max 5 Experience Cards rule (section 14.4) ===
 
 describe('Max Experience Cards', () => {
-  it('allows drawing a 6th card (UI prompt to return one comes later)', () => {
+  it('enforces the 5-card hand limit on the experience track square (#65)', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('experience')
     state.players[0].experienceCards = ['exp_01', 'exp_02', 'exp_03', 'exp_04', 'exp_05']
@@ -358,8 +358,8 @@ describe('Max Experience Cards', () => {
 
     const next = resolveTrackAction(state)
 
-    // For now, just allow the draw. The "must return one" will be a UI prompt later.
-    expect(next.players[0].experienceCards).toHaveLength(6)
-    expect(next.players[0].experienceCards).toContain('exp_06')
+    expect(next.players[0].experienceCards).toHaveLength(5)
+    // One card is returned to the discard to stay within the limit.
+    expect(next.experienceDiscard.length).toBeGreaterThanOrEqual(1)
   })
 })

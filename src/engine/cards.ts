@@ -12,6 +12,7 @@ import eventCardsData from './eventCards.json'
 import { initializeChase } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { TOOLS, type ToolId } from './tools'
+import { removeToolOrVP } from './losses'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -164,26 +165,40 @@ export function createEventDeck(): string[] {
 const MAX_EXPERIENCE_HAND_SIZE = 5
 
 /**
- * Draw an experience card from the deck.
- * If deck is empty, reshuffles discard pile.
- * Enforces max hand size of 5 — auto-discards lowest movement value card.
+ * Draw one Experience Card into a player's hand, mutating `state` in place.
+ * Reshuffles the discard when the deck is empty, and enforces the 5-card hand
+ * limit (rule 14.4). Returns the drawn card id, or null if no card was available.
+ *
+ * This is the single choke point every draw path must use so the limit and
+ * reshuffle can never be bypassed (#65).
  */
-export function drawExperienceCard(state: GameState, playerIndex: number): GameState {
-  const newState = structuredClone(state)
-  const player = newState.players[playerIndex]
+export function drawExperienceCardInPlace(
+  state: GameState,
+  playerIndex: number,
+): string | null {
+  const player = state.players[playerIndex]
 
-  // Reshuffle discard if deck is empty
-  reshuffleDeckIfEmpty(newState.experienceDeck, newState.experienceDiscard)
-  if (newState.experienceDeck.length === 0) {
-    return newState
+  reshuffleDeckIfEmpty(state.experienceDeck, state.experienceDiscard)
+  if (state.experienceDeck.length === 0) {
+    return null
   }
 
-  const cardId = newState.experienceDeck.shift()!
+  const cardId = state.experienceDeck.shift()!
   player.experienceCards.push(cardId)
+  enforceExperienceHandLimit(state, player)
+  return cardId
+}
 
-  // Enforce max hand size
-  if (player.experienceCards.length > MAX_EXPERIENCE_HAND_SIZE) {
-    // Find the card with lowest movement value to discard
+/**
+ * Enforce the 5-card hand limit. Rule 14.4 lets the player return one card *of
+ * his choice*; pending a UI prompt (Phase 19) we discard the lowest movement
+ * value card as an interim heuristic.
+ */
+function enforceExperienceHandLimit(
+  state: GameState,
+  player: GameState['players'][number],
+): void {
+  while (player.experienceCards.length > MAX_EXPERIENCE_HAND_SIZE) {
     let lowestIdx = 0
     let lowestValue = Infinity
     for (let i = 0; i < player.experienceCards.length; i++) {
@@ -194,10 +209,20 @@ export function drawExperienceCard(state: GameState, playerIndex: number): GameS
       }
     }
     const discarded = player.experienceCards.splice(lowestIdx, 1)[0]
-    newState.experienceDiscard.push(discarded)
+    state.experienceDiscard.push(discarded)
   }
+}
 
-  newState.gameLog.push(`${player.name} draws an experience card.`)
+/**
+ * Draw an experience card from the deck (immutable wrapper around
+ * {@link drawExperienceCardInPlace}).
+ */
+export function drawExperienceCard(state: GameState, playerIndex: number): GameState {
+  const newState = structuredClone(state)
+  const drawn = drawExperienceCardInPlace(newState, playerIndex)
+  if (drawn !== null) {
+    newState.gameLog.push(`${newState.players[playerIndex].name} draws an experience card.`)
+  }
   return newState
 }
 
@@ -1037,9 +1062,8 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       player.lostTurn = true
       break
     case 'loseTool':
-      if (player.tools.length > 0) {
-        player.tools.pop()
-      }
+      // Rule 16.3: no tool → lose a VP; keeps rifle/ammo in sync (#63/#64).
+      removeToolOrVP(player)
       break
     case 'returnToCamp':
       sendPlayerToCamp(player, false)

@@ -77,7 +77,8 @@ describe('Hazard tile reveal', () => {
     const next = revealTile(state, 'hex_1_0')
 
     expect(next.players[0].lostTurn).toBe(true)
-    expect(next.players[0].tools).toEqual(['machete'])
+    // The shared helper removes the first tool.
+    expect(next.players[0].tools).toEqual(['rope'])
   })
 
   it('Pit Trap loses a tool', () => {
@@ -86,7 +87,7 @@ describe('Hazard tile reveal', () => {
     const next = revealTile(state, 'hex_1_0')
 
     expect(next.players[0].lostTurn).toBe(false)
-    expect(next.players[0].tools).toEqual(['binoculars'])
+    expect(next.players[0].tools).toEqual(['shovel'])
   })
 
   it('Pit Trap with no tools does not crash', () => {
@@ -95,6 +96,25 @@ describe('Hazard tile reveal', () => {
     const next = revealTile(state, 'hex_1_0')
 
     expect(next.players[0].tools).toEqual([])
+  })
+
+  it('Pit Trap with no tools costs a VP instead when the player has VP (#63)', () => {
+    const state = makeTestState('hazard-pit')
+    state.players[0].tools = []
+    state.players[0].victoryPoints = 4
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].victoryPoints).toBe(3)
+  })
+
+  it('Pit Trap dropping a rifle also drops its ammo entry (#64)', () => {
+    const state = makeTestState('hazard-pit')
+    state.players[0].tools = ['rifle', 'canoe']
+    state.players[0].rifleAmmo = [5]
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual(['canoe'])
+    expect(next.players[0].rifleAmmo).toEqual([])
   })
 
   it('hazard tile stays face-up (remains in revealedHexes)', () => {
@@ -122,13 +142,14 @@ describe('Pit Trap re-entry', () => {
     state.players[0].tools = ['machete', 'shovel', 'rope']
     const afterReveal = revealTile(state, 'hex_1_0')
 
-    expect(afterReveal.players[0].tools).toEqual(['machete', 'shovel'])
+    // The shared helper removes the first tool each time.
+    expect(afterReveal.players[0].tools).toEqual(['shovel', 'rope'])
     expect(afterReveal.revealedHexes['hex_1_0']).toBe('hazard-pit')
 
     // Second: re-enter the hex
     const afterReentry = applyHazardReentry(afterReveal, 'hex_1_0')
 
-    expect(afterReentry.players[0].tools).toEqual(['machete'])
+    expect(afterReentry.players[0].tools).toEqual(['rope'])
   })
 })
 
