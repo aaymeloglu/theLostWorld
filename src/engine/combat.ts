@@ -325,25 +325,19 @@ function applyExpeditionCombatLoss(winner: PlayerState, loser: PlayerState): voi
  * Max 2 rifles enforced here as well.
  */
 function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): void {
+  // Collect the entries to consume by their *original* index first, then mutate
+  // the arrays afterwards. Splicing while iterating by index shifts the indices
+  // of later choices, which silently dropped a rifle clip / ally (issue #53).
   let rifleCount = 0
+  const alliesToRemove = new Set<number>()
 
   for (const choice of weaponChoices) {
     if (choice.type === 'rifle') {
-      if (rifleCount >= 2) continue
+      if (rifleCount >= 2) continue // max 2 rifles per battle
       rifleCount++
-
       const idx = choice.rifleIndex
-      if (idx < player.rifleAmmo.length) {
+      if (idx >= 0 && idx < player.rifleAmmo.length) {
         player.rifleAmmo[idx]--
-        if (player.rifleAmmo[idx] <= 0) {
-          // Remove the rifle and its ammo entry
-          player.rifleAmmo.splice(idx, 1)
-          // Remove corresponding rifle from tools
-          const rifleToolIdx = player.tools.indexOf('rifle')
-          if (rifleToolIdx !== -1) {
-            player.tools.splice(rifleToolIdx, 1)
-          }
-        }
       }
     } else if (choice.type === 'gasBomb') {
       const idx = player.tools.indexOf('gasBomb')
@@ -353,9 +347,26 @@ function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): voi
     } else if (choice.type === 'ally') {
       const idx = choice.allyIndex
       if (idx >= 0 && idx < player.allies.length) {
-        player.allies.splice(idx, 1)
+        alliesToRemove.add(idx)
       }
     }
+  }
+
+  // Remove any rifle whose clips ran out, plus its matching tool entry. Walk
+  // from the end so earlier indices stay valid as we splice.
+  for (let idx = player.rifleAmmo.length - 1; idx >= 0; idx--) {
+    if (player.rifleAmmo[idx] <= 0) {
+      player.rifleAmmo.splice(idx, 1)
+      const rifleToolIdx = player.tools.indexOf('rifle')
+      if (rifleToolIdx !== -1) {
+        player.tools.splice(rifleToolIdx, 1)
+      }
+    }
+  }
+
+  // Remove consumed allies from highest index down for the same reason.
+  for (const idx of [...alliesToRemove].sort((a, b) => b - a)) {
+    player.allies.splice(idx, 1)
   }
 }
 

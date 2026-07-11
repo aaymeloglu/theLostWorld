@@ -381,8 +381,25 @@ function resolveFrameAction(
     }
   }
 
-  // Check for exit or completion — pause at the frame for player acknowledgement
-  if (shouldExit || shouldComplete) {
+  // Issue #56: an Event Card drawn on this frame can eject the player from the
+  // adventure (sent to Camp, forced movement, exit, water requirement) without
+  // touching turnPhase. That would leave us stuck in 'adventure' with no legal
+  // action. If the adventure is gone, end the turn instead of dangling.
+  if (state.turnPhase === 'adventure' && !player.currentAdventure) {
+    state.turnPhase = 'endTurn'
+    return {
+      state,
+      frame,
+      exitedAdventure: true,
+      startedCombat,
+    }
+  }
+
+  // Check for exit or completion — pause at the frame for player acknowledgement.
+  // Issue #55: a "battle then complete/exit" frame must resolve the battle first.
+  // The battle effect already set turnPhase='combat'; do not overwrite it. The
+  // completion/exit is honoured after combat (see continueCombat in turnMachine).
+  if ((shouldExit || shouldComplete) && !startedCombat) {
     state.turnPhase = 'adventureEnd'
     return {
       state,
@@ -420,6 +437,11 @@ export function exitAdventure(
   player.currentAdventure = null
   player.currentAdventureFrame = 0
   state.turnPhase = 'endTurn'
+
+  // Defensively clear combat sub-state (#55).
+  state.pendingCreatureAttack = null
+  state.combatSubPhase = null
+  state.combatCreatureDieRoll = null
 
   state.gameLog.push(
     `${player.name} exits adventure ${adventureId}: ${reason}`,
@@ -478,6 +500,12 @@ export function completeAdventure(
   player.currentAdventure = null
   player.currentAdventureFrame = 0
   newState.turnPhase = 'endTurn'
+
+  // Defensively clear any combat sub-state so a resolved final-frame battle
+  // cannot leak into later turns (#55).
+  newState.pendingCreatureAttack = null
+  newState.combatSubPhase = null
+  newState.combatCreatureDieRoll = null
 
   newState.gameLog.push(
     `${player.name} completes adventure ${adventureId}!`,

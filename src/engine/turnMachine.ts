@@ -8,10 +8,10 @@
 import type { GameState, TurnPhase } from './gameState'
 import { advanceAdventure, completeAdventure, exitAdventure, getAvailableAdventureId, startAdventure } from './adventures'
 import { ADVENTURES } from './adventureData'
-import { getExperienceCard, playExperienceCard } from './cards'
+import { drawEventCardInPlace, getExperienceCard, playExperienceCard } from './cards'
 import { resolveCombat as resolveCombatEngine, advanceChase as advanceChaseEngine, type WeaponChoice } from './combat'
 import { applyHazardReentry, revealTile } from './exploration'
-import { isWaterHex } from './hexMap'
+import { getHex, isWaterHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
 
 // --- TurnAction discriminated union ---
@@ -163,17 +163,26 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
 
     case 'continueCombat': {
       // Player has seen the combat result, now transition appropriately
+      const p = next.players[next.currentPlayerIndex]
       if (next.lastCombatResult?.outcome === 'lose') {
+        // Rule 8.41: a lost battle chases the Expedition out of its current hex
+        // OR Adventure Frame. Abandon the adventure before the chase (#55).
+        if (p.currentAdventure) {
+          p.currentAdventure = null
+          p.currentAdventureFrame = 0
+        }
         // Chase was already initialized by resolveCombat engine
         next.turnPhase = 'chase'
+      } else if (p.currentAdventure) {
+        // Win or draw during an adventure. If the battle was on a completion or
+        // exit frame, pause for acknowledgement so endAdventure can finish it
+        // (#55); otherwise continue the adventure.
+        const adventure = ADVENTURES[p.currentAdventure]
+        const frame = adventure?.frames[p.currentAdventureFrame - 1]
+        next.turnPhase = frame?.isComplete || frame?.isExit ? 'adventureEnd' : 'adventure'
       } else {
-        // Win or draw — return to adventure if in one, otherwise end turn
-        const p = next.players[next.currentPlayerIndex]
-        if (p.currentAdventure) {
-          next.turnPhase = 'adventure'
-        } else {
-          next.turnPhase = 'endTurn'
-        }
+        // Win or draw outside an adventure — end the turn.
+        next.turnPhase = 'endTurn'
       }
       next.combatSubPhase = null
       next.combatCreatureDieRoll = null
@@ -229,6 +238,12 @@ function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
     return applyHazardReentry(state, targetHex)
   }
 
+  // Rule 15.1 (#68): a player must draw an Event Card whenever he ends his turn
+  // at the Watering Place Landmark.
+  if (getHex(targetHex)?.landmarkId === 'wateringPlace') {
+    drawEventCardInPlace(state, state.currentPlayerIndex)
+  }
+
   return state
 }
 
@@ -236,23 +251,28 @@ function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
 
 function advanceToNextPlayer(state: GameState): void {
   const playerCount = state.players.length
-  let nextIndex = (state.currentPlayerIndex + 1) % playerCount
-  let wrapped = nextIndex < state.currentPlayerIndex
+  let index = state.currentPlayerIndex
+  let turnsAdvanced = 0
 
-  // Check if the next player has lostTurn — if so, clear it and skip
-  if (state.players[nextIndex].lostTurn) {
-    state.players[nextIndex].lostTurn = false
-    nextIndex = (nextIndex + 1) % playerCount
-    if (!wrapped) {
-      wrapped = nextIndex < state.currentPlayerIndex || nextIndex === 0
+  // Advance at least one player. Keep skipping (and clearing) players who have a
+  // lost turn until we land on one who plays. A single `if` (the old bug, #54)
+  // only skipped one player, so two consecutive flagged players broke both the
+  // skip and the flag. Counting every wrap past index 0 also makes turnNumber
+  // advance in a solitaire game, where next === current (0 < 0 was always false).
+  let landed = false
+  while (!landed) {
+    const prev = index
+    index = (index + 1) % playerCount
+    if (index <= prev) turnsAdvanced++ // wrapped past the last player (or solo)
+    if (state.players[index].lostTurn) {
+      state.players[index].lostTurn = false // skip this player, clear their flag
+    } else {
+      landed = true
     }
   }
 
-  if (wrapped) {
-    state.turnNumber++
-  }
-
-  state.currentPlayerIndex = nextIndex
+  state.turnNumber += turnsAdvanced
+  state.currentPlayerIndex = index
   state.currentDiceRoll = null
   state.turnPhase = 'rollDice'
 }

@@ -621,4 +621,58 @@ describe('Ally usage in combat', () => {
     expect(result.state.players[0].allies).toContain('indianAlly')
     expect(result.state.players[0].allies).not.toContain('apemenAlly')
   })
+
+  // Issue #53: consumeWeapons must not lose later choices when earlier ones splice.
+  it('consumes both allies when two are selected in one battle', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, { pawnHexId: 'indianCaves', pawnInCamp: false })
+    state.players[0].allies = ['indianAlly', 'apemenAlly']
+    state.creaturePositions['pterodactyl'] = 'indianCaves'
+
+    const result = resolveCombat(
+      state,
+      'pterodactyl',
+      0,
+      [
+        { type: 'ally', allyIndex: 0 },
+        { type: 'ally', allyIndex: 1 },
+      ],
+      1,
+      [6, 6, 6],
+    )
+    expect(result.state.players[0].allies).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Rifle ammo consumption (issue #53)
+// ---------------------------------------------------------------------------
+
+describe('Rifle ammo consumption', () => {
+  it('spends a clip from every selected rifle even when an earlier one empties', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'indianCaves',
+      pawnInCamp: false,
+      tools: ['rifle', 'rifle'],
+      rifleAmmo: [1, 5],
+    })
+    state.creaturePositions['pterodactyl'] = 'indianCaves'
+
+    const result = resolveCombat(
+      state,
+      'pterodactyl',
+      0,
+      [
+        { type: 'rifle', rifleIndex: 0 },
+        { type: 'rifle', rifleIndex: 1 },
+      ],
+      1,
+      [6, 6, 6],
+    )
+
+    // First rifle (1 clip) empties and is removed; second rifle spends a clip (5 -> 4).
+    expect(result.state.players[0].rifleAmmo).toEqual([4])
+    expect(result.state.players[0].tools).toEqual(['rifle'])
+  })
 })
