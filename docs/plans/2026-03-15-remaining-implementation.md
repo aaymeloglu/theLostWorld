@@ -2,6 +2,11 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
+> **2026-07-11 update:** Phase 15 is done except the Task 15.4 tail, which — together with the
+> unwired subsystems found by the [bug audit](./2026-07-11-bug-audit.md) — moved to the
+> [integration & wiring plan](./2026-07-11-integration-and-wiring.md) (Phase 19). **Gameplay
+> work should start from that plan**; this document remains current for Phases 16-18 (art/UI).
+
 **Goal:** Complete gameplay correctness (combat TODOs, faithful adventure content from original game), then add art assets and UI polish.
 
 **Architecture:** Existing pure TypeScript engine + React/Canvas UI. All game data lives in JSON files under `src/engine/`. Art assets go in `public/assets/`. Adventure text is extracted from VASSAL module images at `~/Downloads/DOTLW-VASSAL-Module/images/*.png`.
