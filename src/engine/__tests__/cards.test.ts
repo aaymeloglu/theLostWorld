@@ -5,6 +5,7 @@ import {
   createExperienceDeck,
   createEventDeck,
   drawExperienceCard,
+  drawExperienceCardInPlace,
   drawEventCard,
   playExperienceCard,
   playEventCard,
@@ -258,6 +259,44 @@ describe('drawExperienceCard', () => {
     expect(result.players[0].experienceCards).toHaveLength(5)
     // One card should have been discarded
     expect(result.experienceDiscard.length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('drawExperienceCardInPlace (#65)', () => {
+  it('draws in place and returns the drawn card id', () => {
+    const state = makeTestState()
+    state.experienceDeck = ['exp_01', 'exp_02']
+
+    const drawn = drawExperienceCardInPlace(state, 0)
+
+    expect(drawn).toBe('exp_01')
+    expect(state.players[0].experienceCards).toEqual(['exp_01'])
+    expect(state.experienceDeck).toEqual(['exp_02'])
+  })
+
+  it('enforces the 5-card limit in place', () => {
+    const state = withPlayerCards(makeTestState(), 0, {
+      experienceCards: ['exp_01', 'exp_02', 'exp_03', 'exp_04', 'exp_05'],
+    })
+    state.experienceDeck = ['exp_06']
+
+    drawExperienceCardInPlace(state, 0)
+
+    expect(state.players[0].experienceCards).toHaveLength(5)
+    expect(state.experienceDiscard.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('reshuffles the discard and returns null only when both are empty', () => {
+    const state = makeTestState()
+    state.experienceDeck = []
+    state.experienceDiscard = ['exp_05', 'exp_06']
+
+    const drawn = drawExperienceCardInPlace(state, 0)
+    expect(drawn).not.toBeNull()
+
+    state.experienceDeck = []
+    state.experienceDiscard = []
+    expect(drawExperienceCardInPlace(state, 0)).toBeNull()
   })
 })
 

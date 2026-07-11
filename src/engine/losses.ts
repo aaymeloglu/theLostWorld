@@ -1,0 +1,86 @@
+/**
+ * Shared "loss" mechanics used by every path that strips a Tool, ammo, or VP.
+ *
+ * Centralising these keeps `player.tools` and the parallel `player.rifleAmmo`
+ * array in sync (#64) and applies the rule 16.3 "lose a VP instead" fallback
+ * uniformly (#63). Player-choice of *which* item is lost (rules 6.12/16.3) is a
+ * UI concern (Phase 19); the engine removes a deterministic item for now.
+ */
+
+import type { PlayerState } from './gameState'
+
+export type ToolLossResult =
+  | { kind: 'tool'; toolId: string }
+  | { kind: 'vp' }
+  | { kind: 'none' }
+
+/**
+ * Remove a Tool from a player. If `toolId` is given, that tool is removed;
+ * otherwise the first tool is removed. Removing a Rifle also drops one entry
+ * from the parallel `rifleAmmo` array so the two never desync (#64). If the
+ * tool is absent the player loses a VP instead, or ignores the order if they
+ * have none (rule 16.3, #63).
+ */
+export function removeToolOrVP(player: PlayerState, toolId?: string): ToolLossResult {
+  const index = toolId !== undefined
+    ? player.tools.indexOf(toolId)
+    : (player.tools.length > 0 ? 0 : -1)
+
+  if (index !== -1) {
+    const removed = player.tools.splice(index, 1)[0]
+    if (removed === 'rifle' && player.rifleAmmo.length > 0) {
+      player.rifleAmmo.pop()
+    }
+    return { kind: 'tool', toolId: removed }
+  }
+
+  if (player.victoryPoints > 0) {
+    player.victoryPoints -= 1
+    return { kind: 'vp' }
+  }
+  return { kind: 'none' }
+}
+
+/**
+ * Spend up to `amount` rounds of ammunition, keeping tools/rifleAmmo in sync:
+ * a rifle whose last clip is spent is removed from `tools`. Returns the number
+ * of rounds actually spent.
+ */
+export function consumeAmmo(player: PlayerState, amount: number): number {
+  let consumed = 0
+
+  while (consumed < amount) {
+    const rifleIndex = player.rifleAmmo.findIndex((ammo) => ammo > 0)
+    if (rifleIndex === -1) break
+
+    player.rifleAmmo[rifleIndex]--
+    consumed++
+
+    if (player.rifleAmmo[rifleIndex] <= 0) {
+      player.rifleAmmo.splice(rifleIndex, 1)
+      const rifleToolIndex = player.tools.indexOf('rifle')
+      if (rifleToolIndex !== -1) {
+        player.tools.splice(rifleToolIndex, 1)
+      }
+    }
+  }
+
+  return consumed
+}
+
+/**
+ * Lose `amount` rounds of ammo; every round that cannot be spent costs a VP
+ * instead, down to a minimum of 0 (rule 16.3, #63).
+ */
+export function loseAmmoOrVP(
+  player: PlayerState,
+  amount: number,
+): { consumed: number; vpLost: number } {
+  const consumed = consumeAmmo(player, amount)
+  let vpLost = 0
+  for (let i = consumed; i < amount && player.victoryPoints > 0; i++) {
+    player.victoryPoints -= 1
+    vpLost++
+  }
+  return { consumed, vpLost }
+}

@@ -14,7 +14,8 @@ import {
   type AdventureFrame,
 } from './adventureData'
 import { getHex, isWaterHex } from './hexMap'
-import { drawEventCardInPlace } from './cards'
+import { drawEventCardInPlace, drawExperienceCardInPlace } from './cards'
+import { removeToolOrVP, loseAmmoOrVP } from './losses'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -62,33 +63,6 @@ export function getAvailableAdventureId(
   }
 
   return null
-}
-
-function consumeAdventureAmmo(
-  player: GameState['players'][number],
-  amount: number,
-): number {
-  let consumed = 0
-
-  while (consumed < amount) {
-    const rifleIndex = player.rifleAmmo.findIndex((ammo) => ammo > 0)
-    if (rifleIndex === -1) {
-      break
-    }
-
-    player.rifleAmmo[rifleIndex]--
-    consumed++
-
-    if (player.rifleAmmo[rifleIndex] <= 0) {
-      player.rifleAmmo.splice(rifleIndex, 1)
-      const rifleToolIndex = player.tools.indexOf('rifle')
-      if (rifleToolIndex !== -1) {
-        player.tools.splice(rifleToolIndex, 1)
-      }
-    }
-  }
-
-  return consumed
 }
 
 function resolveConditionalEffects(
@@ -166,12 +140,9 @@ export function startAdventure(
     }
   }
 
-  // Draw bonus cards from the experience deck
+  // Draw bonus cards through the shared draw so the hand limit / reshuffle apply (#65)
   for (let i = 0; i < bonusCards; i++) {
-    if (newState.experienceDeck.length > 0) {
-      const card = newState.experienceDeck.shift()!
-      newPlayer.experienceCards.push(card)
-    }
+    drawExperienceCardInPlace(newState, playerIndex)
   }
 
   // Set adventure state
@@ -284,10 +255,7 @@ function resolveFrameAction(
 
       case 'drawExperienceCard':
         for (let i = 0; i < effect.count; i++) {
-          if (state.experienceDeck.length > 0) {
-            const card = state.experienceDeck.shift()!
-            player.experienceCards.push(card)
-          }
+          drawExperienceCardInPlace(state, playerIndex)
         }
         state.gameLog.push(
           `${player.name} draws ${effect.count} Experience Card(s)`,
@@ -312,16 +280,26 @@ function resolveFrameAction(
         break
 
       case 'loseItem':
-        if (effect.itemType === 'tool' && player.tools.length > 0) {
-          const lost = player.tools.shift()!
-          state.gameLog.push(`${player.name} loses tool: ${lost}`)
-        } else if (
-          effect.itemType === 'experienceCard' &&
-          player.experienceCards.length > 0
-        ) {
-          const lost = player.experienceCards.shift()!
-          state.experienceDiscard.push(lost)
-          state.gameLog.push(`${player.name} loses an Experience Card`)
+        if (effect.itemType === 'tool') {
+          // Rule 16.3: no tool → lose a VP; keeps rifle/ammo in sync (#63/#64).
+          const result = removeToolOrVP(player)
+          state.gameLog.push(
+            result.kind === 'tool'
+              ? `${player.name} loses tool: ${result.toolId}`
+              : result.kind === 'vp'
+                ? `${player.name} has no tool to lose and loses 1 VP`
+                : `${player.name} has nothing to lose`,
+          )
+        } else if (effect.itemType === 'experienceCard') {
+          if (player.experienceCards.length > 0) {
+            const lost = player.experienceCards.shift()!
+            state.experienceDiscard.push(lost)
+            state.gameLog.push(`${player.name} loses an Experience Card`)
+          } else if (player.victoryPoints > 0) {
+            // Rule 16.3 fallback (#63).
+            player.victoryPoints -= 1
+            state.gameLog.push(`${player.name} has no Experience Card to lose and loses 1 VP`)
+          }
         } else if (effect.itemType === 'vp') {
           player.victoryPoints = Math.max(0, player.victoryPoints - 1)
           state.gameLog.push(`${player.name} loses 1 VP`)
@@ -329,11 +307,10 @@ function resolveFrameAction(
         break
 
       case 'loseAmmo': {
-        const consumed = consumeAdventureAmmo(player, effect.amount)
+        const { consumed, vpLost } = loseAmmoOrVP(player, effect.amount)
         state.gameLog.push(
-          consumed > 0
-            ? `${player.name} loses ${consumed} round(s) of ammo`
-            : `${player.name} has no ammo to lose`,
+          `${player.name} loses ${consumed} round(s) of ammo` +
+            (vpLost > 0 ? ` and ${vpLost} VP (insufficient ammo)` : ''),
         )
         break
       }
@@ -485,11 +462,8 @@ export function completeAdventure(
   newState.experienceDiscard.push(...player.experienceCards)
   player.experienceCards = []
 
-  // Draw one new Experience Card for completing
-  if (newState.experienceDeck.length > 0) {
-    const card = newState.experienceDeck.shift()!
-    player.experienceCards.push(card)
-  }
+  // Draw one new Experience Card for completing (via the shared draw, #65)
+  drawExperienceCardInPlace(newState, playerIndex)
 
   // Record completion
   if (!player.completedAdventures.includes(adventureId)) {

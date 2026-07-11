@@ -5,6 +5,7 @@
 
 import type { GameState } from './gameState'
 import { getTileById, type UnexploredTile } from './tiles'
+import { removeToolOrVP } from './losses'
 import { CREATURES } from './creatures'
 import type { CreatureId } from './creatures'
 
@@ -147,15 +148,11 @@ function applyHazardEffectToPlayer(
       player.lostTurn = true
       break
     case 'loseTool':
-      if (player.tools.length > 0) {
-        player.tools.pop()
-      }
+      removeToolOrVP(player)
       break
     case 'loseTurnAndTool':
       player.lostTurn = true
-      if (player.tools.length > 0) {
-        player.tools.pop()
-      }
+      removeToolOrVP(player)
       break
   }
 }

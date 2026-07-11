@@ -787,3 +787,71 @@ describe('mid-adventure event soft-lock (#56)', () => {
     expect(result.exitedAdventure).toBe(true)
   })
 })
+
+describe('adventure loss-path fallbacks (#63/#64)', () => {
+  it('loseItem tool costs a VP when the player has no tools (#63)', () => {
+    // C frame 3 is a loseItem-tool frame.
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'C',
+      currentAdventureFrame: 2,
+      tools: [],
+      victoryPoints: 3,
+    })
+    state.turnPhase = 'adventure'
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].victoryPoints).toBe(2)
+  })
+
+  it('loseItem tool keeps rifleAmmo in sync when a rifle is lost (#64)', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'C',
+      currentAdventureFrame: 2,
+      tools: ['rifle', 'canoe'],
+      rifleAmmo: [5],
+    })
+    state.turnPhase = 'adventure'
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].tools).toEqual(['canoe'])
+    expect(result.state.players[0].rifleAmmo).toEqual([])
+  })
+
+  it('caps the hand at 5 on an adventure frame draw (#65)', () => {
+    // B frame 2 is a drawExperienceCard frame.
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'B',
+      currentAdventureFrame: 1,
+      experienceCards: ['exp_01', 'exp_02', 'exp_03', 'exp_04', 'exp_05'],
+    })
+    state.turnPhase = 'adventure'
+    state.experienceDeck = ['exp_06', 'exp_07']
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].experienceCards).toHaveLength(5)
+    expect(result.state.experienceDiscard.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('loseAmmo costs a VP per round when the player has no ammo (#63)', () => {
+    // N frame 3 is a loseAmmo(1)-only frame.
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'N',
+      currentAdventureFrame: 2,
+      rifleAmmo: [],
+      tools: [],
+      victoryPoints: 3,
+    })
+    state.turnPhase = 'adventure'
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].victoryPoints).toBe(2)
+  })
+})

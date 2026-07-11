@@ -9,7 +9,7 @@
 import type { GameState } from './gameState'
 import { getSquare } from './board'
 import { getNeighbors } from './hexMap'
-import { drawEventCard, getEventCard, getExperienceCard } from './cards'
+import { drawEventCard, drawExperienceCardInPlace, getEventCard, getExperienceCard } from './cards'
 import { TOOLS } from './tools'
 
 // --- TrackActionChoice discriminated union ---
@@ -79,11 +79,10 @@ export function resolveTrackAction(
     }
 
     case 'experience': {
-      // Draw one Experience Card from the deck
-      reshuffleDeckIfEmpty(next.experienceDeck, next.experienceDiscard)
-      if (next.experienceDeck.length > 0) {
-        const cardId = next.experienceDeck.shift()!
-        player.experienceCards.push(cardId)
+      // Draw one Experience Card through the shared draw so the 5-card hand
+      // limit and reshuffle-from-discard always apply (#65).
+      const cardId = drawExperienceCardInPlace(next, playerIndex)
+      if (cardId !== null) {
         const card = getExperienceCard(cardId)
         next.gameLog.push(`${player.name} draws ${card.name} (movement ${card.movementValue}).`)
         next.cardNotification = {
