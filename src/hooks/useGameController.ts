@@ -154,7 +154,7 @@ export function useGameController(): GameController {
   const rollAdventureDie = useCallback(() => {
     setGameState((prev) => {
       if (!prev || prev.turnPhase !== 'adventure') return prev
-      const dieRoll = Math.floor(Math.random() * 6) + 1
+      const dieRoll = rollSingleDie()
       try {
         const next = advanceTurn(prev, { type: 'rollAdventureDie', dieRoll })
         const player = next.players[next.currentPlayerIndex]

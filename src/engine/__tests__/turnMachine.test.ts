@@ -53,6 +53,26 @@ describe('advanceTurn', () => {
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 
+  it('threads injected randomness through track-action deck reshuffles', () => {
+    const state = twoPlayerState()
+    state.turnPhase = 'resolveTrackAction'
+    state.players[0].pawnInCamp = false
+    state.players[0].movementTrackPosition = MOVEMENT_TRACK.findIndex(
+      (square) => square.type === 'experience',
+    )
+    state.experienceDeck = []
+    state.experienceDiscard = ['exp_01', 'exp_02', 'exp_03']
+
+    const next = advanceTurn(
+      state,
+      { type: 'resolveTrackAction' },
+      () => 0,
+    )
+
+    expect(next.players[0].experienceCards).toEqual(['exp_02'])
+    expect(next.experienceDeck).toEqual(['exp_03', 'exp_01'])
+  })
+
   // --- moveOnPlateau ---
 
   it('moveOnPlateau updates pawn hex and advances to endTurn', () => {
@@ -69,6 +89,7 @@ describe('advanceTurn', () => {
   it('draws an Event Card when ending the turn at the Watering Place', () => {
     const state = plateauState()
     const wateringPlace = getHexesByLandmarkId('wateringPlace')
+    state.eventDeck = ['evt_06']
     const deckBefore = state.eventDeck.length
 
     const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: wateringPlace.id })

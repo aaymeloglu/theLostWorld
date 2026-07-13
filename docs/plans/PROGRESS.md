@@ -25,23 +25,23 @@ Tracks completion status against the implementation plans:
 
 ## Phase 3: Game State and Turn Machine
 - [x] Task 3.1: Core GameState type (full state, initialization, JSON serializable)
-- [x] Task 3.2: Dice rolling (injectable randomness for testing) — deck shuffles still use raw Math.random, see issue #73
-- [x] Task 3.3: Turn state machine (pure function, phase transitions, player cycling) — known bugs: stacked lost turns, solo turn counter (issue #54)
+- [x] Task 3.2: Dice rolling and deck shuffling (injectable randomness for testing, replay, and sync)
+- [x] Task 3.3: Turn state machine (pure function, phase transitions, player cycling, stacked lost/extra turns, solo turn counter)
 - [x] Task 3.4: Movement Track movement rules (VP-gated corners, reversal logic) — known bugs: backward corner pass-through, corner passes unrecorded, facing not persisted (issue #49)
 - [x] Task 3.5: Lost World hex movement (BFS pathfinding, blocking rules, Canoe check)
 
 ## Phase 4: Movement Track Actions
-- [x] Task 4.1-4.6: All 6 track actions — EXCEPT the Move-a-Creature attack declaration, which was never implemented (→ Task 19.4); creature-move legality bugs in issue #67
+- [x] Task 4.1-4.6: All 6 track actions — EXCEPT the Move-a-Creature attack declaration, which was never implemented (→ Task 19.4); relocation legality now enforces Camp, Central Lake, and Elasmosaurus restrictions
 
 ## Phase 5: Exploration
-- [x] Task 5.1-5.5: Full tile reveal system (landmarks, hazards, discoveries, nothing here, shortcut) — hazard re-entry semantics bug in issue #66
+- [x] Task 5.1-5.5: Full tile reveal system (landmarks, persistent stop-on-entry hazards, discoveries, nothing here, stackable shortcut turns)
 
 ## Phase 6: Adventures
-- [x] Task 6.1-6.4: Adventure system (15 charts, frame navigation, completion, repetition rules) — critical bugs open: final-frame battles skipped (#55), mid-adventure event soft-lock (#56), escape-adventure VP farming (#57), exit card-return (#58)
+- [x] Task 6.1-6.4: Adventure system (15 charts, frame navigation, final-frame battles, completion/exit card returns, no-reward escape repeats)
 
 ## Phase 7: Combat
 - [x] Task 7.1-7.4: Creature combat and Chase Track engine
-- [ ] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition) — never wired (→ Task 19.4). Chase/ally bugs open: #50, #51, #52, #53, #62
+- [ ] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition) — never wired (→ Task 19.4). Remaining ally bugs: #52
 
 ## Phase 8: Cards
 - [x] Task 8.1-8.3: Card decks, draw paths, and effect handlers implemented
@@ -63,14 +63,15 @@ Tracks completion status against the implementation plans:
 - [x] Interactive hex and track click targeting
 - [x] CSS dice display with animation
 - [x] Phase-aware action panel
-- UI bugs open: #70 (in-game load dialog dead), #71 (hidden-hand leak)
+- Rival hands expose counts only; exact Experience/Event Card details are restricted to the current player
+- UI bug open: #70 (in-game load dialog dead)
 
 ## Phase 12: AI Players
 - [x] Task 12.1-12.2: RandomAI (legal random choices for core decision points)
 - [ ] Task 12.3: AI turn integration — `executeAITurn` has zero production callers; AI players stall waiting for human input; AI adventure play dead-ends (→ Task 19.5)
 
 ## Phase 13: Solitaire Variant
-- [ ] Task 13.1: Solitaire rules (40 turns, volcano, tool-loss death) — module exists with zero callers; solo turn counter frozen (issue #54) (→ Task 19.6)
+- [ ] Task 13.1: Solitaire rules (40 turns, volcano, tool-loss death) — turn counter advances, but the solitaire module still has zero callers (→ Task 19.6)
 - [ ] Task 13.2: Creature autonomous movement with directional dice — unwired, and has known latent bugs (direction mapping, right-turn deflection, §17.5 attacks) (→ Task 19.6)
 
 ## Phase 14: Save/Load
@@ -81,7 +82,7 @@ Tracks completion status against the implementation plans:
 - [ ] Save schema versioning/validation — old-format saves silently freeze the game (issue #70)
 
 ## Phase 15: Gameplay Completeness
-- [x] Task 15.1: Fix creature home advantage in combat — works for printed-landmark creatures only; Apemen (tile-revealed home) never get it (issue #62)
+- [x] Task 15.1: Fix creature home advantage in combat (printed and tile-revealed home landmarks)
 - [x] Task 15.2: Wire ally usage tracking in combat — implemented as single-use; the rulebook says 3 uses (issue #52)
 - [x] Task 15.3: Extract adventure text from VASSAL images (15 adventures: A-O) — data errors open in issue #59
 - [ ] Task 15.4: Remaining adventure semantics: next-move requirements/penalties, explicit player choices, escape completion checks (→ Task 19.7, with the escape checks in Task 19.1)
@@ -111,11 +112,13 @@ Tracks completion status against the implementation plans:
 - [ ] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
 - [ ] Task 19.5: AI turn driver (all-AI game runs to completion)
 - [ ] Task 19.6: Solitaire wiring (turn clock, creature chart, volcano, tool-loss death)
-- [ ] Task 19.7: Remaining adventure semantics (next-move penalties, player choices, no-VP repeats)
+- [ ] Task 19.7: Remaining adventure semantics (next-move penalties and explicit player choices; no-VP repeats are fixed)
 
 ## Bug backlog
 
 Plain bugs from the 2026-07-11 audit are GitHub issues **#49–#73** — severity-ranked index in
 [the audit doc](./2026-07-11-bug-audit.md). They are independent of Phase 19 and can be fixed
-in parallel. Highest priority: #55, #56, #70 (soft-locks / session loss), then #49, #50, #51,
-#52, #54, #57 (core rules).
+in parallel. After the current #57/#73 fixes merge, the remaining audit issues are **#49, #52,
+#59, #60, #61, #70, and #72**. Highest priority is #70 (session loss / silent freeze), followed
+by #49 and #52 (core movement/combat rules), #60/#61 (card behavior), #59 (adventure data), and
+#72 (physical-component verification).

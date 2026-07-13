@@ -13,6 +13,7 @@ import { resolveCombat as resolveCombatEngine, advanceChase as advanceChaseEngin
 import { applyHazardReentry, revealTile } from './exploration'
 import { getHex, isWaterHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
+import type { RandomSource } from './utils'
 
 // --- TurnAction discriminated union ---
 
@@ -62,7 +63,11 @@ function validateAction(phase: TurnPhase, action: TurnAction): void {
 
 // --- Core turn advancement ---
 
-export function advanceTurn(state: GameState, action: TurnAction): GameState {
+export function advanceTurn(
+  state: GameState,
+  action: TurnAction,
+  random: RandomSource = Math.random,
+): GameState {
   validateAction(state.turnPhase, action)
 
   const next = structuredClone(state)
@@ -82,7 +87,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
     }
 
     case 'resolveTrackAction': {
-      return resolveTrackSquare(state, action.choice)
+      return resolveTrackSquare(state, action.choice, random)
     }
 
     case 'moveOnPlateau': {
@@ -91,7 +96,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
       player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
         (hexId) => hexId === action.targetHex,
       )
-      const afterArrival = resolvePlateauArrival(next, action.targetHex)
+      const afterArrival = resolvePlateauArrival(next, action.targetHex, random)
       afterArrival.turnPhase = 'endTurn'
       return afterArrival
     }
@@ -109,14 +114,19 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
           `Cannot skip to adventure: pawn is on "${player.pawnHexId}" which is not a landmark with an adventure.`,
         )
       }
-      return startAdventure(state, next.currentPlayerIndex, adventureId)
+      return startAdventure(state, next.currentPlayerIndex, adventureId, random)
     }
 
     case 'rollAdventureDie': {
       if (action.dieRoll < 1 || action.dieRoll > 6) {
         throw new Error(`Adventure die roll must be between 1 and 6, got ${action.dieRoll}`)
       }
-      const result = advanceAdventure(state, next.currentPlayerIndex, action.dieRoll)
+      const result = advanceAdventure(
+        state,
+        next.currentPlayerIndex,
+        action.dieRoll,
+        random,
+      )
       return result.state
     }
 
@@ -132,6 +142,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
         stateAfterCard,
         next.currentPlayerIndex,
         movement,
+        random,
       )
       return result.state
     }
@@ -200,7 +211,7 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
       const adventure = ADVENTURES[adventureId]
       const frame = adventure.frames[player.currentAdventureFrame - 1]
       if (frame?.isComplete) {
-        return completeAdventure(state, next.currentPlayerIndex)
+        return completeAdventure(state, next.currentPlayerIndex, random)
       }
       return exitAdventure(state, next.currentPlayerIndex, 'Adventure ended').state
     }
@@ -221,7 +232,11 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
   return next
 }
 
-function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
+function resolvePlateauArrival(
+  state: GameState,
+  targetHex: string,
+  random: RandomSource,
+): GameState {
   const player = state.players[state.currentPlayerIndex]
   if (isWaterHex(targetHex)) {
     player.mustEndTurnInWater = false
@@ -238,7 +253,7 @@ function resolvePlateauArrival(state: GameState, targetHex: string): GameState {
   // Rule 15.1 (#68): a player must draw an Event Card whenever he ends his turn
   // at the Watering Place Landmark.
   if (getHex(targetHex)?.landmarkId === 'wateringPlace') {
-    drawEventCardInPlace(state, state.currentPlayerIndex)
+    drawEventCardInPlace(state, state.currentPlayerIndex, random)
   }
 
   return state

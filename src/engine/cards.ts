@@ -149,14 +149,14 @@ export function getEventCard(id: string): EventCard {
 // Deck Creation (shuffled)
 // ---------------------------------------------------------------------------
 
-import { shuffle, reshuffleDeckIfEmpty } from './utils'
+import { shuffle, reshuffleDeckIfEmpty, type RandomSource } from './utils'
 
-export function createExperienceDeck(): string[] {
-  return shuffle(EXPERIENCE_CARDS.map((c) => c.id))
+export function createExperienceDeck(random: RandomSource = Math.random): string[] {
+  return shuffle(EXPERIENCE_CARDS.map((c) => c.id), random)
 }
 
-export function createEventDeck(): string[] {
-  return shuffle(EVENT_CARDS.map((c) => c.id))
+export function createEventDeck(random: RandomSource = Math.random): string[] {
+  return shuffle(EVENT_CARDS.map((c) => c.id), random)
 }
 
 // ---------------------------------------------------------------------------
@@ -176,10 +176,11 @@ const MAX_EXPERIENCE_HAND_SIZE = 5
 export function drawExperienceCardInPlace(
   state: GameState,
   playerIndex: number,
+  random: RandomSource = Math.random,
 ): string | null {
   const player = state.players[playerIndex]
 
-  reshuffleDeckIfEmpty(state.experienceDeck, state.experienceDiscard)
+  reshuffleDeckIfEmpty(state.experienceDeck, state.experienceDiscard, random)
   if (state.experienceDeck.length === 0) {
     return null
   }
@@ -218,9 +219,13 @@ function enforceExperienceHandLimit(
  * Draw an experience card from the deck (immutable wrapper around
  * {@link drawExperienceCardInPlace}).
  */
-export function drawExperienceCard(state: GameState, playerIndex: number): GameState {
+export function drawExperienceCard(
+  state: GameState,
+  playerIndex: number,
+  random: RandomSource = Math.random,
+): GameState {
   const newState = structuredClone(state)
-  const drawn = drawExperienceCardInPlace(newState, playerIndex)
+  const drawn = drawExperienceCardInPlace(newState, playerIndex, random)
   if (drawn !== null) {
     newState.gameLog.push(`${newState.players[playerIndex].name} draws an experience card.`)
   }
@@ -232,9 +237,13 @@ export function drawExperienceCard(state: GameState, playerIndex: number): GameS
  * If immediate (red): resolves effect immediately and discards.
  * If black: adds to player's hand.
  */
-export function drawEventCard(state: GameState, playerIndex: number): GameState {
+export function drawEventCard(
+  state: GameState,
+  playerIndex: number,
+  random: RandomSource = Math.random,
+): GameState {
   const newState = structuredClone(state)
-  drawEventCardInPlace(newState, playerIndex)
+  drawEventCardInPlace(newState, playerIndex, random)
   return newState
 }
 
@@ -242,10 +251,14 @@ export function drawEventCard(state: GameState, playerIndex: number): GameState 
  * Mutating variant of drawEventCard. Use when the caller already owns a fresh
  * (cloned) state — e.g. mid-resolution inside an adventure frame.
  */
-export function drawEventCardInPlace(state: GameState, playerIndex: number): void {
+export function drawEventCardInPlace(
+  state: GameState,
+  playerIndex: number,
+  random: RandomSource = Math.random,
+): void {
   const player = state.players[playerIndex]
 
-  reshuffleDeckIfEmpty(state.eventDeck, state.eventDiscard)
+  reshuffleDeckIfEmpty(state.eventDeck, state.eventDiscard, random)
   if (state.eventDeck.length === 0) {
     return
   }

@@ -17,6 +17,7 @@ import { getHex, isWaterHex } from './hexMap'
 import { drawEventCardInPlace, drawExperienceCardInPlace } from './cards'
 import { removeToolOrVP, loseAmmoOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
+import type { RandomSource } from './utils'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -86,6 +87,17 @@ function resolveConditionalEffects(
 
   return resolved
 }
+
+function isRepeatEscapeAttempt(
+  player: GameState['players'][number],
+): boolean {
+  const adventureId = player.currentAdventure
+  return Boolean(
+    adventureId &&
+      REPEATABLE_ESCAPE_ADVENTURES.has(adventureId) &&
+      player.completedAdventures.includes(adventureId),
+  )
+}
 // ---------------------------------------------------------------------------
 // Start Adventure
 // ---------------------------------------------------------------------------
@@ -103,6 +115,7 @@ export function startAdventure(
   state: GameState,
   playerIndex: number,
   adventureId: string,
+  random: RandomSource = Math.random,
 ): GameState {
   const adventure = ADVENTURES[adventureId]
   if (!adventure) {
@@ -143,7 +156,7 @@ export function startAdventure(
 
   // Draw bonus cards through the shared draw so the hand limit / reshuffle apply (#65)
   for (let i = 0; i < bonusCards; i++) {
-    drawExperienceCardInPlace(newState, playerIndex)
+    drawExperienceCardInPlace(newState, playerIndex, random)
   }
 
   // Set adventure state
@@ -184,6 +197,7 @@ export function advanceAdventure(
   state: GameState,
   playerIndex: number,
   movement: number,
+  random: RandomSource = Math.random,
 ): AdvanceAdventureResult {
   const player = state.players[playerIndex]
   const adventureId = player.currentAdventure
@@ -225,7 +239,7 @@ export function advanceAdventure(
   )
 
   // Resolve frame action
-  const result = resolveFrameAction(newState, playerIndex, frame)
+  const result = resolveFrameAction(newState, playerIndex, frame, random)
 
   return result
 }
@@ -237,6 +251,7 @@ function resolveFrameAction(
   state: GameState,
   playerIndex: number,
   frame: AdventureFrame,
+  random: RandomSource,
 ): AdvanceAdventureResult {
   const player = state.players[playerIndex]
   let startedCombat = false
@@ -250,13 +265,19 @@ function resolveFrameAction(
         break
 
       case 'gainVP':
-        player.victoryPoints += effect.amount
-        state.gameLog.push(`${player.name} gains ${effect.amount} VP`)
+        if (isRepeatEscapeAttempt(player)) {
+          state.gameLog.push(
+            `${player.name} earns no VP during a repeated escape Adventure`,
+          )
+        } else {
+          player.victoryPoints += effect.amount
+          state.gameLog.push(`${player.name} gains ${effect.amount} VP`)
+        }
         break
 
       case 'drawExperienceCard':
         for (let i = 0; i < effect.count; i++) {
-          drawExperienceCardInPlace(state, playerIndex)
+          drawExperienceCardInPlace(state, playerIndex, random)
         }
         state.gameLog.push(
           `${player.name} draws ${effect.count} Experience Card(s)`,
@@ -264,7 +285,7 @@ function resolveFrameAction(
         break
 
       case 'drawEventCard':
-        drawEventCardInPlace(state, playerIndex)
+        drawEventCardInPlace(state, playerIndex, random)
         break
 
       case 'battle':
@@ -332,7 +353,11 @@ function resolveFrameAction(
         break
 
       case 'filming':
-        if (player.tools.includes('camera')) {
+        if (isRepeatEscapeAttempt(player)) {
+          state.gameLog.push(
+            `${player.name} earns no filming VP during a repeated escape Adventure`,
+          )
+        } else if (player.tools.includes('camera')) {
           player.victoryPoints += effect.vpAmount
           state.gameLog.push(
             `${player.name} films the scene for ${effect.vpAmount} VP!`,
@@ -442,13 +467,15 @@ export function exitAdventure(
  * Per the rules:
  * - Return pawn to landmark hex (already there conceptually)
  * - Return ALL Experience Cards to the discard pile
- * - Draw one new Experience Card for completing
+ * - Draw one new Experience Card for a first-time completion
+ * - Award no VP or completion card for a repeated escape attempt
  * - Add adventure to completedAdventures
  * - Clear adventure state
  */
 export function completeAdventure(
   state: GameState,
   playerIndex: number,
+  random: RandomSource = Math.random,
 ): GameState {
   const newState = structuredClone(state)
   const player = newState.players[playerIndex]
@@ -458,12 +485,17 @@ export function completeAdventure(
     throw new Error('Player is not in an adventure')
   }
 
+  const repeatedEscapeAttempt = isRepeatEscapeAttempt(player)
+
   // Return all Experience Cards to discard
   newState.experienceDiscard.push(...player.experienceCards)
   player.experienceCards = []
 
-  // Draw one new Experience Card for completing (via the shared draw, #65)
-  drawExperienceCardInPlace(newState, playerIndex)
+  // Repeated escape Adventures award neither VP nor another completion card
+  // (rule 7.7). First-time completions still draw through the shared path (#65).
+  if (!repeatedEscapeAttempt) {
+    drawExperienceCardInPlace(newState, playerIndex, random)
+  }
 
   // Record completion
   if (!player.completedAdventures.includes(adventureId)) {
@@ -482,7 +514,9 @@ export function completeAdventure(
   newState.combatCreatureDieRoll = null
 
   newState.gameLog.push(
-    `${player.name} completes adventure ${adventureId}!`,
+    repeatedEscapeAttempt
+      ? `${player.name} completes repeated escape adventure ${adventureId} without rewards.`
+      : `${player.name} completes adventure ${adventureId}!`,
   )
 
   return newState

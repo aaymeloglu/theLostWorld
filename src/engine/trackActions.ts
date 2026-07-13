@@ -11,6 +11,7 @@ import { getSquare } from './board'
 import { drawEventCard, drawExperienceCardInPlace, getEventCard, getExperienceCard } from './cards'
 import { TOOLS } from './tools'
 import { getValidCreatureMoveTargets } from './creatureMovement'
+import type { RandomSource } from './utils'
 
 // --- TrackActionChoice discriminated union ---
 
@@ -34,6 +35,7 @@ export type TrackActionChoice =
 export function resolveTrackAction(
   state: GameState,
   action?: TrackActionChoice,
+  random: RandomSource = Math.random,
 ): GameState {
   let next = structuredClone(state)
   next.cardNotification = null
@@ -81,7 +83,7 @@ export function resolveTrackAction(
     case 'experience': {
       // Draw one Experience Card through the shared draw so the 5-card hand
       // limit and reshuffle-from-discard always apply (#65).
-      const cardId = drawExperienceCardInPlace(next, playerIndex)
+      const cardId = drawExperienceCardInPlace(next, playerIndex, random)
       if (cardId !== null) {
         const card = getExperienceCard(cardId)
         next.gameLog.push(`${player.name} draws ${card.name} (movement ${card.movementValue}).`)
@@ -98,11 +100,11 @@ export function resolveTrackAction(
 
     case 'event': {
       // Draw one Event Card from the deck (uses drawEventCard logic from cards.ts)
-      reshuffleDeckIfEmpty(next.eventDeck, next.eventDiscard)
+      reshuffleDeckIfEmpty(next.eventDeck, next.eventDiscard, random)
       if (next.eventDeck.length > 0) {
         const cardId = next.eventDeck[0]
         const card = getEventCard(cardId)
-        next = drawEventCard(next, playerIndex)
+        next = drawEventCard(next, playerIndex, random)
 
         next.cardNotification = {
           cardType: 'event',

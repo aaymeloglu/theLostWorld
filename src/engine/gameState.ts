@@ -210,16 +210,19 @@ const INITIAL_CREATURE_PLACEMENTS: Record<string, string> = {
  * Excludes tarpaulin (found as a discovery tile on the plateau).
  * One marker per tool type.
  */
-import { shuffle } from './utils'
+import { shuffle, type RandomSource } from './utils'
 
-function createShuffledToolPile(): string[] {
+function createShuffledToolPile(random: RandomSource): string[] {
   const toolIds = Object.keys(TOOLS).filter((id) => id !== 'tarpaulin') as ToolId[]
-  return shuffle(toolIds)
+  return shuffle(toolIds, random)
 }
 
 // --- Initialization ---
 
-export function createInitialGameState(options: GameSetupOptions): GameState {
+export function createInitialGameState(
+  options: GameSetupOptions,
+  random: RandomSource = Math.random,
+): GameState {
   const { playerCount, aiPlayers, playerNames, solitaire = false } = options
   const aiSet = new Set(aiPlayers)
 
@@ -275,7 +278,7 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
 
   // Assign tiles to unexplored hexes
   const unexploredHexIds = getUnexploredSiteHexIds()
-  const shuffledTiles = createShuffledTileDeck()
+  const shuffledTiles = createShuffledTileDeck(random)
   const unexploredTileAssignments: Record<string, string> = {}
   for (let i = 0; i < unexploredHexIds.length; i++) {
     unexploredTileAssignments[unexploredHexIds[i]] = shuffledTiles[i].id
@@ -295,10 +298,10 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     revealedHexes: {},
     unexploredTileAssignments,
     creaturePositions,
-    toolPile: createShuffledToolPile(),
-    experienceDeck: createExperienceDeck(),
+    toolPile: createShuffledToolPile(random),
+    experienceDeck: createExperienceDeck(random),
     experienceDiscard: [],
-    eventDeck: createEventDeck(),
+    eventDeck: createEventDeck(random),
     eventDiscard: [],
     currentDiceRoll: null,
     chaseState: null,
