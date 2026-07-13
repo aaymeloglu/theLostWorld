@@ -55,7 +55,7 @@ export function resolveTrackAction(
 
     case 'findTrail': {
       // Player gets an extra turn after this one.
-      next.extraTurn = true
+      next.extraTurn += 1
       break
     }
 

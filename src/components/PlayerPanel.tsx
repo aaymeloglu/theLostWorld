@@ -89,7 +89,7 @@ export function PlayerPanel({ players, currentPlayerIndex }: PlayerPanelProps) {
                 </button>
                 {expanded && (
                   <div className={styles.expandedDetail}>
-                    <PlayerDetail player={p} compact />
+                    <PlayerDetail player={p} compact canInspectCards={false} />
                   </div>
                 )}
               </div>
@@ -105,9 +105,11 @@ export function PlayerPanel({ players, currentPlayerIndex }: PlayerPanelProps) {
 function PlayerDetail({
   player,
   compact = false,
+  canInspectCards = true,
 }: {
   player: PlayerState
   compact?: boolean
+  canInspectCards?: boolean
 }) {
   const color = PLAYER_COLOR_MAP[player.color]
   const [cardsOpen, setCardsOpen] = useState(false)
@@ -187,15 +189,22 @@ function PlayerDetail({
       <div className={styles.section}>
         <h4 className={styles.sectionTitle}>Cards</h4>
         <div className={styles.cardsWrapper} ref={cardsRef}>
-          <button
-            className={styles.cardCountsButton}
-            onClick={() => setCardsOpen((o) => !o)}
-            aria-expanded={cardsOpen}
-          >
-            <span>Exp: {player.experienceCards.length}</span>
-            <span>Evt: {player.eventCards.length}</span>
-          </button>
-          {cardsOpen && (
+          {canInspectCards ? (
+            <button
+              className={styles.cardCountsButton}
+              onClick={() => setCardsOpen((o) => !o)}
+              aria-expanded={cardsOpen}
+            >
+              <span>Exp: {player.experienceCards.length}</span>
+              <span>Evt: {player.eventCards.length}</span>
+            </button>
+          ) : (
+            <div className={styles.cardCountsOnly}>
+              <span>Exp: {player.experienceCards.length}</span>
+              <span>Evt: {player.eventCards.length}</span>
+            </div>
+          )}
+          {canInspectCards && cardsOpen && (
             <CardInventoryPopover
               experienceCardIds={player.experienceCards}
               eventCardIds={player.eventCards}

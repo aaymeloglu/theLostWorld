@@ -169,7 +169,7 @@ export interface GameState {
   winnerId: number | null
   solitaire: boolean
   maxTurns: number               // 40 for solitaire, Infinity for normal
-  extraTurn: boolean              // true if current player gets an extra turn (Find a Trail)
+  extraTurn: number               // pending extra turns for the current player
   volcanoActive: boolean          // true once the Volcano Event Card has been drawn (solitaire)
   gameLog: string[]              // human-readable log of game events
   cardNotification: CardNotification | null  // transient: last card drawn from track action
@@ -311,7 +311,7 @@ export function createInitialGameState(options: GameSetupOptions): GameState {
     winnerId: null,
     solitaire,
     maxTurns: solitaire ? 40 : Number.MAX_SAFE_INTEGER,
-    extraTurn: false,
+    extraTurn: 0,
     volcanoActive: false,
     gameLog: [],
     cardNotification: null,

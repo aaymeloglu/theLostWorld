@@ -243,11 +243,11 @@ describe('Lost Camp reveal', () => {
 // === Shortcut ===
 
 describe('Shortcut tile reveal', () => {
-  it('sets extraTurn to true', () => {
+  it('adds one pending extra turn', () => {
     const state = makeTestState('discovery-shortcut')
     const next = revealTile(state, 'hex_1_0')
 
-    expect(next.extraTurn).toBe(true)
+    expect(next.extraTurn).toBe(1)
   })
 
   it('tile is removed from play', () => {
