@@ -12,6 +12,7 @@ import type { Creature, CreatureId } from './creatures'
 import { CREATURES } from './creatures'
 import type { GameState, PlayerState } from './gameState'
 import tileData from './tiles.json'
+import { exitCurrentAdventureInPlace } from './adventureExit'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -465,13 +466,13 @@ export function advanceChase(
   // 3. Dinosaur Encounter (space 8): rule 9.3 — the Expedition must END its move
   //    on the space to be affected. Passing through has no effect (#50).
   if (chase.expeditionPosition === CHASE_SPECIAL_SPACES.dinosaurEncounter) {
-    endChase(newState, player)
+    endChase(newState, chase.fleeingPlayerId)
     return newState
   }
 
   // 4. Check if expedition reached camp
   if (chase.expeditionPosition >= CHASE_TRACK_LENGTH) {
-    endChase(newState, player)
+    endChase(newState, chase.fleeingPlayerId)
     return newState
   }
 
@@ -541,7 +542,8 @@ export function getChaseEndReason(
  * / 16.4). The pursuing creature returns home (rule 12.2#4 / 9.4), and a chase
  * that began inside an Adventure exits it, returning Experience Cards (rule 14.3).
  */
-function endChase(state: GameState, player: PlayerState): void {
+function endChase(state: GameState, playerIndex: number): void {
+  const player = state.players[playerIndex]
   // Return the pursuing creature to its home Landmark if visible, else off-board.
   const chase = state.chaseState
   if (chase) {
@@ -551,12 +553,7 @@ function endChase(state: GameState, player: PlayerState): void {
 
   // A chase that began inside an Adventure exits it now (rules 7.3, 14.3):
   // return all Experience Cards to the discard pile and clear adventure state.
-  if (player.currentAdventure) {
-    state.experienceDiscard.push(...player.experienceCards)
-    player.experienceCards = []
-    player.currentAdventure = null
-    player.currentAdventureFrame = 0
-  }
+  exitCurrentAdventureInPlace(state, playerIndex)
 
   player.pawnHexId = 'camp'
   player.pawnInCamp = true

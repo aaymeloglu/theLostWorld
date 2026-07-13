@@ -191,6 +191,22 @@ describe('getValidHexMoves', () => {
       expect(moves).toContain(bh)
     }
   })
+
+  it('stops on entry to revealed hazards instead of passing through them', () => {
+    const campNeighbors = getNeighbors('camp')
+    const revealedHazards = Object.fromEntries(
+      campNeighbors.map((hexId) => [hexId, 'hazard-pit']),
+    )
+    const state = makeState({
+      pawnHexId: 'camp',
+      revealedHexes: revealedHazards,
+    })
+
+    const moves = getValidHexMoves(state, 0, 3)
+
+    expect(moves).toHaveLength(campNeighbors.length + 1)
+    expect(moves).toEqual(expect.arrayContaining(['camp', ...campNeighbors]))
+  })
 })
 
 // ─── isHexReachable ─────────────────────────────────────────────────
@@ -280,6 +296,21 @@ describe('getHexPath', () => {
       const pathThrough = getHexPath('camp', target, state)
       expect(pathThrough).toBeNull()
     }
+  })
+
+  it('does not find a path through revealed hazard hexes', () => {
+    const campNeighbors = getNeighbors('camp')
+    const state = makeState({
+      revealedHexes: Object.fromEntries(
+        campNeighbors.map((hexId) => [hexId, 'hazard-bamboo']),
+      ),
+    })
+    const beyondHazard = getNeighbors(campNeighbors[0]).find(
+      (hexId) => hexId !== 'camp' && !campNeighbors.includes(hexId),
+    )
+
+    expect(beyondHazard).toBeDefined()
+    expect(getHexPath('camp', beyondHazard!, state)).toBeNull()
   })
 })
 

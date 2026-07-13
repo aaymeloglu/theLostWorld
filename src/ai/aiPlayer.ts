@@ -17,7 +17,8 @@ import { rollDice } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
-import { getHex, getNeighbors } from '../engine/hexMap'
+import { getHex } from '../engine/hexMap'
+import { getValidCreatureMoveTargets } from '../engine/creatureMovement'
 
 // ---------------------------------------------------------------------------
 // AIDecision interface
@@ -127,10 +128,10 @@ export class RandomAI implements AIDecision {
         const [creatureId, currentHex] = creaturesOnBoard[
           Math.floor(this.random() * creaturesOnBoard.length)
         ]
-        const neighbors: string[] = getNeighbors(currentHex)
-        if (neighbors.length === 0) return undefined
+        const validTargets = getValidCreatureMoveTargets(creatureId, currentHex)
+        if (validTargets.length === 0) return undefined
 
-        const targetHex = neighbors[Math.floor(this.random() * neighbors.length)]
+        const targetHex = validTargets[Math.floor(this.random() * validTargets.length)]
         return { type: 'moveCreature', creatureId, targetHex }
       }
       default:

@@ -16,6 +16,7 @@ import {
 import { getHex, isWaterHex } from './hexMap'
 import { drawEventCardInPlace, drawExperienceCardInPlace } from './cards'
 import { removeToolOrVP, loseAmmoOrVP } from './losses'
+import { exitCurrentAdventureInPlace } from './adventureExit'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -411,8 +412,7 @@ export function exitAdventure(
   const player = state.players[playerIndex]
   const adventureId = player.currentAdventure
 
-  player.currentAdventure = null
-  player.currentAdventureFrame = 0
+  exitCurrentAdventureInPlace(state, playerIndex)
   state.turnPhase = 'endTurn'
 
   // Defensively clear combat sub-state (#55).

@@ -108,6 +108,17 @@ describe('getEffectiveValidHexMoves', () => {
     expect(Array.isArray(result)).toBe(true)
     expect(result).not.toContain('ignored')
   })
+
+  it('omits illegal creature destinations from highlighted targets', () => {
+    const sourceHex = getNeighbors('camp')[0]
+    const result = getEffectiveValidHexMoves(
+      true,
+      { creatureId: 'tRex', fromHex: sourceHex },
+      [],
+    )
+
+    expect(result).not.toContain('camp')
+  })
 })
 
 describe('routeHexClick', () => {
@@ -249,6 +260,23 @@ describe('routeHexClick', () => {
       },
       'h_99_99',
     )
+    expect(action).toEqual({ kind: 'none' })
+  })
+
+  it('returns none when an adjacent creature target is forbidden', () => {
+    const { state } = makeState({ turnPhase: 'resolveTrackAction' })
+    const sourceHex = getNeighbors('camp')[0]
+    const action = routeHexClick(
+      {
+        gameState: state,
+        isClimbTreePhase: false,
+        isMoveCreaturePhase: true,
+        climbTreePeek: null,
+        moveCreatureSelection: { creatureId: 'tRex', fromHex: sourceHex },
+      },
+      'camp',
+    )
+
     expect(action).toEqual({ kind: 'none' })
   })
 })

@@ -6,7 +6,7 @@
 import type { GameState, PlayerState } from '../engine/gameState'
 import { getSquare } from '../engine/board'
 import { getTileById } from '../engine/tiles'
-import { getNeighbors } from '../engine/hexMap'
+import { getValidCreatureMoveTargets } from '../engine/creatureMovement'
 
 export interface ClimbTreePeek {
   hexId: string
@@ -56,7 +56,10 @@ export function getEffectiveValidHexMoves(
     moveCreatureSelection &&
     !moveCreatureSelection.targetHex
   ) {
-    return getNeighbors(moveCreatureSelection.fromHex)
+    return getValidCreatureMoveTargets(
+      moveCreatureSelection.creatureId,
+      moveCreatureSelection.fromHex,
+    )
   }
   return validHexMoves
 }
@@ -116,8 +119,11 @@ export function routeHexClick(
       return { kind: 'none' }
     }
     if (!moveCreatureSelection.targetHex) {
-      const neighbors = getNeighbors(moveCreatureSelection.fromHex)
-      if (neighbors.includes(hexId)) {
+      const validTargets = getValidCreatureMoveTargets(
+        moveCreatureSelection.creatureId,
+        moveCreatureSelection.fromHex,
+      )
+      if (validTargets.includes(hexId)) {
         return {
           kind: 'setMoveCreatureSelection',
           selection: { ...moveCreatureSelection, targetHex: hexId },

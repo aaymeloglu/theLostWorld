@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { RandomAI, isCurrentPlayerAI, executeAITurn } from '../aiPlayer'
 import { createInitialGameState, type GameState, type PlayerState } from '../../engine/gameState'
+import { getNeighbors } from '../../engine/hexMap'
+import { getValidCreatureMoveTargets } from '../../engine/creatureMovement'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -150,6 +152,29 @@ describe('RandomAI.chooseAdventureOrMove', () => {
     const ai = new RandomAI(seededRandom([0.5]))
     const state = makeTestState()
     expect(ai.chooseAdventureOrMove(state, 0)).toBe('move')
+  })
+})
+
+describe('RandomAI.chooseTrackActionTarget', () => {
+  it('chooses only legal destinations when moving a creature', () => {
+    const ai = new RandomAI(seededRandom([0]))
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = 2
+    const sourceHex = getNeighbors('camp')[0]
+    state.creaturePositions = Object.fromEntries(
+      Object.keys(state.creaturePositions).map((creatureId) => [creatureId, '']),
+    )
+    state.creaturePositions.tyrannosaurus = sourceHex
+
+    const choice = ai.chooseTrackActionTarget(state, 0)
+
+    expect(choice?.type).toBe('moveCreature')
+    if (choice?.type === 'moveCreature') {
+      expect(choice.targetHex).not.toBe('camp')
+      expect(getValidCreatureMoveTargets('tyrannosaurus', sourceHex)).toContain(
+        choice.targetHex,
+      )
+    }
   })
 })
 
