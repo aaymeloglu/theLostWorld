@@ -716,6 +716,58 @@ describe('Repetition Rules', () => {
     const result = startAdventure(state, 0, 'I')
     expect(result.players[0].currentAdventure).toBe('I')
   })
+
+  it('awards no direct VP during a repeated escape adventure', () => {
+    let state = makeTestState()
+    state = placePlayerAtAdventure(state, 0, 'I')
+    state = equipPlayer(state, 0, {
+      ...state.players[0],
+      victoryPoints: 12,
+      completedAdventures: ['I'],
+    })
+    state = startAdventure(state, 0, 'I')
+    state.players[0].currentAdventureFrame = 1
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].currentAdventureFrame).toBe(2)
+    expect(result.state.players[0].victoryPoints).toBe(12)
+  })
+
+  it('awards no filming VP during a repeated escape adventure', () => {
+    let state = makeTestState()
+    state = placePlayerAtAdventure(state, 0, 'F')
+    state = equipPlayer(state, 0, {
+      ...state.players[0],
+      victoryPoints: 12,
+      tools: ['camera'],
+      completedAdventures: ['F'],
+    })
+    state = startAdventure(state, 0, 'F')
+    state.players[0].currentAdventureFrame = 12
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].currentAdventureFrame).toBe(13)
+    expect(result.state.players[0].victoryPoints).toBe(12)
+  })
+
+  it('awards no completion card for a repeated escape adventure', () => {
+    let state = makeTestState({ experienceDeck: ['repeat-reward'] })
+    state = placePlayerAtAdventure(state, 0, 'I')
+    state = equipPlayer(state, 0, {
+      ...state.players[0],
+      completedAdventures: ['I'],
+    })
+    state = startAdventure(state, 0, 'I')
+    state.players[0].experienceCards = ['exp_01']
+
+    const result = completeAdventure(state, 0)
+
+    expect(result.players[0].experienceCards).toEqual([])
+    expect(result.experienceDiscard).toContain('exp_01')
+    expect(result.experienceDeck).toEqual(['repeat-reward'])
+  })
 })
 
 // ---------------------------------------------------------------------------

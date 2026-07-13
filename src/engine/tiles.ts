@@ -68,13 +68,15 @@ export const ALL_TILES: UnexploredTile[] = [
   ...nothingHereTiles,
 ]
 
-import { shuffle } from './utils'
+import { shuffle, type RandomSource } from './utils'
 
 /**
  * Returns a shuffled copy of all 30 tiles. Does not mutate ALL_TILES.
  */
-export function createShuffledTileDeck(): UnexploredTile[] {
-  return shuffle(ALL_TILES)
+export function createShuffledTileDeck(
+  random: RandomSource = Math.random,
+): UnexploredTile[] {
+  return shuffle(ALL_TILES, random)
 }
 
 /**

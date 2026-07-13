@@ -185,6 +185,13 @@ describe('Unexplored Site tiles', () => {
       }
       expect(foundDifferent).toBe(true)
     })
+
+    it('supports deterministic shuffling with an injected random source', () => {
+      const first = createShuffledTileDeck(() => 0.25).map((tile) => tile.id)
+      const second = createShuffledTileDeck(() => 0.25).map((tile) => tile.id)
+
+      expect(first).toEqual(second)
+    })
   })
 
   describe('getEscapeDiscoveryTiles', () => {

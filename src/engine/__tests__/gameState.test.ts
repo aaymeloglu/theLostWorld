@@ -143,6 +143,17 @@ describe('createInitialGameState', () => {
     expect(state.eventDiscard).toEqual([])
   })
 
+  it('supports deterministic initial shuffles with an injected random source', () => {
+    const options = { playerCount: 2, aiPlayers: [] }
+    const first = createInitialGameState(options, () => 0.5)
+    const second = createInitialGameState(options, () => 0.5)
+
+    expect(first.unexploredTileAssignments).toEqual(second.unexploredTileAssignments)
+    expect(first.toolPile).toEqual(second.toolPile)
+    expect(first.experienceDeck).toEqual(second.experienceDeck)
+    expect(first.eventDeck).toEqual(second.eventDeck)
+  })
+
   it('starts with null dice roll and chase state', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     expect(state.currentDiceRoll).toBeNull()

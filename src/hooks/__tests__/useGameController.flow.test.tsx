@@ -33,7 +33,7 @@ describe('useGameController flow scenarios', () => {
 
   it('drives an adventure battle through controller helpers and autosaves the result', () => {
     diceRolls = [[1, 1]]
-    singleDieRolls = [1, 6, 6]
+    singleDieRolls = [5, 1, 6, 6]
 
     const { result } = renderHook(() => useGameController())
 
@@ -61,7 +61,6 @@ describe('useGameController flow scenarios', () => {
     expect(result.current.gameState?.turnPhase).toBe('adventure')
     expect(result.current.gameState?.players[0].currentAdventure).toBe('C')
 
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0.7)
     act(() => {
       result.current.rollAdventureDie()
     })

@@ -93,6 +93,12 @@ describe('createExperienceDeck', () => {
     }
     expect(foundDifferent).toBe(true)
   })
+
+  it('supports deterministic shuffling with an injected random source', () => {
+    expect(createExperienceDeck(() => 0)).toEqual(
+      createExperienceDeck(() => 0),
+    )
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -212,6 +218,12 @@ describe('createEventDeck', () => {
   it('returns 34 card IDs', () => {
     const deck = createEventDeck()
     expect(deck).toHaveLength(34)
+  })
+
+  it('supports deterministic shuffling with an injected random source', () => {
+    expect(createEventDeck(() => 0.5)).toEqual(
+      createEventDeck(() => 0.5),
+    )
   })
 })
 
