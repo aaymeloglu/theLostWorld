@@ -206,7 +206,7 @@ function applyShortcut(
   // Shortcut tiles are removed from play
   delete state.unexploredTileAssignments[hexId]
 
-  state.extraTurn = true
+  state.extraTurn += 1
   state.gameLog.push('Expedition finds a shortcut!')
 
   return state

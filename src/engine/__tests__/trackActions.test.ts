@@ -62,7 +62,7 @@ describe('Find a Trail', () => {
 
     const next = resolveTrackAction(state)
 
-    expect(next.extraTurn).toBe(true)
+    expect(next.extraTurn).toBe(1)
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 
@@ -74,7 +74,7 @@ describe('Find a Trail', () => {
 
     const next = resolveTrackAction(state)
 
-    expect(next.extraTurn).toBe(false)
+    expect(next.extraTurn).toBe(0)
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 })

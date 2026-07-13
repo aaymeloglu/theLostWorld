@@ -155,9 +155,41 @@ describe('advanceTurn', () => {
     const next = advanceTurn(state, { type: 'endTurn' })
 
     expect(next.currentPlayerIndex).toBe(0)
-    expect(next.extraTurn).toBe(false)
+    expect(next.extraTurn).toBe(0)
     expect(next.turnPhase).toBe('rollDice')
     expect(next.currentDiceRoll).toBeNull()
+  })
+
+  it('preserves stacked extra turns from Find a Trail and a Shortcut', () => {
+    let state = twoPlayerState()
+    state.players[0].pawnInCamp = false
+    state.players[0].movementTrackPosition = MOVEMENT_TRACK.findIndex(
+      (square) => square.type === 'findTrail',
+    )
+    state.turnPhase = 'resolveTrackAction'
+
+    state = advanceTurn(state, {
+      type: 'resolveTrackAction',
+      choice: { type: 'findTrail' },
+    })
+    expect(state.extraTurn).toBe(1)
+
+    state.unexploredTileAssignments = { hex_1_0: 'discovery-shortcut' }
+    state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
+    expect(state.extraTurn).toBe(2)
+
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(0)
+    expect(state.extraTurn).toBe(1)
+
+    state.turnPhase = 'endTurn'
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(0)
+    expect(state.extraTurn).toBe(0)
+
+    state.turnPhase = 'endTurn'
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(1)
   })
 
   // --- Full turn cycle ---

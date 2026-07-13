@@ -207,8 +207,8 @@ export function advanceTurn(state: GameState, action: TurnAction): GameState {
 
 
     case 'endTurn': {
-      if (next.extraTurn) {
-        next.extraTurn = false
+      if (next.extraTurn > 0) {
+        next.extraTurn -= 1
         next.currentDiceRoll = null
         next.turnPhase = 'rollDice'
         break
