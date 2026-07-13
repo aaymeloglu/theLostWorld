@@ -13,6 +13,7 @@ import { initializeChase } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { TOOLS, type ToolId } from './tools'
 import { removeToolOrVP } from './losses'
+import { exitCurrentAdventureInPlace } from './adventureExit'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -489,7 +490,7 @@ export function resolvePendingEvent(
         player.experienceCards.splice(cardIdx, 1)
         newState.experienceDiscard.push(action.experienceCardId)
       } else {
-        sendPlayerToCamp(player, true)
+        sendPlayerToCamp(newState, resolution.playerIndex, true)
       }
 
       newState.eventDiscard.push(resolution.cardId)
@@ -503,7 +504,7 @@ export function resolvePendingEvent(
       }
 
       if (action.choice === 'returnToCamp') {
-        sendPlayerToCamp(player, true)
+        sendPlayerToCamp(newState, resolution.playerIndex, true)
       } else {
         newState.pendingCreatureAttack = {
           creatureId: action.creatureId,
@@ -567,7 +568,7 @@ export function resolvePendingEvent(
             player.tools.splice(lostToolIdx, 1)
           }
         }
-        sendPlayerToCamp(player, true)
+        sendPlayerToCamp(newState, resolution.playerIndex, true)
       }
 
       newState.eventDiscard.push(resolution.cardId)
@@ -648,8 +649,7 @@ export function resolvePendingEvent(
       player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
         (hexId) => hexId === action.targetHex,
       )
-      player.currentAdventure = null
-      player.currentAdventureFrame = 0
+      exitCurrentAdventureInPlace(newState, resolution.playerIndex)
       newState.eventDiscard.push(resolution.cardId)
       newState.pendingEventResolution = null
       return newState
@@ -691,7 +691,7 @@ export function resolvePendingEvent(
       }
 
       if (action.choice === 'returnToCamp') {
-        sendPlayerToCamp(player, true)
+        sendPlayerToCamp(newState, resolution.playerIndex, true)
       } else {
         switch (action.dieRoll) {
           case 2:
@@ -756,12 +756,16 @@ export function resolvePendingEvent(
   }
 }
 
-function sendPlayerToCamp(player: GameState['players'][number], loseTurn: boolean): void {
+function sendPlayerToCamp(
+  state: GameState,
+  playerIndex: number,
+  loseTurn: boolean,
+): void {
+  const player = state.players[playerIndex]
+  exitCurrentAdventureInPlace(state, playerIndex)
   player.pawnHexId = 'camp'
   player.pawnInCamp = true
   player.protectedFromAttacksIn = []
-  player.currentAdventure = null
-  player.currentAdventureFrame = 0
   if (loseTurn) {
     player.lostTurn = true
   }
@@ -1066,7 +1070,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       removeToolOrVP(player)
       break
     case 'returnToCamp':
-      sendPlayerToCamp(player, false)
+      sendPlayerToCamp(state, playerIndex, false)
       break
     case 'summonCreature':
       // Place creature near the player's current hex
@@ -1080,8 +1084,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       // The caller should handle this effect type.
       break
     case 'exitAdventure':
-      player.currentAdventure = null
-      player.currentAdventureFrame = 0
+      exitCurrentAdventureInPlace(state, playerIndex)
       break
     case 'volcanoErupts':
       // For solitaire: set a tight turn limit
@@ -1098,7 +1101,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       break
     case 'conditionalReturnToCampAndLoseTurn':
       if (!player.allies.includes(card.effect.ignoredWhileAlliedTo)) {
-        sendPlayerToCamp(player, true)
+        sendPlayerToCamp(state, playerIndex, true)
       }
       break
     case 'conditionalGainVPWithTool':
@@ -1117,16 +1120,16 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       if (!sourceHex) {
         break
       }
-      for (const expedition of state.players) {
+      for (const [expeditionIndex, expedition] of state.players.entries()) {
         if (!expedition.pawnInCamp && hexDistance(expedition.pawnHexId, sourceHex) <= card.effect.radius) {
-          sendPlayerToCamp(expedition, true)
+          sendPlayerToCamp(state, expeditionIndex, true)
         }
       }
       break
     }
     case 'conditionalToolAvoidsPenalty':
       if (!player.tools.includes(card.effect.requiredTool)) {
-        sendPlayerToCamp(player, true)
+        sendPlayerToCamp(state, playerIndex, true)
       }
       break
     case 'capturedByApemen':
@@ -1142,8 +1145,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
     case 'persistentWaterRequirement':
       player.mustEndTurnInWater = !isPlayerOnWaterHex(state, player)
       if (player.mustEndTurnInWater && player.currentAdventure) {
-        player.currentAdventure = null
-        player.currentAdventureFrame = 0
+        exitCurrentAdventureInPlace(state, playerIndex)
       }
       break
     case 'avoidAttackWhileInRegion':

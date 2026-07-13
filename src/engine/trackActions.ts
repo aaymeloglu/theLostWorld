@@ -8,9 +8,9 @@
 
 import type { GameState } from './gameState'
 import { getSquare } from './board'
-import { getNeighbors } from './hexMap'
 import { drawEventCard, drawExperienceCardInPlace, getEventCard, getExperienceCard } from './cards'
 import { TOOLS } from './tools'
+import { getValidCreatureMoveTargets } from './creatureMovement'
 
 // --- TrackActionChoice discriminated union ---
 
@@ -64,12 +64,12 @@ export function resolveTrackAction(
         const { creatureId, targetHex } = action
         const currentHex = next.creaturePositions[creatureId]
         if (currentHex) {
-          const neighbors = getNeighbors(currentHex)
-          if (neighbors.includes(targetHex)) {
+          const validTargets = getValidCreatureMoveTargets(creatureId, currentHex)
+          if (validTargets.includes(targetHex)) {
             next.creaturePositions[creatureId] = targetHex
           } else {
             throw new Error(
-              `Cannot move creature "${creatureId}" to "${targetHex}": not adjacent to "${currentHex}".`,
+              `Cannot move creature "${creatureId}" to "${targetHex}": destination is not legal from "${currentHex}".`,
             )
           }
         }

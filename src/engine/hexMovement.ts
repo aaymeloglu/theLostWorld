@@ -4,6 +4,7 @@
  * Implements BFS-based movement with blocking rules:
  * - Unexplored (face-down) tiles: can enter but cannot pass through
  * - Creature hexes: can enter but cannot pass through
+ * - Revealed hazard hexes: can enter but cannot pass through
  * - Central Lake: requires 'canoe' tool to enter
  * - Lakeshore hexes: freely accessible
  */
@@ -48,6 +49,15 @@ function isBlockingHex(hexId: string, unexploredSet: Set<string>, creatureHexes:
   return unexploredSet.has(hexId) || creatureHexes.has(hexId)
 }
 
+/** Revealed hazards remain stop-on-entry hexes so their entry effect resolves. */
+function getRevealedHazardHexes(state: GameState): Set<string> {
+  return new Set(
+    Object.entries(state.revealedHexes)
+      .filter(([, tileId]) => tileId.startsWith('hazard-'))
+      .map(([hexId]) => hexId),
+  )
+}
+
 /**
  * Checks whether a hex can be entered at all.
  * Central Lake requires the player to have a canoe.
@@ -63,7 +73,7 @@ function canEnterHex(hexId: string, hasCanoe: boolean): boolean {
  * Returns all hex IDs the player's pawn can reach within `movementAllowance` steps.
  * Always includes the current position (move 0 hexes).
  *
- * Uses BFS. Movement stops at hexes with unexplored tiles or creatures
+ * Uses BFS. Movement stops at hexes with unexplored tiles, creatures, or revealed hazards
  * (can enter but cannot continue past them).
  */
 export function getValidHexMoves(
@@ -77,6 +87,7 @@ export function getValidHexMoves(
 
   const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
   const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
+  const revealedHazardHexes = getRevealedHazardHexes(state)
 
   // BFS
   const visited = new Set<string>([startHex])
@@ -91,7 +102,11 @@ export function getValidHexMoves(
 
     // If this hex blocks passage (unexplored tile or creature) and it's not the start,
     // we cannot continue past it
-    if (currentHex !== startHex && isBlockingHex(currentHex, unexploredSet, creatureHexes)) {
+    if (
+      currentHex !== startHex &&
+      (isBlockingHex(currentHex, unexploredSet, creatureHexes) ||
+        revealedHazardHexes.has(currentHex))
+    ) {
       continue
     }
 
@@ -122,7 +137,7 @@ export function isHexReachable(
 
 /**
  * Returns a valid shortest path between two hexes, or null if unreachable.
- * Respects the same movement constraints (unexplored tiles, creatures block passage;
+ * Respects the same movement constraints (unexplored tiles, creatures, and hazards block passage;
  * Central Lake requires canoe).
  *
  * The `state` is used to determine blocking conditions. The caller is responsible
@@ -143,6 +158,7 @@ export function getHexPath(
 
   const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
   const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
+  const revealedHazardHexes = getRevealedHazardHexes(state)
 
   // BFS with parent pointer map (avoids O(n²) array copies)
   const visited = new Set<string>([fromHex])
@@ -153,7 +169,11 @@ export function getHexPath(
     const currentHex = queue.shift()!
 
     // If current hex blocks passage (and is not the start), cannot continue
-    if (currentHex !== fromHex && isBlockingHex(currentHex, unexploredSet, creatureHexes)) {
+    if (
+      currentHex !== fromHex &&
+      (isBlockingHex(currentHex, unexploredSet, creatureHexes) ||
+        revealedHazardHexes.has(currentHex))
+    ) {
       continue
     }
 

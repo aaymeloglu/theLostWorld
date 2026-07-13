@@ -1099,6 +1099,7 @@ describe('resolvePendingEvent', () => {
       pawnInCamp: false,
       currentAdventure: 'O',
       currentAdventureFrame: 4,
+      experienceCards: ['exp_01', 'exp_02'],
     })
     state = { ...state, eventDeck: ['evt_30'] }
 
@@ -1111,6 +1112,8 @@ describe('resolvePendingEvent', () => {
     expect(result.players[0].pawnHexId).toBe('hex_2_0')
     expect(result.players[0].currentAdventure).toBeNull()
     expect(result.players[0].currentAdventureFrame).toBe(0)
+    expect(result.players[0].experienceCards).toEqual([])
+    expect(result.experienceDiscard).toEqual(expect.arrayContaining(['exp_01', 'exp_02']))
     expect(result.pendingEventResolution).toBeNull()
     expect(result.eventDiscard).toContain('evt_30')
   })

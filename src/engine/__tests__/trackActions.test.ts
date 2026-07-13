@@ -112,7 +112,58 @@ describe('Move a Creature', () => {
         creatureId: 'pterodactyl',
         targetHex: 'hex_4_0', // far away, not adjacent to camp
       }),
-    ).toThrow(/not adjacent/)
+    ).toThrow(/not legal/)
+  })
+
+  it('does not allow a creature to enter Camp', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('moveCreature')
+    const sourceHex = getNeighbors('camp')[0]
+    state.creaturePositions['tyrannosaurus'] = sourceHex
+
+    expect(() =>
+      resolveTrackAction(state, {
+        type: 'moveCreature',
+        creatureId: 'tyrannosaurus',
+        targetHex: 'camp',
+      }),
+    ).toThrow(/not legal/)
+  })
+
+  it('does not allow a land creature to enter Central Lake', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('moveCreature')
+    state.creaturePositions['tyrannosaurus'] = getNeighbors('centralLake')[0]
+
+    expect(() =>
+      resolveTrackAction(state, {
+        type: 'moveCreature',
+        creatureId: 'tyrannosaurus',
+        targetHex: 'centralLake',
+      }),
+    ).toThrow(/not legal/)
+  })
+
+  it('does not allow the Elasmosaurus to leave its lake, lakeshore, and Marsh region', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('moveCreature')
+    const lakeshore = getNeighbors('centralLake')[0]
+    const inlandHex = getNeighbors(lakeshore).find(
+      (hexId) =>
+        hexId !== 'centralLake' &&
+        hexId !== 'marsh' &&
+        !getNeighbors('centralLake').includes(hexId),
+    )
+    expect(inlandHex).toBeDefined()
+    state.creaturePositions['elasmosaurus'] = lakeshore
+
+    expect(() =>
+      resolveTrackAction(state, {
+        type: 'moveCreature',
+        creatureId: 'elasmosaurus',
+        targetHex: inlandHex!,
+      }),
+    ).toThrow(/not legal/)
   })
 
   it('is skipped when pawn is in Camp', () => {

@@ -3,6 +3,7 @@ import {
   startAdventure,
   advanceAdventure,
   completeAdventure,
+  exitAdventure,
 } from '../adventures'
 import { playEventCard } from '../cards'
 import {
@@ -385,6 +386,19 @@ describe('advanceAdventure', () => {
 
     const result = advanceAdventure(atFrame7, 0, 1)
     expect(result.state.players[0].completedAdventures).not.toContain('E')
+  })
+
+  it('returns every Experience Card when exiting an adventure', () => {
+    const state = startedAdventure('E', {
+      experienceCards: ['exp_01', 'exp_02'],
+    })
+    state.experienceDiscard = ['exp_03']
+
+    const result = exitAdventure(state, 0, 'Test exit')
+
+    expect(result.state.players[0].experienceCards).toEqual([])
+    expect(result.state.experienceDiscard).toEqual(['exp_03', 'exp_01', 'exp_02'])
+    expect(result.state.players[0].currentAdventure).toBeNull()
   })
 
   it('resolves completion frame — pauses at adventureEnd for acknowledgement', () => {
