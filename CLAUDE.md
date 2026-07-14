@@ -88,6 +88,7 @@ Apply this only when extraction adds test value. A 60-line component that reads 
 
 ## Development Guidelines
 
+- Pin all `dependencies` and `devDependencies` in `package.json` to exact versions. Do not use version ranges such as `^` or `~`; use `npm install --save-exact` when adding or updating packages, and commit the updated lockfile.
 - Faithfulness to the original board game mechanics is the top priority
 - Game logic must be cleanly separated from presentation
 - All game state should be serializable for save/load and multiplayer sync
