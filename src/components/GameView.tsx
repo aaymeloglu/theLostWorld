@@ -29,7 +29,7 @@ import { PLAYER_COLOR_MAP } from '../styles/theme'
 import { getAdventure } from '../engine/adventureData'
 import { TOOLS } from '../engine/tools'
 import { getAvailableAdventureId } from '../engine/adventures'
-import { getExperienceCard } from '../engine/cards'
+import { canPlayEventCardNow, getExperienceCard } from '../engine/cards'
 import { isCreatureAtHome } from '../engine/combat'
 import { EventResolutionPanel } from './EventResolutionPanel'
 import styles from './GameView.module.css'
@@ -284,7 +284,13 @@ export function GameView({
           />
         )}
         {/* Left panel: player info */}
-        <PlayerPanel players={gameState.players} currentPlayerIndex={gameState.currentPlayerIndex} />
+        <PlayerPanel
+          players={gameState.players}
+          currentPlayerIndex={gameState.currentPlayerIndex}
+          canPlayEventCard={(cardId) =>
+            canPlayEventCardNow(gameState, gameState.currentPlayerIndex, cardId)}
+          onPlayEventCard={(cardId) => onDispatch({ type: 'playEventCard', cardId })}
+        />
 
         {/* Center: Canvas board */}
         <BoardCanvas

@@ -4,11 +4,15 @@ import styles from './CardInventoryPopover.module.css'
 interface CardInventoryPopoverProps {
   experienceCardIds: string[]
   eventCardIds: string[]
+  canPlayEventCard?: (cardId: string) => boolean
+  onPlayEventCard?: (cardId: string) => void
 }
 
 export function CardInventoryPopover({
   experienceCardIds,
   eventCardIds,
+  canPlayEventCard,
+  onPlayEventCard,
 }: CardInventoryPopoverProps) {
   if (experienceCardIds.length === 0 && eventCardIds.length === 0) {
     return (
@@ -48,9 +52,24 @@ export function CardInventoryPopover({
       ) : (
         eventCardIds.map((id) => {
           const card = getEventCard(id)
+          const isPlayable = canPlayEventCard?.(id) ?? false
           return (
             <div key={id} className={styles.cardItem}>
-              <div className={styles.cardName}>{card.name}</div>
+              <div className={styles.eventCardHeader}>
+                <div className={styles.cardName}>{card.name}</div>
+                {onPlayEventCard && (
+                  <button
+                    type="button"
+                    className={styles.playButton}
+                    aria-label={`Play ${card.name}`}
+                    disabled={!isPlayable}
+                    title={isPlayable ? `Play ${card.name}` : 'Card requirements are not currently met'}
+                    onClick={() => onPlayEventCard(id)}
+                  >
+                    Play
+                  </button>
+                )}
+              </div>
               <div className={styles.cardDetail}>{card.description}</div>
             </div>
           )

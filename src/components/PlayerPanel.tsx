@@ -28,9 +28,16 @@ for (const card of EVENT_CARDS) {
 interface PlayerPanelProps {
   players: PlayerState[]
   currentPlayerIndex: number
+  canPlayEventCard?: (cardId: string) => boolean
+  onPlayEventCard?: (cardId: string) => void
 }
 
-export function PlayerPanel({ players, currentPlayerIndex }: PlayerPanelProps) {
+export function PlayerPanel({
+  players,
+  currentPlayerIndex,
+  canPlayEventCard,
+  onPlayEventCard,
+}: PlayerPanelProps) {
   const activePlayer = players[currentPlayerIndex]
   const otherPlayers = players.filter((_, i) => i !== currentPlayerIndex)
 
@@ -63,7 +70,11 @@ export function PlayerPanel({ players, currentPlayerIndex }: PlayerPanelProps) {
   return (
     <div className={styles.container}>
       {/* Active player — full detail */}
-      <PlayerDetail player={activePlayer} />
+      <PlayerDetail
+        player={activePlayer}
+        canPlayEventCard={canPlayEventCard}
+        onPlayEventCard={onPlayEventCard}
+      />
 
       {/* Other players */}
       {otherPlayers.length > 0 && (
@@ -106,10 +117,14 @@ function PlayerDetail({
   player,
   compact = false,
   canInspectCards = true,
+  canPlayEventCard,
+  onPlayEventCard,
 }: {
   player: PlayerState
   compact?: boolean
   canInspectCards?: boolean
+  canPlayEventCard?: (cardId: string) => boolean
+  onPlayEventCard?: (cardId: string) => void
 }) {
   const color = PLAYER_COLOR_MAP[player.color]
   const [cardsOpen, setCardsOpen] = useState(false)
@@ -208,6 +223,8 @@ function PlayerDetail({
             <CardInventoryPopover
               experienceCardIds={player.experienceCards}
               eventCardIds={player.eventCards}
+              canPlayEventCard={canPlayEventCard}
+              onPlayEventCard={onPlayEventCard}
             />
           )}
         </div>

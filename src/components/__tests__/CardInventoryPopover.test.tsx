@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { CardInventoryPopover } from '../CardInventoryPopover'
 
 describe('CardInventoryPopover', () => {
@@ -30,5 +30,38 @@ describe('CardInventoryPopover', () => {
     )
     expect(screen.getByText('River Crossing — Move 1')).toBeTruthy()
     expect(screen.getByText('Reroll one die')).toBeTruthy()
+  })
+
+  it('plays an optional Event Card when its requirements are met', () => {
+    const onPlayEventCard = vi.fn()
+    render(
+      <CardInventoryPopover
+        experienceCardIds={[]}
+        eventCardIds={['evt_21']}
+        canPlayEventCard={() => true}
+        onPlayEventCard={onPlayEventCard}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play Vines for Rope Bridge' }))
+
+    expect(onPlayEventCard).toHaveBeenCalledWith('evt_21')
+  })
+
+  it('disables optional Event Cards whose requirements are not met', () => {
+    const onPlayEventCard = vi.fn()
+    render(
+      <CardInventoryPopover
+        experienceCardIds={[]}
+        eventCardIds={['evt_21']}
+        canPlayEventCard={() => false}
+        onPlayEventCard={onPlayEventCard}
+      />,
+    )
+
+    const playButton = screen.getByRole('button', { name: 'Play Vines for Rope Bridge' })
+    expect(playButton).toBeDisabled()
+    fireEvent.click(playButton)
+    expect(onPlayEventCard).not.toHaveBeenCalled()
   })
 })
