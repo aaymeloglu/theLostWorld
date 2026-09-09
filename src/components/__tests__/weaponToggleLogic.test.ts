@@ -32,6 +32,12 @@ describe('toggleWeapon', () => {
     expect(toggleWeapon(after, { type: 'gasBomb' })).toEqual([])
   })
 
+  it('toggles the Bamboo Brake Bow on and off', () => {
+    const after = toggleWeapon([], { type: 'craftedBow' })
+    expect(after).toEqual([{ type: 'craftedBow' }])
+    expect(toggleWeapon(after, { type: 'craftedBow' })).toEqual([])
+  })
+
   it('replaces the selected ally when a different ally is chosen', () => {
     const start: WeaponChoice[] = [{ type: 'ally', allyIndex: 0 }]
     const result = toggleWeapon(start, { type: 'ally', allyIndex: 1 })

@@ -11,6 +11,7 @@ import { ADVENTURES } from './adventureData'
 import {
   drawEventCardInPlace,
   EVENT_CARD_PLAY_PHASES,
+  applyExperienceCardSpecialInPlace,
   getExperienceCard,
   playEventCard,
   playExperienceCard,
@@ -36,11 +37,12 @@ import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from
 import type { RandomSource } from './utils'
 import { getInteractionPlayerIndex } from './interaction'
 import { calculateTrackMovement } from './movement'
+import type { ExperienceSpecialPlay } from './combatTypes'
 
 // --- TurnAction discriminated union ---
 
 export type TurnAction =
-  | { type: 'rollDice'; diceRoll: [number, number] }
+  | { type: 'rollDice'; diceRoll: [number, number]; experienceSpecial?: ExperienceSpecialPlay }
   | { type: 'moveOnTrack'; targetSquare: number }
   | { type: 'resolveTrackAction'; choice?: TrackActionChoice }
   | { type: 'moveOnPlateau'; targetHex: string }
@@ -48,8 +50,18 @@ export type TurnAction =
   | { type: 'rollAdventureDie'; dieRoll: number }
   | { type: 'useAdventureExperienceCard'; cardId: string }
   | { type: 'revealCreatureStrength'; dieRoll: number }
-  | { type: 'resolveCombat'; weaponChoices: WeaponChoice[]; expeditionDieRolls: number[] }
-  | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
+  | {
+    type: 'resolveCombat'
+    weaponChoices: WeaponChoice[]
+    expeditionDieRolls: number[]
+    experienceSpecial?: ExperienceSpecialPlay
+  }
+  | {
+    type: 'advanceChase'
+    expeditionDieRoll: number
+    creatureDieRoll: number
+    experienceSpecial?: ExperienceSpecialPlay
+  }
   | { type: 'continueCombat' }
   | { type: 'declareExpeditionAttack'; defenderIndex: number }
   | { type: 'selectExpeditionAttackerWeapons'; weaponChoices: WeaponChoice[] }
@@ -58,6 +70,8 @@ export type TurnAction =
     defenderWeapons: WeaponChoice[]
     attackerDice: number[]
     defenderDice: number[]
+    attackerExperienceSpecial?: ExperienceSpecialPlay
+    defenderExperienceSpecial?: ExperienceSpecialPlay
   }
   | { type: 'chooseExpeditionCombatLoot'; choice: ExpeditionCombatLootChoice }
   | { type: 'continueExpeditionCombat' }
@@ -150,11 +164,19 @@ export function advanceTurn(
 
   switch (action.type) {
     case 'rollDice': {
-      next.currentDiceRoll = action.diceRoll
-      next.gameLog.push(
-        `${player.name} rolls ${action.diceRoll[0]} + ${action.diceRoll[1]} = ${action.diceRoll[0] + action.diceRoll[1]}.`,
+      const { rolls: movementRoll } = applyExperienceCardSpecialInPlace(
+        next,
+        next.currentPlayerIndex,
+        action.experienceSpecial,
+        'movement',
+        action.diceRoll,
       )
-      const escaped = isSevenOrDoubles(action.diceRoll)
+      const movementDice = movementRoll as [number, number]
+      next.currentDiceRoll = movementDice
+      next.gameLog.push(
+        `${player.name} rolls ${movementDice[0]} + ${movementDice[1]} = ${movementDice[0] + movementDice[1]}.`,
+      )
+      const escaped = isSevenOrDoubles(movementDice)
       if (escaped) {
         releaseCapturedPlayers(next, 'a movement roll of 7 or doubles')
       }
@@ -246,16 +268,26 @@ export function advanceTurn(
     case 'resolveCombat': {
       const attack = state.pendingCreatureAttack
       if (!attack) throw new Error('No pending creature attack')
+      const combatState = structuredClone(state)
+      const expeditionSpecial = applyExperienceCardSpecialInPlace(
+        combatState,
+        attack.playerIndex,
+        action.experienceSpecial,
+        'battle',
+        action.expeditionDieRolls,
+      )
       const result = resolveCombatEngine(
-        state,
+        combatState,
         attack.creatureId,
         attack.playerIndex,
         action.weaponChoices,
         state.combatCreatureDieRoll!,
-        action.expeditionDieRolls,
+        expeditionSpecial.bonus > 0
+          ? [expeditionSpecial.rolls[0] + expeditionSpecial.bonus, ...expeditionSpecial.rolls.slice(1)]
+          : expeditionSpecial.rolls,
       )
       const afterCombat = result.state
-      if (isSevenOrDoubles(action.expeditionDieRolls)) {
+      if (isSevenOrDoubles(expeditionSpecial.rolls)) {
         releaseCapturedPlayers(afterCombat, 'a battle roll of 7 or doubles')
       }
       afterCombat.combatSubPhase = 'result'
@@ -356,19 +388,38 @@ export function advanceTurn(
       if (!combat || combat.subPhase !== 'defenderWeapons') {
         throw new Error('Expedition combat is not awaiting defender weapons')
       }
+      const combatState = structuredClone(state)
+      const attackerSpecial = applyExperienceCardSpecialInPlace(
+        combatState,
+        combat.attackerIndex,
+        action.attackerExperienceSpecial,
+        'battle',
+        action.attackerDice,
+      )
+      const defenderSpecial = applyExperienceCardSpecialInPlace(
+        combatState,
+        combat.defenderIndex,
+        action.defenderExperienceSpecial,
+        'battle',
+        action.defenderDice,
+      )
       const resolution = resolveExpeditionCombatEngine(
-        state,
+        combatState,
         combat.attackerIndex,
         combat.defenderIndex,
         combat.attackerWeapons,
         action.defenderWeapons,
-        action.attackerDice,
-        action.defenderDice,
+        attackerSpecial.bonus > 0
+          ? [attackerSpecial.rolls[0] + attackerSpecial.bonus, ...attackerSpecial.rolls.slice(1)]
+          : attackerSpecial.rolls,
+        defenderSpecial.bonus > 0
+          ? [defenderSpecial.rolls[0] + defenderSpecial.bonus, ...defenderSpecial.rolls.slice(1)]
+          : defenderSpecial.rolls,
       )
       const resolvedState = resolution.state
       if (
-        isSevenOrDoubles(action.attackerDice) ||
-        isSevenOrDoubles(action.defenderDice)
+        isSevenOrDoubles(attackerSpecial.rolls) ||
+        isSevenOrDoubles(defenderSpecial.rolls)
       ) {
         releaseCapturedPlayers(resolvedState, 'a battle roll of 7 or doubles')
       }
@@ -479,13 +530,25 @@ export function advanceTurn(
     }
 
     case 'advanceChase': {
+      const chaseState = structuredClone(state)
+      const fleeingPlayerIndex = chaseState.chaseState?.fleeingPlayerId
+      if (fleeingPlayerIndex == null) {
+        throw new Error('No active chase')
+      }
+      const expeditionSpecial = applyExperienceCardSpecialInPlace(
+        chaseState,
+        fleeingPlayerIndex,
+        action.experienceSpecial,
+        'chase',
+        [action.expeditionDieRoll],
+      )
       const afterChase = advanceChaseEngine(
-        state,
-        action.expeditionDieRoll,
+        chaseState,
+        expeditionSpecial.rolls[0] + expeditionSpecial.bonus,
         action.creatureDieRoll,
       )
       afterChase.gameLog.push(
-        `Expedition rolls ${action.expeditionDieRoll}, creature rolls ${action.creatureDieRoll}.`,
+        `Expedition rolls ${expeditionSpecial.rolls[0]}${expeditionSpecial.bonus > 0 ? ` + ${expeditionSpecial.bonus}` : ''}, creature rolls ${action.creatureDieRoll}.`,
       )
       return afterChase
     }

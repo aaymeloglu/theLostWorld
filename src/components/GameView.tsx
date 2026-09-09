@@ -34,6 +34,7 @@ import { canDeclareExpeditionAttack, isCreatureAtHome } from '../engine/combat'
 import { EventResolutionPanel } from './EventResolutionPanel'
 import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
 import { getInteractionPlayerIndex } from '../engine/interaction'
+import type { ExperienceSpecialIntent } from '../engine/combatTypes'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -41,13 +42,28 @@ interface GameViewProps {
   validTrackMoves: number[]
   validHexMoves: string[]
   revealEvent: RevealEvent | null
-  onRollDice: () => void
+  onRollDice: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRoll?: [number, number],
+  ) => void
   onRollAdventureDie: () => void
   onRollCombatCreatureDie: () => void
-  onFightCombat: (weaponChoices: WeaponChoice[]) => void
-  onFightExpeditionCombat: (defenderWeapons: WeaponChoice[]) => void
+  onFightCombat: (
+    weaponChoices: WeaponChoice[],
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: number[],
+  ) => void
+  onFightExpeditionCombat: (
+    defenderWeapons: WeaponChoice[],
+    attackerExperienceSpecial?: ExperienceSpecialIntent,
+    defenderExperienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { attackerDice: number[]; defenderDice: number[] },
+  ) => void
   onContinueCombat: () => void
-  onRollChaseDice: () => void
+  onRollChaseDice: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { expeditionDieRoll: number; creatureDieRoll: number },
+  ) => void
   onAutoResolveChase: () => void
   chaseResult: ChaseResult | null
   onDismissChaseResult: () => void
@@ -363,7 +379,10 @@ export function GameView({
         <ExpeditionCombatPanel
           gameState={gameState}
           onSelectAttackerWeapons={(weaponChoices) =>
-            onDispatch({ type: 'selectExpeditionAttackerWeapons', weaponChoices })}
+            onDispatch({
+              type: 'selectExpeditionAttackerWeapons',
+              weaponChoices,
+            })}
           onResolveCombat={onFightExpeditionCombat}
           onChooseLoot={(choice) =>
             onDispatch({ type: 'chooseExpeditionCombatLoot', choice })}
@@ -406,6 +425,9 @@ export function GameView({
         <ChaseOverlay
           chaseState={gameState.turnPhase === 'chase' ? gameState.chaseState : null}
           chaseResult={chaseResult}
+          fleeingPlayer={gameState.chaseState
+            ? gameState.players[gameState.chaseState.fleeingPlayerId] ?? null
+            : null}
           onRollChaseDice={onRollChaseDice}
           onAutoResolve={onAutoResolveChase}
           onDismissResult={onDismissChaseResult}

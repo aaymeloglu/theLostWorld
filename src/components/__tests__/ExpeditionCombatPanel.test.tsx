@@ -58,6 +58,55 @@ describe('ExpeditionCombatPanel', () => {
     ])
   })
 
+  it('lets an expedition declare its Bow', () => {
+    const state = combatState('attackerWeapons')
+    state.players[0].craftedBattleBonus = { sourceCardId: 'evt_28', remainingUses: 1 }
+    const onSelectAttackerWeapons = vi.fn()
+
+    render(
+      <ExpeditionCombatPanel
+        gameState={state}
+        {...noops}
+        onSelectAttackerWeapons={onSelectAttackerWeapons}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Bamboo Brake Bow/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Announce Weapons' }))
+
+    expect(onSelectAttackerWeapons).toHaveBeenCalledWith([{ type: 'craftedBow' }])
+  })
+
+  it('lets both expeditions choose an Experience Card after seeing their rolls', () => {
+    const state = combatState('defenderWeapons')
+    state.players[0].experienceCards = ['exp_02']
+    state.players[1].experienceCards = ['exp_01']
+    const onResolveCombat = vi.fn()
+
+    render(
+      <ExpeditionCombatPanel
+        gameState={state}
+        {...noops}
+        onResolveCombat={onResolveCombat}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Battle Dice' }))
+    fireEvent.click(screen.getByRole('button', { name: /River Crossing: reroll die 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Jungle Path: add \+3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve Battle' }))
+
+    expect(onResolveCombat).toHaveBeenCalledWith(
+      [],
+      { cardId: 'exp_02', rerollDieIndex: 0 },
+      { cardId: 'exp_01' },
+      expect.objectContaining({
+        attackerDice: expect.any(Array),
+        defenderDice: expect.any(Array),
+      }),
+    )
+  })
+
   it('offers only legal loot from the losing expedition', () => {
     const state = combatState('loot')
     state.players[1].experienceCards = ['exp_01']

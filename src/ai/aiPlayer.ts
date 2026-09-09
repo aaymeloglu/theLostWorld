@@ -15,7 +15,11 @@ import type { TrackActionChoice } from '../engine/trackActions'
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
-import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
+import {
+  getEffectivePlateauMovementAllowance,
+  getValidHexMoves,
+  getHexesWithUnexploredTiles,
+} from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
 import { getValidCreatureMoveTargets } from '../engine/creatureMovement'
 import { getAvailableAdventureId } from '../engine/adventures'
@@ -93,6 +97,10 @@ export class RandomAI implements AIDecision {
       if (player.rifleAmmo[i] > 0) {
         choices.push({ type: 'rifle', rifleIndex: i })
       }
+    }
+
+    if (player.craftedBattleBonus) {
+      choices.push({ type: 'craftedBow' })
     }
 
     return choices
@@ -195,7 +203,11 @@ export function chooseAIAction(
       const validHexes = getValidHexMoves(
         state,
         playerIndex,
-        square.movementAllowance,
+        getEffectivePlateauMovementAllowance(
+          state,
+          playerIndex,
+          square.movementAllowance,
+        ),
       )
       return validHexes.length > 0
         ? { type: 'moveOnPlateau', targetHex: ai.chooseHexMove(state, validHexes) }

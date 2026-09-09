@@ -19,6 +19,9 @@ import {
   hasGasBombSelected,
 } from './weaponToggleLogic'
 import styles from './ActionPanel.module.css'
+import type { ExperienceSpecialIntent } from '../engine/combatTypes'
+import { ExperienceSpecialControls } from './ExperienceSpecialControls'
+import { rollDice as rollMovementDice, rollSingleDie } from '../engine/dice'
 
 const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
   climbTree: 'Climb a Tree',
@@ -32,7 +35,10 @@ const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
 
 interface ActionPanelProps {
   phase: TurnPhase
-  onRollDice: () => void
+  onRollDice: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRoll?: [number, number],
+  ) => void
   onResolveTrackAction: () => void
   onEndTurn: () => void
   diceRoll: [number, number] | null
@@ -54,7 +60,11 @@ interface ActionPanelProps {
   lastCombatResult?: { outcome: 'win' | 'lose' | 'draw'; creatureStrength: number; expeditionStrength: number } | null
   currentPlayer?: PlayerState
   onRollCombatCreatureDie?: () => void
-  onFightCombat?: (weaponChoices: WeaponChoice[]) => void
+  onFightCombat?: (
+    weaponChoices: WeaponChoice[],
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: number[],
+  ) => void
   onContinueCombat?: () => void
 }
 
@@ -67,18 +77,28 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
   creatureDieRoll: number
   isHome: boolean
   currentPlayer: PlayerState
-  onFight: (weaponChoices: WeaponChoice[]) => void
+  onFight: (
+    weaponChoices: WeaponChoice[],
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: number[],
+  ) => void
 }) {
   const [selectedWeapons, setSelectedWeapons] = useState<WeaponChoice[]>([])
+  const [selectedExperienceSpecial, setSelectedExperienceSpecial] =
+    useState<ExperienceSpecialIntent | null>(null)
+  const [expeditionDieRolls, setExpeditionDieRolls] = useState<number[] | null>(null)
 
   const creatureBase = calculateCreatureStrength(creature, 0, isHome)
   const creatureTotal = calculateCreatureStrength(creature, creatureDieRoll, isHome)
 
   const toggle = (choice: WeaponChoice) => {
     setSelectedWeapons(prev => toggleWeapon(prev, choice))
+    setExpeditionDieRolls(null)
+    setSelectedExperienceSpecial(null)
   }
 
   const hasGasBomb = currentPlayer.tools.includes('gasBomb')
+  const hasCraftedBow = currentPlayer.craftedBattleBonus !== null
   const totalDice = getExpeditionCombatDiceCount(selectedWeapons)
   const isGasBombSelected = hasGasBombSelected(selectedWeapons)
 
@@ -91,7 +111,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
         </span>
       </div>
 
-      {(currentPlayer.rifleAmmo.length > 0 || hasGasBomb || currentPlayer.allies.length > 0) && (
+      {(currentPlayer.rifleAmmo.length > 0 || hasGasBomb || hasCraftedBow || currentPlayer.allies.length > 0) && (
         <div className={styles.weaponList}>
           {currentPlayer.rifleAmmo.map((ammo, i) => (
             <button
@@ -112,6 +132,15 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
               Gas Bomb (auto-win)
             </button>
           )}
+          {hasCraftedBow && (
+            <button
+              className={styles.weaponToggle}
+              data-selected={isWeaponSelected(selectedWeapons, { type: 'craftedBow' })}
+              onClick={() => toggle({ type: 'craftedBow' })}
+            >
+              Bamboo Brake Bow ({currentPlayer.craftedBattleBonus?.remainingUses} uses)
+            </button>
+          )}
           {currentPlayer.allies.map((ally, i) => (
             <button
               key={`ally-${i}`}
@@ -129,8 +158,76 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
         {isGasBombSelected ? 'Gas Bomb — automatic victory!' : `You will roll ${totalDice} ${totalDice === 1 ? 'die' : 'dice'}`}
       </div>
 
-      <button className={styles.actionButton} onClick={() => onFight(selectedWeapons)}>
-        {selectedWeapons.length === 0 ? 'Fight Bare-Handed' : 'Fight!'}
+      {!isGasBombSelected && expeditionDieRolls && (
+        <ExperienceSpecialControls
+          player={currentPlayer}
+          diceCount={totalDice}
+          allowAdd
+          selected={selectedExperienceSpecial}
+          onSelect={setSelectedExperienceSpecial}
+        />
+      )}
+
+      <button
+        className={styles.actionButton}
+        onClick={() => {
+          if (isGasBombSelected) {
+            onFight(selectedWeapons)
+          } else if (!expeditionDieRolls) {
+            setExpeditionDieRolls(Array.from({ length: totalDice }, () => rollSingleDie()))
+          } else {
+            onFight(selectedWeapons, selectedExperienceSpecial ?? undefined, expeditionDieRolls)
+          }
+        }}
+      >
+        {isGasBombSelected
+          ? 'Use Gas Bomb'
+          : expeditionDieRolls
+            ? 'Resolve Battle'
+            : `Roll ${totalDice} ${totalDice === 1 ? 'Die' : 'Dice'}`}
+      </button>
+      {expeditionDieRolls && (
+        <div className={styles.dicePreview}>Rolled: {expeditionDieRolls.join(', ')}</div>
+      )}
+    </div>
+  )
+}
+
+function MovementRoll({ player, onRoll }: {
+  player?: PlayerState
+  onRoll: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRoll?: [number, number],
+  ) => void
+}) {
+  const [dice, setDice] = useState<[number, number] | null>(null)
+  const [selected, setSelected] = useState<ExperienceSpecialIntent | null>(null)
+
+  if (!dice) {
+    return (
+      <button className={styles.actionButton} onClick={() => setDice(rollMovementDice())}>
+        Roll Dice
+      </button>
+    )
+  }
+
+  return (
+    <div className={styles.combatPanel}>
+      <div className={styles.dicePreview}>Rolled: {dice[0]} + {dice[1]}</div>
+      {player && (
+        <ExperienceSpecialControls
+          player={player}
+          diceCount={2}
+          allowAdd={false}
+          selected={selected}
+          onSelect={setSelected}
+        />
+      )}
+      <button
+        className={styles.actionButton}
+        onClick={() => onRoll(selected ?? undefined, dice)}
+      >
+        Use Roll
       </button>
     </div>
   )
@@ -166,11 +263,7 @@ export function ActionPanel({
   const renderContent = () => {
     switch (phase) {
       case 'rollDice':
-        return (
-          <button className={styles.actionButton} onClick={onRollDice}>
-            Roll Dice
-          </button>
-        )
+        return <MovementRoll player={currentPlayer} onRoll={onRollDice} />
 
       case 'moveOnTrack':
         return (

@@ -5,6 +5,7 @@ import {
   getHexPath,
   getHexesWithUnexploredTiles,
   getHexesWithCreatures,
+  getEffectivePlateauMovementAllowance,
 } from '../hexMovement'
 import { createInitialGameState, type GameState } from '../gameState'
 import { getNeighbors } from '../hexMap'
@@ -38,6 +39,17 @@ function makeState(overrides?: {
   }
   return state
 }
+
+describe('getEffectivePlateauMovementAllowance', () => {
+  it('applies the Lost Compass penalty with a minimum positive move of one', () => {
+    const state = makeState()
+    state.players[0].plateauMovementPenalty = 1
+
+    expect(getEffectivePlateauMovementAllowance(state, 0, 4)).toBe(3)
+    expect(getEffectivePlateauMovementAllowance(state, 0, 1)).toBe(1)
+    expect(getEffectivePlateauMovementAllowance(state, 0, 0)).toBe(0)
+  })
+})
 
 // ─── getValidHexMoves ───────────────────────────────────────────────
 
