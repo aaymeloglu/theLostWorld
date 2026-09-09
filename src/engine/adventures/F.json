@@ -4,12 +4,12 @@
   "landmarkId": "indianCaves",
   "totalFrames": 16,
   "usefulTools": [
-    "flashlight",
-    "indianCavesMap"
+    "gifts",
+    "flashlight"
   ],
   "experienceCardBonus": {
-    "flashlight": 3,
-    "indianCavesMap": 1
+    "gifts": 3,
+    "flashlight": 1
   },
   "frames": [
     {

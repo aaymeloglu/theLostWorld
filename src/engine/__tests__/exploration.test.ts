@@ -231,6 +231,14 @@ describe('Lost Camp reveal', () => {
     expect(next.players[0].rifleAmmo).toEqual([5])
   })
 
+  it('expands combined markers when drawing Lost Camp tools', () => {
+    const state = makeTestState('discovery-camp')
+    state.toolPile = ['hose']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.players[0].tools).toEqual(['hose', 'protectiveClothing'])
+  })
+
   it('adds log entry', () => {
     const state = makeTestState('discovery-camp')
     state.toolPile = ['machete', 'shovel', 'binoculars']

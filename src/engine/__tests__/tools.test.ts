@@ -3,13 +3,27 @@ import {
   TOOLS,
   getTool,
   ESCAPE_ITEM_TOOLS,
+  TOOL_MARKER_IDS,
+  expandToolMarker,
+  getToolMarkerName,
   type ToolCategory,
 } from '../tools'
 
 describe('Tool data', () => {
-  it('has the correct number of tools (22 individual items)', () => {
+  it('models 22 logical items used by the 18 markers and discovery tiles', () => {
     const toolIds = Object.keys(TOOLS)
     expect(toolIds).toHaveLength(22)
+  })
+
+  it('has the exact 18 physical Tool markers', () => {
+    expect(TOOL_MARKER_IDS).toHaveLength(18)
+    expect(new Set(TOOL_MARKER_IDS).size).toBe(18)
+    expect(TOOL_MARKER_IDS).toContain('gifts')
+    expect(TOOL_MARKER_IDS).toContain('protectiveCage')
+    expect(TOOL_MARKER_IDS).not.toContain('rope')
+    expect(TOOL_MARKER_IDS).not.toContain('tarpaulin')
+    expect(TOOL_MARKER_IDS).not.toContain('flashlight')
+    expect(TOOL_MARKER_IDS).not.toContain('protectiveClothing')
   })
 
   describe('weapons', () => {
@@ -52,6 +66,13 @@ describe('Tool data', () => {
       const flashlight = getTool('flashlight')
       expect(foodStores.setWith).toBe('flashlight')
       expect(flashlight.setWith).toBe('foodStores')
+    })
+
+    it('expands and labels combined physical markers', () => {
+      expect(expandToolMarker('foodStores')).toEqual(['foodStores', 'flashlight'])
+      expect(expandToolMarker('hose')).toEqual(['hose', 'protectiveClothing'])
+      expect(getToolMarkerName('foodStores')).toBe('Food Stores & Flashlight')
+      expect(getToolMarkerName('hose')).toBe('Hose & Protective Clothing')
     })
   })
 
@@ -117,14 +138,14 @@ describe('Tool data', () => {
       expect(eggCrate.usefulIn).toContain('apatosaurus')
     })
 
-    it('Indian Caves Map is useful in Indian Caves', () => {
-      const map = getTool('indianCavesMap')
-      expect(map.usefulIn).toContain('indianCaves')
+    it('Gifts are useful in Indian Caves', () => {
+      const gifts = getTool('gifts')
+      expect(gifts.usefulIn).toContain('indianCaves')
     })
 
-    it('Hook is useful in Lava Pit', () => {
-      const hook = getTool('hook')
-      expect(hook.usefulIn).toContain('lavaPit')
+    it('Protective Cage is useful in Pterodactyl Rookery', () => {
+      const cage = getTool('protectiveCage')
+      expect(cage.usefulIn).toContain('pterodactylRookery')
     })
 
     it('Machete is useful in Stegosaurus Meadow', () => {

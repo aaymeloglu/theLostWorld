@@ -7,7 +7,7 @@
 
 import type { ToolId } from './tools'
 import type { PendingExpeditionCombat } from './combatTypes'
-import { TOOLS, validateToolSelection } from './tools'
+import { TOOL_MARKER_IDS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
 import { createExperienceDeck, createEventDeck } from './cards'
@@ -228,14 +228,13 @@ const INITIAL_CREATURE_PLACEMENTS: Record<string, string> = {
 
 /**
  * Creates the shuffled tool pile of 18 tool markers.
- * Excludes tarpaulin (found as a discovery tile on the plateau).
- * One marker per tool type.
+ * Rope and Tarpaulin are found as discovery tiles instead. Combined tools are
+ * represented by one canonical marker ID and expanded when acquired.
  */
 import { shuffle, type RandomSource } from './utils'
 
 function createShuffledToolPile(random: RandomSource): string[] {
-  const toolIds = Object.keys(TOOLS).filter((id) => id !== 'tarpaulin') as ToolId[]
-  return shuffle(toolIds, random)
+  return shuffle(TOOL_MARKER_IDS, random)
 }
 
 // --- Initialization ---

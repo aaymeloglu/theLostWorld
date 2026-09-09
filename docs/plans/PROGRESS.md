@@ -18,9 +18,9 @@ Tracks completion status against the implementation plans:
 
 ## Phase 2: Core Data Types and Game Constants
 - [x] Task 2.1: Creature data (12 creatures, stats from Creature Chart)
-- [x] Task 2.2: Tool and weapon data (19 tools, sets, escape items) — pile composition under verification, see issue #72
-- [x] Task 2.3: Board topology — Movement Track (currently 36 squares, 4 VP-gated corners; count vs original board under verification, see issue #72)
-- [x] Task 2.4: Board topology — Lost World hex map (currently 67 hexes, 7 landmarks, 30 unexplored sites; count under verification, see issue #72)
+- [x] Task 2.2: Tool and weapon data (18 physical Tool markers, including 2 combined markers; Rope and Tarpaulin are discovery tiles) — verified against the VASSAL 1.4 module (#72)
+- [x] Task 2.3: Board topology — Movement Track (36 squares, 4 VP-gated corners) — verified against the VASSAL 1.4 module (#72)
+- [x] Task 2.4: Board topology — Lost World hex map (60 hexes, 7 landmarks, 30 unexplored sites) — verified against the VASSAL 1.4 module (#72)
 - [x] Task 2.5: Unexplored Site tiles (30 tiles: 11 landmarks, 3 hazards, 5 discoveries, 11 nothing — matches rules-reference §6.12; this line previously said 4 hazards/10 nothing in error)
 
 ## Phase 3: Game State and Turn Machine
@@ -121,5 +121,5 @@ Tracks completion status against the implementation plans:
 
 Plain bugs from the 2026-07-11 audit are GitHub issues **#49–#73** — severity-ranked index in
 [the audit doc](./2026-07-11-bug-audit.md). They are independent of Phase 19 and can be fixed
-in parallel. After fixes for #49, #52, #59, #60, #61, and #70, the only remaining audit
-issue is **#72**, which requires physical-component verification.
+in parallel. Physical-component verification and corrections for the final audit issue, #72,
+were completed against the official VASSAL 1.4 module.

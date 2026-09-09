@@ -365,26 +365,27 @@ Note: A player's choice decides which creature to move on a dice roll matching t
 | Tool | Useful In | Category |
 |------|-----------|----------|
 | Binoculars | Rocky Tract (2), Central Lake (1) | Tool |
-| Rope | — | Tool / Escape Item |
-| Canoe | Apatosaurus Swamp (1), Central Lake (1) | Tool |
-| Egg Crate | Tyrannosaurus Lair (1), Apatosaurus Swamp (1) | Tool |
-| Fish Tank | Central Lake (2) | Tool |
-| Food Stores & Appetizers | Apatosaurus (2), Iguanodon (1) | Tool (set with Flashlight) |
-| Gas Bomb | — | Weapon (single use, creatures only) |
-| Flashlight | Indian Caves (3) | Tool (set with Food Stores) |
-| Indian Caves Map | Indian Caves | Tool |
-| Lariat | Event card (1), various | Tool |
-| Hook | Lava Pit (1) | Tool |
-| Protective Clothing | — | Tool (set with Hose) |
-| Machete | Stegosaurus Meadow (1), various | Tool |
-| Net | Pterodactyl Rookery | Tool |
-| Rifle | — | Weapon (5 clips ammo) |
-| Shovel | — | Tool |
-| Specimen Cage | — | Tool |
-| Tarpaulin | — | Tool / Escape Item |
-| Hose | Protective Clothing (set) | Tool |
 | Camera | Most Adventures | Tool |
-| Pick | Lava Pit (1) | Tool |
+| Canoe | Apatosaurus Swamp (1), Central Lake (1) | Tool |
+| Egg Crate | Phorusrhacos Nest (1), Tyrannosaurus Lair (1), Apatosaurus Swamp | Tool |
+| Fish Tank | Central Lake (2), Event Cards 6 & 14 | Tool |
+| Food Stores & Flashlight | Apetown (2), Indian Caves (1) | Combined Tool marker |
+| Gas Bombs | Battle | Weapon (single use, creatures only) |
+| Gifts | Indian Caves (3) | Tool |
+| Hose & Protective Clothing | Lava Pit (1), Geyser (3), Tyrannosaurus Lair | Combined Tool marker |
+| Lariat | Iguanodon Glade (1), Apetown (1), Pinnacle (2), and three other Adventures | Tool |
+| Machete | Phorusrhacos Nest (1), Tree Fern Grove (2), Tyrannosaurus Lair | Tool |
+| Net | Iguanodon Glade (2), Central Lake (1), Phorusrhacos Nest | Tool |
+| Pick | Rocky Tract (1), Lava Pit (2) | Tool |
+| Pole | Stegosaurus Meadow (2), Apatosaurus Swamp (1), Tree Fern Grove, Event Card 18 | Tool |
+| Protective Cage | Pterodactyl Rookery (3) | Tool |
+| Rifle | — | Weapon (5 clips ammo) |
+| Shovel | Triceratops Hatchery (1), Tyrannosaurus Lair (1), Tree Fern Grove (1) | Tool |
+| Specimen Cage | Triceratops Hatchery (2), Stegosaurus Meadow (1) | Tool |
+
+There are exactly 18 physical Tool markers. Food Stores & Flashlight and Hose & Protective
+Clothing are each a single marker. Rope and Tarpaulin are escape-item discovery tiles and are
+not part of the face-down Tool pile.
 
 ### LANDMARKS: USEFUL TOOLS
 
@@ -392,21 +393,21 @@ Adventure chart letter → landmark name (verified against VASSAL module origina
 
 | Landmark | Useful Tools |
 |----------|-------------|
-| A - Apatosaurus Swamp | Fish Tank, Canoe (1), Lariat (1) |
-| B - Apetown | Shovel (1), Net (1), Machete (1), Lariat (1) |
-| C - Central Lake | Fish Tank (2), Binoculars (1) |
-| D - Geyser | Hose & Protective Clothing (1, 1) |
-| E - Iguanodon Glade | Canoe (1), Fish Tank (1) |
-| F - Indian Caves | Flashlight (3), Indian Caves Map (1) |
-| G - Lava Pit | Hook (1), Pick (1) |
-| H - Phorushacos Nest | Net (1), Binoculars (1), Rifle (1) |
-| I - Pinnacle | Machete (1), Egg Crate (1), Net (1), Lariat (1) |
-| J - Pterodactyl Rookery | Specimen Cage (1), Binoculars (1), Rifle (1) |
-| K - Rocky Tract | Binoculars (2), Rifle (2), Shovel (1) |
-| L - Stegosaurus Meadow | Shovel (1), Specimen Cage (1) |
-| M - Tree Fern Grove | Specimen Cage (2), Hose (1) |
-| N - Triceratops Hatchery | Shovel (1), Specimen Cage (1) |
-| O - Tyrannosaurus Lair | Rifle (1), Machete (1), Egg Crate (1), Hose (1) |
+| A - Apatosaurus Swamp | Pole (1), Egg Crate (1), Canoe (1) [1], Lariat [1] |
+| B - Apetown | Food Stores (2), Lariat (1) |
+| C - Central Lake | Net (1), Fish Tank (2), Binoculars [1]; Canoe required |
+| D - Geyser | Hose & Protective Clothing (3) [1] |
+| E - Iguanodon Glade | Lariat (1), Net (2) |
+| F - Indian Caves | Gifts (3), Flashlight (1) [1] |
+| G - Lava Pit | Pick (2), Protective Clothing (1) |
+| H - Phorusrhacos Nest | Machete (1), Egg Crate (1), Net [1], Lariat [1] |
+| I - Pinnacle | Lariat (2) |
+| J - Pterodactyl Rookery | Protective Cage (3) [2], Lariat [1] |
+| K - Rocky Tract | Binoculars (2), Pick (1) [1] |
+| L - Stegosaurus Meadow | Pole (2), Specimen Cage (1) |
+| M - Tree Fern Grove | Shovel (1), Machete (2) [1], Pole [1] |
+| N - Triceratops Hatchery | Shovel (1), Specimen Cage (2) |
+| O - Tyrannosaurus Lair | Shovel (1), Egg Crate (1), Machete [1] |
 
 (#): Receive this number of Experience Cards at the start of the Adventure.
-(*): The Tool is useful in this number of Frames in the Adventure.
+[#]: The Tool is useful in this number of Frames in the Adventure.

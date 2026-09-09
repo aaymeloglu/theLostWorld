@@ -79,23 +79,13 @@ const LANDMARK_DEFS: LandmarkDef[] = boardLayout.landmarks.map((lm) => ({
 // --- Build the hex grid ---
 
 /**
- * Generate hex positions forming an oval/elliptical shape matching the
- * original board layout. The board is wider than it is tall.
- *
- * For pointy-top hexes, pixel_x ∝ (q + r/2) and pixel_y ∝ r.
- * Uses the ellipse formula from boardLayout.json:
- *   ((q + r/2) / 5)² + (r / 4)² ≤ 1.05
+ * Generate the exact row footprint of the physical plateau board.
  */
-function generateEllipticalHexPositions(): HexCoord[] {
+function generatePhysicalHexPositions(): HexCoord[] {
   const coords: HexCoord[] = []
-  for (let q = -5; q <= 5; q++) {
-    for (let r = -5; r <= 5; r++) {
-      const horizontalComponent = q + r / 2
-      const ellipseValue =
-        (horizontalComponent * horizontalComponent) / 25 + (r * r) / 16
-      if (ellipseValue <= 1.05) {
-        coords.push({ q, r })
-      }
+  for (const row of boardLayout.gridShape.rows) {
+    for (let q = row.qMin; q <= row.qMax; q++) {
+      coords.push({ q, r: row.r })
     }
   }
   return coords
@@ -111,8 +101,8 @@ for (const ld of LANDMARK_DEFS) {
 const centralLakeDef = LANDMARK_DEFS.find((ld) => ld.id === 'centralLake')!
 const centralLakeCoord: HexCoord = { q: centralLakeDef.q, r: centralLakeDef.r }
 
-// Generate all positions (elliptical shape ≈ 63 hexes)
-const allPositions = generateEllipticalHexPositions()
+// Generate all 60 playable positions.
+const allPositions = generatePhysicalHexPositions()
 
 // Unexplored site positions loaded from JSON
 const unexploredCoordKeys = new Set<string>(

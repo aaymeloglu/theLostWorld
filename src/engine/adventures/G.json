@@ -4,12 +4,12 @@
   "landmarkId": "landmark-lava-pit",
   "totalFrames": 14,
   "usefulTools": [
-    "hook",
+    "hose",
     "pick"
   ],
   "experienceCardBonus": {
-    "hook": 1,
-    "pick": 1
+    "hose": 1,
+    "pick": 2
   },
   "frames": [
     {

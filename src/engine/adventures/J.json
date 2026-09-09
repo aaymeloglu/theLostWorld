@@ -4,14 +4,10 @@
   "landmarkId": "landmark-pterodactyl-rookery",
   "totalFrames": 15,
   "usefulTools": [
-    "specimenCage",
-    "binoculars",
-    "rifle"
+    "protectiveCage"
   ],
   "experienceCardBonus": {
-    "specimenCage": 1,
-    "binoculars": 1,
-    "rifle": 1
+    "protectiveCage": 3
   },
   "frames": [
     {

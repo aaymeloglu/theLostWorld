@@ -12,9 +12,8 @@ export type ToolId =
   | 'foodStores'
   | 'flashlight'
   | 'gasBomb'
-  | 'indianCavesMap'
+  | 'gifts'
   | 'lariat'
-  | 'hook'
   | 'protectiveClothing'
   | 'hose'
   | 'machete'
@@ -24,6 +23,7 @@ export type ToolId =
   | 'specimenCage'
   | 'camera'
   | 'pick'
+  | 'protectiveCage'
   | 'tarpaulin'
 
 export type ToolCategory = 'tool' | 'weapon'
@@ -110,9 +110,9 @@ export const TOOLS: Record<ToolId, Tool> = {
     singleUse: true,
     creaturesOnly: true,
   },
-  indianCavesMap: {
-    id: 'indianCavesMap',
-    name: 'Indian Caves Map',
+  gifts: {
+    id: 'gifts',
+    name: 'Gifts',
     category: 'tool',
     maxCount: 2,
     usefulIn: ['indianCaves'],
@@ -123,13 +123,6 @@ export const TOOLS: Record<ToolId, Tool> = {
     category: 'tool',
     maxCount: 2,
     usefulIn: [],
-  },
-  hook: {
-    id: 'hook',
-    name: 'Hook',
-    category: 'tool',
-    maxCount: 2,
-    usefulIn: ['lavaPit'],
   },
   protectiveClothing: {
     id: 'protectiveClothing',
@@ -197,6 +190,13 @@ export const TOOLS: Record<ToolId, Tool> = {
     maxCount: 2,
     usefulIn: ['lavaPit'],
   },
+  protectiveCage: {
+    id: 'protectiveCage',
+    name: 'Protective Cage',
+    category: 'tool',
+    maxCount: 2,
+    usefulIn: ['pterodactylRookery'],
+  },
   tarpaulin: {
     id: 'tarpaulin',
     name: 'Tarpaulin',
@@ -230,19 +230,57 @@ export interface ToolSelectionResult {
 }
 
 /**
- * Tools that can be selected during outfitting.
- * Escape items (rope, tarpaulin) are found during play, not selected.
+ * The 18 physical Tool markers, transcribed from the official VASSAL module.
+ * The two combined markers use their first item as the canonical marker ID.
+ * Rope and Tarpaulin are discovery tiles, not Tool markers.
  */
-export const SELECTABLE_TOOLS: ToolId[] = (Object.values(TOOLS) as Tool[])
-  .filter((t) => !t.isEscapeItem)
-  .map((t) => t.id)
+export const TOOL_MARKER_IDS: ToolId[] = [
+  'binoculars',
+  'camera',
+  'canoe',
+  'eggCrate',
+  'fishTank',
+  'foodStores',
+  'gasBomb',
+  'gifts',
+  'hose',
+  'lariat',
+  'machete',
+  'net',
+  'pick',
+  'pole',
+  'protectiveCage',
+  'rifle',
+  'shovel',
+  'specimenCage',
+]
+
+export const SELECTABLE_TOOLS: ToolId[] = [...TOOL_MARKER_IDS]
+
+/** Return all logical tools represented by one physical marker. */
+export function expandToolMarker(markerId: ToolId): ToolId[] {
+  const partner = TOOLS[markerId].setWith
+  return partner ? [markerId, partner] : [markerId]
+}
+
+/** Return the label printed on a physical marker. */
+export function getToolMarkerName(markerId: ToolId): string {
+  const tool = TOOLS[markerId]
+  return tool.setWith ? `${tool.name} & ${TOOLS[tool.setWith].name}` : tool.name
+}
 
 export function validateToolSelection(picks: ToolId[]): ToolSelectionResult {
-  // Check for escape items
+  // Only physical Tool markers can be selected. This also excludes the second
+  // logical half of each combined marker.
   for (const pick of picks) {
-    const tool = TOOLS[pick]
-    if (tool.isEscapeItem) {
-      return { valid: false, error: `${tool.name} is an escape item and cannot be selected` }
+    if (!SELECTABLE_TOOLS.includes(pick)) {
+      const tool = TOOLS[pick]
+      return {
+        valid: false,
+        error: tool.isEscapeItem
+          ? `${tool.name} is an escape item and cannot be selected`
+          : `${tool.name} is part of a combined Tool marker and cannot be selected separately`,
+      }
     }
   }
 
@@ -256,13 +294,7 @@ export function validateToolSelection(picks: ToolId[]): ToolSelectionResult {
       return { valid: false, error: `Cannot take more than 2 of ${TOOLS[pick].name}` }
     }
 
-    expandedTools.push(pick)
-
-    // Auto-include set partner
-    const tool = TOOLS[pick]
-    if (tool.setWith) {
-      expandedTools.push(tool.setWith)
-    }
+    expandedTools.push(...expandToolMarker(pick))
   }
 
   if (picks.length !== 8) {

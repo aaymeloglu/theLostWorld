@@ -52,12 +52,22 @@ describe('validateToolSelection', () => {
     expect(result.valid).toBe(false)
     expect(result.error).toMatch(/escape/i)
   })
+
+  it('rejects selecting one half of a combined marker separately', () => {
+    const tools: ToolId[] = ['flashlight', 'rifle', 'binoculars', 'camera', 'machete', 'net', 'canoe', 'specimenCage']
+    const result = validateToolSelection(tools)
+    expect(result.valid).toBe(false)
+    expect(result.error).toMatch(/combined/i)
+  })
 })
 
 describe('SELECTABLE_TOOLS', () => {
-  it('excludes escape items', () => {
+  it('contains exactly the 18 physical markers', () => {
+    expect(SELECTABLE_TOOLS).toHaveLength(18)
     expect(SELECTABLE_TOOLS).not.toContain('rope')
     expect(SELECTABLE_TOOLS).not.toContain('tarpaulin')
+    expect(SELECTABLE_TOOLS).not.toContain('flashlight')
+    expect(SELECTABLE_TOOLS).not.toContain('protectiveClothing')
   })
 })
 

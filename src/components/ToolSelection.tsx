@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TOOLS, SELECTABLE_TOOLS, type ToolId } from '../engine/tools'
+import { getToolMarkerName, TOOLS, SELECTABLE_TOOLS, type ToolId } from '../engine/tools'
 import styles from './ToolSelection.module.css'
 
 interface ToolSelectionProps {
@@ -8,36 +8,17 @@ interface ToolSelectionProps {
   onConfirm: (picks: ToolId[]) => void
 }
 
-/**
- * Build a display list of tools. Set partners are merged into one row.
- */
 function getDisplayTools() {
-  const seen = new Set<ToolId>()
   const display: { id: ToolId; name: string; category: string; isSet: boolean }[] = []
 
   for (const id of SELECTABLE_TOOLS) {
-    if (seen.has(id)) continue
     const tool = TOOLS[id]
-
-    if (tool.setWith && SELECTABLE_TOOLS.includes(tool.setWith)) {
-      const partner = TOOLS[tool.setWith]
-      seen.add(id)
-      seen.add(tool.setWith)
-      display.push({
-        id,
-        name: `${tool.name} & ${partner.name}`,
-        category: tool.category,
-        isSet: true,
-      })
-    } else {
-      seen.add(id)
-      display.push({
-        id,
-        name: tool.name,
-        category: tool.category,
-        isSet: false,
-      })
-    }
+    display.push({
+      id,
+      name: getToolMarkerName(id),
+      category: tool.category,
+      isSet: Boolean(tool.setWith),
+    })
   }
 
   return display
