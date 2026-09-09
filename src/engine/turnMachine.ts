@@ -10,7 +10,9 @@ import { advanceAdventure, completeAdventure, exitAdventure, getAvailableAdventu
 import { ADVENTURES } from './adventureData'
 import {
   drawEventCardInPlace,
+  EVENT_CARD_PLAY_PHASES,
   getExperienceCard,
+  playEventCard,
   playExperienceCard,
   resolvePendingEvent,
   type PendingEventResolutionAction,
@@ -36,6 +38,7 @@ export type TurnAction =
   | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
   | { type: 'continueCombat' }
   | { type: 'resolveEvent'; action: PendingEventResolutionAction }
+  | { type: 'playEventCard'; cardId: string }
   | { type: 'endAdventure' }
   | { type: 'endTurn' }
 
@@ -55,6 +58,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   advanceChase: ['chase'],
   continueCombat: ['combat'],
   resolveEvent: ['resolveEvent'],
+  playEventCard: [...EVENT_CARD_PLAY_PHASES],
   endAdventure: ['adventureEnd'],
   endTurn: ['endTurn'],
 }
@@ -217,6 +221,10 @@ export function advanceTurn(
 
     case 'resolveEvent': {
       return resolvePendingEvent(state, action.action)
+    }
+
+    case 'playEventCard': {
+      return playEventCard(state, next.currentPlayerIndex, action.cardId)
     }
 
     case 'advanceChase': {

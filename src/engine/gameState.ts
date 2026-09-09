@@ -46,7 +46,7 @@ export interface PlayerState {
   tools: string[]                // ToolId[]
   rifleAmmo: number[]            // ammo remaining per rifle (e.g., [5, 5] for 2 rifles)
   allies: string[]               // 'indianAlly' | 'apemenAlly' with usage count
-  escapeItems: string[]          // 'lostMap' | 'tarpaulin' | 'rope'
+  escapeItems: string[]          // discovery items or declared Event Cards evt_21/22/23
   protectedFromAttacksIn: string[]
   avoidNextAttack: boolean
   nextAdventureMoveBonus: { adventureId: string; maxFrames: number } | null

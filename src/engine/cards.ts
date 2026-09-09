@@ -134,6 +134,25 @@ export interface EventCard {
 
 export const EVENT_CARDS: EventCard[] = eventCardsData.cards as EventCard[]
 
+/**
+ * Optional cards may be played during any phase of their owner's turn except
+ * while an Event choice is already being resolved. This includes combat and
+ * chase so cards whose printed condition is an attack can be used reactively.
+ * The pending-resolution guard in advanceTurn prevents nested Event choices.
+ */
+export const EVENT_CARD_PLAY_PHASES: readonly TurnPhase[] = [
+  'rollDice',
+  'moveOnTrack',
+  'resolveTrackAction',
+  'moveOnPlateau',
+  'resolveEncounter',
+  'combat',
+  'chase',
+  'adventure',
+  'adventureEnd',
+  'endTurn',
+]
+
 const EVENT_CARD_MAP: Record<string, EventCard> = {}
 for (const card of EVENT_CARDS) {
   EVENT_CARD_MAP[card.id] = card
@@ -862,6 +881,10 @@ export function canPlayEventCard(
   const player = state.players[playerIndex]
   const card = getEventCard(cardId)
 
+  if (card.isImmediate || !player.eventCards.includes(cardId)) {
+    return false
+  }
+
   switch (card.effect.type) {
     case 'summonDefenderCreature':
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
@@ -911,6 +934,20 @@ export function canPlayEventCard(
     default:
       return true
   }
+}
+
+export function canPlayEventCardNow(
+  state: GameState,
+  playerIndex: number,
+  cardId: string,
+): boolean {
+  return (
+    !state.gameOver &&
+    !state.pendingEventResolution &&
+    state.currentPlayerIndex === playerIndex &&
+    EVENT_CARD_PLAY_PHASES.includes(state.turnPhase) &&
+    canPlayEventCard(state, playerIndex, cardId)
+  )
 }
 
 function assertPlayableEventCard(
@@ -1017,6 +1054,9 @@ export function playEventCard(
   }
 
   const card = getEventCard(cardId)
+  if (card.isImmediate) {
+    throw new Error(`Immediate Event Card ${cardId} cannot be saved and played later`)
+  }
   assertPlayableEventCard(state, playerIndex, card)
   player.eventCards.splice(cardIdx, 1)
 
