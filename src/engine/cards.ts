@@ -941,10 +941,16 @@ export function canPlayEventCardNow(
   playerIndex: number,
   cardId: string,
 ): boolean {
+  const isInteractionPlayer =
+    state.currentPlayerIndex === playerIndex ||
+    (
+      state.turnPhase === 'combat' &&
+      state.pendingCreatureAttack?.playerIndex === playerIndex
+    )
   return (
     !state.gameOver &&
     !state.pendingEventResolution &&
-    state.currentPlayerIndex === playerIndex &&
+    isInteractionPlayer &&
     EVENT_CARD_PLAY_PHASES.includes(state.turnPhase) &&
     canPlayEventCard(state, playerIndex, cardId)
   )

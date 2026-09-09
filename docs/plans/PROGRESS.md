@@ -41,7 +41,8 @@ Tracks completion status against the implementation plans:
 
 ## Phase 7: Combat
 - [x] Task 7.1-7.4: Creature combat and Chase Track engine
-- [ ] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition) — never wired (→ Task 19.4). Remaining ally bugs: #52
+- [x] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition), including defender-owned combat controls and winner-selected legal loot. Remaining ally bugs: #52
+- Trading (§11) was explicitly deferred from Task 19.4
 
 ## Phase 8: Cards
 - [x] Task 8.1-8.3: Card decks, draw paths, and effect handlers implemented
@@ -109,7 +110,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 19.1: Victory & escape (game can be won; game-over UI)
 - [x] Task 19.2: Event-card resolution (pending events surface and resolve; deck conservation)
 - [x] Task 19.3: Playing optional event cards (incl. escape items evt_21/22/23)
-- [ ] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
+- [x] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
 - [ ] Task 19.5: AI turn driver (all-AI game runs to completion)
 - [ ] Task 19.6: Solitaire wiring (turn clock, creature chart, volcano, tool-loss death)
 - [ ] Task 19.7: Remaining adventure semantics (next-move penalties and explicit player choices; no-VP repeats are fixed)

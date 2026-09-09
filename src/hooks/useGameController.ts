@@ -13,7 +13,13 @@ import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
 import { CREATURES, type CreatureId } from '../engine/creatures'
-import { calculateCreatureStrength, getChaseEndReason, isCreatureAtHome, type WeaponChoice } from '../engine/combat'
+import {
+  calculateCreatureStrength,
+  getChaseEndReason,
+  getExpeditionCombatDiceCount,
+  isCreatureAtHome,
+  type WeaponChoice,
+} from '../engine/combat'
 import { rollSingleDie } from '../engine/dice'
 
 export type { WeaponChoice } from '../engine/combat'
@@ -39,6 +45,7 @@ export interface GameController {
   rollAdventureDie: () => void
   rollCombatCreatureDie: () => void
   fightCombat: (weaponChoices: WeaponChoice[]) => void
+  fightExpeditionCombat: (defenderWeapons: WeaponChoice[]) => void
   continueCombat: () => void
   rollChaseDice: () => void
   autoResolveChase: () => void
@@ -222,6 +229,40 @@ export function useGameController(): GameController {
     })
   }, [])
 
+  const fightExpeditionCombat = useCallback((defenderWeapons: WeaponChoice[]) => {
+    setGameState((prev) => {
+      const combat = prev?.pendingExpeditionCombat
+      if (
+        !prev ||
+        prev.gameOver ||
+        prev.turnPhase !== 'combat' ||
+        combat?.subPhase !== 'defenderWeapons'
+      ) return prev
+
+      const attackerDice = Array.from(
+        { length: getExpeditionCombatDiceCount(combat.attackerWeapons) },
+        () => rollSingleDie(),
+      )
+      const defenderDice = Array.from(
+        { length: getExpeditionCombatDiceCount(defenderWeapons) },
+        () => rollSingleDie(),
+      )
+      try {
+        const next = advanceTurn(prev, {
+          type: 'resolveExpeditionCombat',
+          defenderWeapons,
+          attackerDice,
+          defenderDice,
+        })
+        autoSave(next)
+        return next
+      } catch (e) {
+        console.error('Expedition combat resolution failed:', e)
+        return prev
+      }
+    })
+  }, [])
+
   const continueCombat = useCallback(() => {
     dispatch({ type: 'continueCombat' })
   }, [dispatch])
@@ -364,6 +405,7 @@ export function useGameController(): GameController {
     rollAdventureDie,
     rollCombatCreatureDie,
     fightCombat,
+    fightExpeditionCombat,
     continueCombat,
     rollChaseDice,
     autoResolveChase,

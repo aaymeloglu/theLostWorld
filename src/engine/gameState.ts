@@ -6,6 +6,7 @@
  */
 
 import type { ToolId } from './tools'
+import type { WeaponChoice } from './combat'
 import { TOOLS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
@@ -71,6 +72,20 @@ export interface ChaseState {
   pursuingCreatureId: string
   expeditionPosition: number     // position on chase track
   creaturePosition: number       // position on chase track
+}
+
+export interface PendingExpeditionCombat {
+  attackerIndex: number
+  defenderIndex: number
+  subPhase: 'attackerWeapons' | 'defenderWeapons' | 'loot' | 'result'
+  attackerWeapons: WeaponChoice[]
+  result: {
+    outcome: 'attackerWins' | 'defenderWins' | 'draw'
+    attackerStrength: number
+    defenderStrength: number
+    winnerIndex: number | null
+    loserIndex: number | null
+  } | null
 }
 
 export type PendingEventResolution =
@@ -158,6 +173,7 @@ export interface GameState {
   currentDiceRoll: [number, number] | null
   chaseState: ChaseState | null
   pendingCreatureAttack: { creatureId: string; playerIndex: number } | null
+  combatResumePhase: TurnPhase | null
   combatSubPhase: 'creatureRoll' | 'weaponSelect' | 'result' | null
   combatCreatureDieRoll: number | null
   lastCombatResult: {
@@ -165,6 +181,7 @@ export interface GameState {
     creatureStrength: number
     expeditionStrength: number
   } | null
+  pendingExpeditionCombat: PendingExpeditionCombat | null
   pendingEventResolution: PendingEventResolution | null
   pendingEventResumePhase: TurnPhase | null
   gameOver: boolean
@@ -172,6 +189,7 @@ export interface GameState {
   solitaire: boolean
   maxTurns: number               // 40 for solitaire, Infinity for normal
   extraTurn: number               // pending extra turns for the current player
+  hasDeclaredAttackThisTurn: boolean
   volcanoActive: boolean          // true once the Volcano Event Card has been drawn (solitaire)
   gameLog: string[]              // human-readable log of game events
   cardNotification: CardNotification | null  // transient: last card drawn from track action
@@ -308,9 +326,11 @@ export function createInitialGameState(
     currentDiceRoll: null,
     chaseState: null,
     pendingCreatureAttack: null,
+    combatResumePhase: null,
     combatSubPhase: null,
     combatCreatureDieRoll: null,
     lastCombatResult: null,
+    pendingExpeditionCombat: null,
     pendingEventResolution: null,
     pendingEventResumePhase: null,
     gameOver: false,
@@ -318,6 +338,7 @@ export function createInitialGameState(
     solitaire,
     maxTurns: solitaire ? 40 : Number.MAX_SAFE_INTEGER,
     extraTurn: 0,
+    hasDeclaredAttackThisTurn: false,
     volcanoActive: false,
     gameLog: [],
     cardNotification: null,

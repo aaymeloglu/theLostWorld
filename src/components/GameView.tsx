@@ -30,8 +30,9 @@ import { getAdventure } from '../engine/adventureData'
 import { TOOLS } from '../engine/tools'
 import { getAvailableAdventureId } from '../engine/adventures'
 import { canPlayEventCardNow, getExperienceCard } from '../engine/cards'
-import { isCreatureAtHome } from '../engine/combat'
+import { canDeclareExpeditionAttack, isCreatureAtHome } from '../engine/combat'
 import { EventResolutionPanel } from './EventResolutionPanel'
+import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -43,6 +44,7 @@ interface GameViewProps {
   onRollAdventureDie: () => void
   onRollCombatCreatureDie: () => void
   onFightCombat: (weaponChoices: WeaponChoice[]) => void
+  onFightExpeditionCombat: (defenderWeapons: WeaponChoice[]) => void
   onContinueCombat: () => void
   onRollChaseDice: () => void
   onAutoResolveChase: () => void
@@ -62,6 +64,7 @@ export function GameView({
   onRollAdventureDie,
   onRollCombatCreatureDie,
   onFightCombat,
+  onFightExpeditionCombat,
   onContinueCombat,
   onRollChaseDice,
   onAutoResolveChase,
@@ -97,6 +100,24 @@ export function GameView({
       movementValue: card.movementValue,
     }
   })
+  const combatPlayer = gameState.pendingCreatureAttack
+    ? gameState.players[gameState.pendingCreatureAttack.playerIndex] ?? currentPlayer
+    : currentPlayer
+  const interactionPlayerIndex = gameState.pendingCreatureAttack?.playerIndex
+    ?? gameState.currentPlayerIndex
+  const moveCreatureFinalHex = moveCreatureSelection?.targetHex ?? moveCreatureSelection?.fromHex
+  const moveCreatureAttackTargets = moveCreatureFinalHex
+    ? gameState.players
+        .filter((candidate) => !candidate.pawnInCamp && candidate.pawnHexId === moveCreatureFinalHex)
+        .map((candidate) => ({ playerId: candidate.id, name: candidate.name }))
+    : []
+  const expeditionAttackTargets = gameState.turnPhase === 'endTurn'
+    ? gameState.players.flatMap((candidate, candidateIndex) =>
+        canDeclareExpeditionAttack(gameState, gameState.currentPlayerIndex, candidateIndex)
+          ? [{ playerIndex: candidateIndex, name: candidate.name }]
+          : [],
+      )
+    : []
 
   const isClimbTreePhase = computeIsClimbTreePhase(gameState, currentPlayer)
   const isMoveCreaturePhase = computeIsMoveCreaturePhase(gameState, currentPlayer)
@@ -177,6 +198,20 @@ export function GameView({
 
   const handleEndTurn = () => {
     onDispatch({ type: 'endTurn' })
+  }
+
+  const handleMoveCreatureAttack = (playerId: number, moveToTarget: boolean) => {
+    if (!moveCreatureSelection) return
+    onDispatch({
+      type: 'resolveTrackAction',
+      choice: {
+        type: 'moveCreature',
+        creatureId: moveCreatureSelection.creatureId,
+        targetHex: moveToTarget ? moveCreatureSelection.targetHex : undefined,
+        attackExpeditionId: playerId,
+      },
+    })
+    setMoveCreatureSelection(null)
   }
 
   if (gameState.gameOver) {
@@ -286,10 +321,14 @@ export function GameView({
         {/* Left panel: player info */}
         <PlayerPanel
           players={gameState.players}
-          currentPlayerIndex={gameState.currentPlayerIndex}
+          currentPlayerIndex={interactionPlayerIndex}
           canPlayEventCard={(cardId) =>
-            canPlayEventCardNow(gameState, gameState.currentPlayerIndex, cardId)}
-          onPlayEventCard={(cardId) => onDispatch({ type: 'playEventCard', cardId })}
+            canPlayEventCardNow(gameState, interactionPlayerIndex, cardId)}
+          onPlayEventCard={(cardId) => onDispatch({
+            type: 'playEventCard',
+            cardId,
+            playerIndex: interactionPlayerIndex,
+          })}
         />
 
         {/* Center: Canvas board */}
@@ -314,7 +353,17 @@ export function GameView({
       </div>
 
       {/* Bottom action bar */}
-      <ActionPanel
+      {gameState.pendingExpeditionCombat ? (
+        <ExpeditionCombatPanel
+          gameState={gameState}
+          onSelectAttackerWeapons={(weaponChoices) =>
+            onDispatch({ type: 'selectExpeditionAttackerWeapons', weaponChoices })}
+          onResolveCombat={onFightExpeditionCombat}
+          onChooseLoot={(choice) =>
+            onDispatch({ type: 'chooseExpeditionCombatLoot', choice })}
+          onContinue={() => onDispatch({ type: 'continueExpeditionCombat' })}
+        />
+      ) : <ActionPanel
         phase={gameState.turnPhase}
         onRollDice={onRollDice}
         onResolveTrackAction={handleResolveTrackAction}
@@ -326,7 +375,12 @@ export function GameView({
         pawnInCamp={currentPlayer.pawnInCamp}
         isMoveCreature={isMoveCreaturePhase}
         moveCreatureSelection={moveCreatureSelection}
+        moveCreatureAttackTargets={moveCreatureAttackTargets}
         onCancelMoveCreature={() => setMoveCreatureSelection(null)}
+        onMoveCreatureAttack={handleMoveCreatureAttack}
+        expeditionAttackTargets={expeditionAttackTargets}
+        onDeclareExpeditionAttack={(defenderIndex) =>
+          onDispatch({ type: 'declareExpeditionAttack', defenderIndex })}
         combatSubPhase={gameState.combatSubPhase}
         combatCreatureDieRoll={gameState.combatCreatureDieRoll}
         pendingCreatureAttack={gameState.pendingCreatureAttack}
@@ -336,11 +390,11 @@ export function GameView({
             : false
         }
         lastCombatResult={gameState.lastCombatResult}
-        currentPlayer={currentPlayer}
+        currentPlayer={combatPlayer}
         onRollCombatCreatureDie={onRollCombatCreatureDie}
         onFightCombat={onFightCombat}
         onContinueCombat={onContinueCombat}
-      />
+      />}
 
       {((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
         <ChaseOverlay
