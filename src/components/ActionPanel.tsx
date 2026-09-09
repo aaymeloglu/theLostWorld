@@ -295,13 +295,6 @@ export function ActionPanel({
           </>
         )
 
-      case 'resolveEncounter':
-        return (
-          <div className={styles.instruction}>
-            Resolving encounter...
-          </div>
-        )
-
       case 'combat': {
         if (!pendingCreatureAttack) {
           return <div className={styles.instruction}>Combat in progress...</div>

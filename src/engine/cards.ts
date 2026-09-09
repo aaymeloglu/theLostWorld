@@ -14,6 +14,7 @@ import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { TOOLS, type ToolId } from './tools'
 import { removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
+import { getInteractionPlayerIndex } from './interaction'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -145,7 +146,6 @@ export const EVENT_CARD_PLAY_PHASES: readonly TurnPhase[] = [
   'moveOnTrack',
   'resolveTrackAction',
   'moveOnPlateau',
-  'resolveEncounter',
   'combat',
   'chase',
   'adventure',
@@ -941,16 +941,10 @@ export function canPlayEventCardNow(
   playerIndex: number,
   cardId: string,
 ): boolean {
-  const isInteractionPlayer =
-    state.currentPlayerIndex === playerIndex ||
-    (
-      state.turnPhase === 'combat' &&
-      state.pendingCreatureAttack?.playerIndex === playerIndex
-    )
   return (
     !state.gameOver &&
     !state.pendingEventResolution &&
-    isInteractionPlayer &&
+    getInteractionPlayerIndex(state) === playerIndex &&
     EVENT_CARD_PLAY_PHASES.includes(state.turnPhase) &&
     canPlayEventCard(state, playerIndex, cardId)
   )

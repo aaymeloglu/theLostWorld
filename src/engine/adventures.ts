@@ -63,8 +63,17 @@ export function getAvailableAdventureId(
   state: GameState,
   playerIndex: number,
 ): string | null {
+  const player = state.players[playerIndex]
+  if (!player || (player.mustEndTurnInWater && !isWaterHex(player.pawnHexId))) {
+    return null
+  }
+
   for (const adventureId of Object.keys(ADVENTURES)) {
-    if (isPlayerAtAdventureLocation(state, playerIndex, adventureId)) {
+    const alreadyCompleted = player.completedAdventures.includes(adventureId)
+    if (
+      isPlayerAtAdventureLocation(state, playerIndex, adventureId) &&
+      (!alreadyCompleted || REPEATABLE_ESCAPE_ADVENTURES.has(adventureId))
+    ) {
       return adventureId
     }
   }

@@ -6,7 +6,7 @@
  */
 
 import type { ToolId } from './tools'
-import type { WeaponChoice } from './combat'
+import type { PendingExpeditionCombat } from './combatTypes'
 import { TOOLS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
@@ -19,7 +19,6 @@ export type TurnPhase =
   | 'moveOnTrack'        // Player chooses where to move on Movement Track
   | 'resolveTrackAction' // Resolve the action on the landed square
   | 'moveOnPlateau'      // Move pawn on Lost World hexes
-  | 'resolveEncounter'   // Resolve encounter/adventure in current hex
   | 'combat'             // Battle in progress
   | 'chase'              // Chase Track sequence
   | 'adventure'          // Currently in an Adventure
@@ -72,20 +71,6 @@ export interface ChaseState {
   pursuingCreatureId: string
   expeditionPosition: number     // position on chase track
   creaturePosition: number       // position on chase track
-}
-
-export interface PendingExpeditionCombat {
-  attackerIndex: number
-  defenderIndex: number
-  subPhase: 'attackerWeapons' | 'defenderWeapons' | 'loot' | 'result'
-  attackerWeapons: WeaponChoice[]
-  result: {
-    outcome: 'attackerWins' | 'defenderWins' | 'draw'
-    attackerStrength: number
-    defenderStrength: number
-    winnerIndex: number | null
-    loserIndex: number | null
-  } | null
 }
 
 export type PendingEventResolution =

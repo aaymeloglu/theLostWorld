@@ -4,6 +4,7 @@ import {
   advanceAdventure,
   completeAdventure,
   exitAdventure,
+  getAvailableAdventureId,
 } from '../adventures'
 import { playEventCard } from '../cards'
 import {
@@ -55,6 +56,24 @@ function placePlayerAtAdventure(
     pawnInCamp: false,
   })
 }
+
+describe('getAvailableAdventureId', () => {
+  it('does not offer a completed non-repeatable adventure', () => {
+    let state = makeTestState()
+    state = placePlayerAtAdventure(state, 0, 'A')
+    state.players[0].completedAdventures = ['A']
+
+    expect(getAvailableAdventureId(state, 0)).toBeNull()
+  })
+
+  it('does not offer an adventure while a required water stop is pending', () => {
+    let state = makeTestState()
+    state = placePlayerAtAdventure(state, 0, 'A')
+    state.players[0].mustEndTurnInWater = true
+
+    expect(getAvailableAdventureId(state, 0)).toBeNull()
+  })
+})
 
 // ---------------------------------------------------------------------------
 // Adventure Data Validation
