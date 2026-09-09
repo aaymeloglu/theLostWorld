@@ -283,7 +283,7 @@ describe('Event', () => {
 
     const next = resolveTrackAction(state)
 
-    expect(next.eventDiscard).toEqual([])
+    expect(next.eventDiscard).toEqual(['evt_15'])
     expect(next.pendingEventResolution).toEqual({
       kind: 'loseNonWeaponTool',
       cardId: 'evt_15',

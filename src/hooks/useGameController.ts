@@ -8,6 +8,7 @@ import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice as rollDiceEngine } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
+import { HEX_MAP } from '../engine/hexMap'
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
@@ -345,6 +346,13 @@ export function useGameController(): GameController {
           )
         }
       }
+    }
+
+    if (
+      gameState.turnPhase === 'resolveEvent' &&
+      gameState.pendingEventResolution?.kind === 'forcedExpeditionMovement'
+    ) {
+      validHexMoves = Object.keys(HEX_MAP)
     }
   }
 

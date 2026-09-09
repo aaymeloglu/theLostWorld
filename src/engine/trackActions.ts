@@ -104,7 +104,7 @@ export function resolveTrackAction(
       if (next.eventDeck.length > 0) {
         const cardId = next.eventDeck[0]
         const card = getEventCard(cardId)
-        next = drawEventCard(next, playerIndex, random)
+        next = drawEventCard(next, playerIndex, random, 'moveOnPlateau')
 
         next.cardNotification = {
           cardType: 'event',
@@ -145,7 +145,9 @@ export function resolveTrackAction(
     }
   }
 
-  next.turnPhase = 'moveOnPlateau'
+  if (!next.pendingEventResolution) {
+    next.turnPhase = 'moveOnPlateau'
+  }
   return next
 }
 

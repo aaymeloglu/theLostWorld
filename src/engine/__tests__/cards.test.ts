@@ -355,7 +355,7 @@ describe('drawEventCard', () => {
     const result = drawEventCard(state, 0)
 
     expect(result.players[0].eventCards).not.toContain('evt_30')
-    expect(result.eventDiscard).not.toContain('evt_30')
+    expect(result.eventDiscard).toContain('evt_30')
     expect(result.pendingEventResolution).toEqual({
       kind: 'forcedExpeditionMovement',
       cardId: 'evt_30',
@@ -370,7 +370,7 @@ describe('drawEventCard', () => {
 
     const result = drawEventCard(state, 0)
 
-    expect(result.eventDiscard).not.toContain('evt_15')
+    expect(result.eventDiscard).toContain('evt_15')
     expect(result.pendingEventResolution).toEqual({
       kind: 'loseNonWeaponTool',
       cardId: 'evt_15',
@@ -392,7 +392,7 @@ describe('drawEventCard', () => {
       cardId: 'evt_04',
       playerIndex: 0,
     })
-    expect(result.eventDiscard).not.toContain('evt_04')
+    expect(result.eventDiscard).toContain('evt_04')
   })
 
   it('resolves evt_05 immediately unless allied with the Apemen', () => {
@@ -855,7 +855,7 @@ describe('playEventCard', () => {
       cardId: 'evt_27',
       playerIndex: 0,
     })
-    expect(result.eventDiscard).not.toContain('evt_27')
+    expect(result.eventDiscard).toContain('evt_27')
   })
 
   it('awards 2 VP for evt_06 with a Fish Tank at Central Lake', () => {
@@ -889,7 +889,7 @@ describe('playEventCard', () => {
       cardId: 'evt_07',
       playerIndex: 0,
     })
-    expect(result.eventDiscard).not.toContain('evt_07')
+    expect(result.eventDiscard).toContain('evt_07')
   })
 
   it('creates a pending defender resolution when evt_01 is played at its landmark', () => {
@@ -1034,6 +1034,26 @@ describe('resolvePendingEvent', () => {
     expect(result.eventDiscard).toContain('evt_15')
   })
 
+  it('resolves evt_15 with the standard VP fallback when no non-weapon tool exists', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      tools: ['rifle'],
+      rifleAmmo: [5],
+      victoryPoints: 3,
+    })
+    state = { ...state, eventDeck: ['evt_15'] }
+
+    const pending = drawEventCard(state, 0)
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveLoseNonWeaponTool',
+      toolId: '',
+    })
+
+    expect(result.players[0].tools).toEqual(['rifle'])
+    expect(result.players[0].victoryPoints).toBe(2)
+    expect(result.pendingEventResolution).toBeNull()
+  })
+
   it('resolves evt_07 by adding the chosen tool', () => {
     let state = makeTestState()
     state = withPlayerCards(state, 0, {
@@ -1118,10 +1138,10 @@ describe('resolvePendingEvent', () => {
     const pending = drawEventCard(state, 0)
     const result = resolvePendingEvent(pending, {
       type: 'resolveForcedExpeditionMovement',
-      targetHex: 'hex_2_0',
+      targetHex: 'pinnacle',
     })
 
-    expect(result.players[0].pawnHexId).toBe('hex_2_0')
+    expect(result.players[0].pawnHexId).toBe('pinnacle')
     expect(result.players[0].currentAdventure).toBeNull()
     expect(result.players[0].currentAdventureFrame).toBe(0)
     expect(result.players[0].experienceCards).toEqual([])

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from '../../engine/gameState'
 import { GameView } from '../GameView'
@@ -207,5 +207,43 @@ describe('GameView reveal banner', () => {
 
     screen.getByRole('button', { name: 'Back to Main Menu' }).click()
     expect(onBackToMenu).toHaveBeenCalledOnce()
+  })
+
+  it('surfaces a pending Event Card and dispatches its chosen resolution', () => {
+    const onDispatch = vi.fn()
+    const pendingState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    pendingState.turnPhase = 'resolveEvent'
+    pendingState.pendingEventResumePhase = 'moveOnPlateau'
+    pendingState.pendingEventResolution = {
+      kind: 'choiceLoseExperienceOrReturnToCamp',
+      cardId: 'evt_04',
+      playerIndex: 0,
+    }
+    pendingState.eventDiscard.push('evt_04')
+
+    render(
+      <GameView
+        gameState={pendingState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={onDispatch}
+        {...combatNoops}
+      />,
+    )
+
+    expect(screen.getByRole('dialog', { name: 'Malaria' })).toBeInTheDocument()
+    expect(screen.getByText(/Suffer a bout of malaria/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return to Camp and lose a turn' }))
+    expect(onDispatch).toHaveBeenCalledWith({
+      type: 'resolveEvent',
+      action: {
+        type: 'resolveChoiceLoseExperienceOrReturnToCamp',
+        choice: 'returnToCamp',
+      },
+    })
   })
 })

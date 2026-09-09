@@ -7,7 +7,7 @@
  * - Drawing, playing, and discarding cards
  */
 
-import type { GameState, PendingEventResolution } from './gameState'
+import type { GameState, PendingEventResolution, TurnPhase } from './gameState'
 import eventCardsData from './eventCards.json'
 import { initializeChase } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
@@ -241,9 +241,10 @@ export function drawEventCard(
   state: GameState,
   playerIndex: number,
   random: RandomSource = Math.random,
+  resumePhase: TurnPhase = state.turnPhase,
 ): GameState {
   const newState = structuredClone(state)
-  drawEventCardInPlace(newState, playerIndex, random)
+  drawEventCardInPlace(newState, playerIndex, random, resumePhase)
   return newState
 }
 
@@ -255,6 +256,7 @@ export function drawEventCardInPlace(
   state: GameState,
   playerIndex: number,
   random: RandomSource = Math.random,
+  resumePhase: TurnPhase = state.turnPhase,
 ): void {
   const player = state.players[playerIndex]
 
@@ -271,6 +273,9 @@ export function drawEventCardInPlace(
 
   if (pendingResolution) {
     state.pendingEventResolution = pendingResolution
+    state.pendingEventResumePhase = resumePhase
+    state.turnPhase = 'resolveEvent'
+    state.eventDiscard.push(cardId)
     state.gameLog.push(`${player.name} draws ${card.name} — awaiting resolution.`)
   } else if (card.isImmediate) {
     applyEventEffect(state, playerIndex, card)
@@ -464,6 +469,23 @@ export function resolvePendingEvent(
 
   const newState = structuredClone(state)
   const player = newState.players[resolution.playerIndex]
+  const resumePhase = newState.pendingEventResumePhase ?? 'endTurn'
+
+  const finishResolution = (): GameState => {
+    if (!newState.eventDiscard.includes(resolution.cardId)) {
+      newState.eventDiscard.push(resolution.cardId)
+    }
+    newState.pendingEventResolution = null
+    newState.pendingEventResumePhase = null
+    if (newState.turnPhase === 'resolveEvent') {
+      newState.turnPhase = resumePhase === 'resolveEvent' ? 'endTurn' : resumePhase
+    }
+    if (newState.turnPhase === 'adventure' && !player.currentAdventure) {
+      newState.turnPhase = 'endTurn'
+    }
+    newState.gameLog.push(`${getEventCard(resolution.cardId).name} resolves.`)
+    return newState
+  }
 
   switch (resolution.kind) {
     case 'summonDefenderCreature': {
@@ -474,9 +496,7 @@ export function resolvePendingEvent(
       if (action.outcome === 'win' || action.outcome === 'tie') {
         player.avoidNextAttack = true
       }
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'gainChosenToolAtHex': {
@@ -485,9 +505,7 @@ export function resolvePendingEvent(
       }
 
       addToolToPlayer(player, action.toolId)
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'choiceLoseExperienceOrReturnToCamp': {
@@ -504,11 +522,10 @@ export function resolvePendingEvent(
         newState.experienceDiscard.push(action.experienceCardId)
       } else {
         sendPlayerToCamp(newState, resolution.playerIndex, true)
+        newState.turnPhase = 'endTurn'
       }
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'choiceReturnToCampOrBattleCreature': {
@@ -518,17 +535,18 @@ export function resolvePendingEvent(
 
       if (action.choice === 'returnToCamp') {
         sendPlayerToCamp(newState, resolution.playerIndex, true)
+        newState.turnPhase = 'endTurn'
       } else {
         newState.pendingCreatureAttack = {
           creatureId: action.creatureId,
           playerIndex: resolution.playerIndex,
         }
         newState.turnPhase = 'combat'
+        newState.combatSubPhase = 'creatureRoll'
+        newState.combatCreatureDieRoll = null
       }
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'loseNonWeaponTool': {
@@ -540,13 +558,18 @@ export function resolvePendingEvent(
         (toolId) => toolId === action.toolId && toolId !== 'rifle' && toolId !== 'gasBomb',
       )
       if (toolIdx === -1) {
-        throw new Error(`Player does not have non-weapon tool ${action.toolId}`)
+        const hasNonWeaponTool = player.tools.some(
+          (toolId) => toolId !== 'rifle' && toolId !== 'gasBomb',
+        )
+        if (hasNonWeaponTool) {
+          throw new Error(`Player does not have non-weapon tool ${action.toolId}`)
+        }
+        player.victoryPoints = Math.max(0, player.victoryPoints - 1)
+        return finishResolution()
       }
 
       player.tools.splice(toolIdx, 1)
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'interveneInAllyBattle': {
@@ -582,11 +605,10 @@ export function resolvePendingEvent(
           }
         }
         sendPlayerToCamp(newState, resolution.playerIndex, true)
+        newState.turnPhase = 'endTurn'
       }
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'forcedCreatureBattleLoseFutureAlliance': {
@@ -603,9 +625,9 @@ export function resolvePendingEvent(
         playerIndex: resolution.playerIndex,
       }
       newState.turnPhase = 'combat'
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      newState.combatSubPhase = 'creatureRoll'
+      newState.combatCreatureDieRoll = null
+      return finishResolution()
     }
 
     case 'stealFromExpedition': {
@@ -647,14 +669,15 @@ export function resolvePendingEvent(
       player.victoryPoints += stolenVP
       target.lostTurn = true
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'forcedExpeditionMovement': {
       if (action.type !== 'resolveForcedExpeditionMovement') {
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+      if (!getHex(action.targetHex)) {
+        throw new Error(`Unknown forced-movement destination ${action.targetHex}`)
       }
 
       player.pawnHexId = action.targetHex
@@ -663,9 +686,8 @@ export function resolvePendingEvent(
         (hexId) => hexId === action.targetHex,
       )
       exitCurrentAdventureInPlace(newState, resolution.playerIndex)
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      newState.turnPhase = 'endTurn'
+      return finishResolution()
     }
 
     case 'aidIndiansUnderAttack': {
@@ -683,18 +705,20 @@ export function resolvePendingEvent(
         player.tools.splice(gasBombIdx, 1)
       }
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-
       if (action.outcome === 'win') {
         if (!player.allies.includes('indianAlly') && !player.blockedAllies.includes('indianAlly')) {
           player.allies.push('indianAlly')
         }
-        return newState
+        return finishResolution()
       }
 
       const chased = initializeChase(newState, resolution.playerIndex, action.creatureId)
       chased.pendingEventResolution = null
+      chased.pendingEventResumePhase = null
+      if (!chased.eventDiscard.includes(resolution.cardId)) {
+        chased.eventDiscard.push(resolution.cardId)
+      }
+      chased.gameLog.push(`${getEventCard(resolution.cardId).name} resolves.`)
       return chased
     }
 
@@ -705,6 +729,7 @@ export function resolvePendingEvent(
 
       if (action.choice === 'returnToCamp') {
         sendPlayerToCamp(newState, resolution.playerIndex, true)
+        newState.turnPhase = 'endTurn'
       } else {
         switch (action.dieRoll) {
           case 2:
@@ -717,23 +742,27 @@ export function resolvePendingEvent(
           case 1:
             newState.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: resolution.playerIndex }
             newState.turnPhase = 'combat'
+            newState.combatSubPhase = 'creatureRoll'
+            newState.combatCreatureDieRoll = null
             break
           case 3:
             newState.pendingCreatureAttack = { creatureId: 'stegosaurus', playerIndex: resolution.playerIndex }
             newState.turnPhase = 'combat'
+            newState.combatSubPhase = 'creatureRoll'
+            newState.combatCreatureDieRoll = null
             break
           case 5:
             newState.pendingCreatureAttack = { creatureId: 'phorusrhacos', playerIndex: resolution.playerIndex }
             newState.turnPhase = 'combat'
+            newState.combatSubPhase = 'creatureRoll'
+            newState.combatCreatureDieRoll = null
             break
           default:
             throw new Error(`Unsupported evt_29 die roll ${action.dieRoll}`)
         }
       }
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'peekUnexploredSites': {
@@ -751,9 +780,7 @@ export function resolvePendingEvent(
         }
       }
 
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
 
     case 'randomLoseVP': {
@@ -762,9 +789,7 @@ export function resolvePendingEvent(
       }
 
       player.victoryPoints = Math.max(0, player.victoryPoints - action.dieRoll)
-      newState.eventDiscard.push(resolution.cardId)
-      newState.pendingEventResolution = null
-      return newState
+      return finishResolution()
     }
   }
 }
@@ -1019,6 +1044,9 @@ export function playEventCard(
         playerIndex,
       }
     }
+    newState.pendingEventResumePhase = state.turnPhase
+    newState.turnPhase = 'resolveEvent'
+    newState.eventDiscard.push(card.id)
     newState.gameLog.push(
       card.effect.type === 'summonDefenderCreature'
         ? `${player.name} plays ${card.name} — choose a defending creature.`

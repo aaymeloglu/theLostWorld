@@ -8,7 +8,13 @@
 import type { GameState, TurnPhase } from './gameState'
 import { advanceAdventure, completeAdventure, exitAdventure, getAvailableAdventureId, startAdventure } from './adventures'
 import { ADVENTURES } from './adventureData'
-import { drawEventCardInPlace, getExperienceCard, playExperienceCard } from './cards'
+import {
+  drawEventCardInPlace,
+  getExperienceCard,
+  playExperienceCard,
+  resolvePendingEvent,
+  type PendingEventResolutionAction,
+} from './cards'
 import { resolveCombat as resolveCombatEngine, advanceChase as advanceChaseEngine, type WeaponChoice } from './combat'
 import { applyHazardReentry, revealTile } from './exploration'
 import { getHex, isWaterHex } from './hexMap'
@@ -29,6 +35,7 @@ export type TurnAction =
   | { type: 'resolveCombat'; weaponChoices: WeaponChoice[]; expeditionDieRolls: number[] }
   | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
   | { type: 'continueCombat' }
+  | { type: 'resolveEvent'; action: PendingEventResolutionAction }
   | { type: 'endAdventure' }
   | { type: 'endTurn' }
 
@@ -47,6 +54,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
   continueCombat: ['combat'],
+  resolveEvent: ['resolveEvent'],
   endAdventure: ['adventureEnd'],
   endTurn: ['endTurn'],
 }
@@ -70,6 +78,9 @@ export function advanceTurn(
 ): GameState {
   if (state.gameOver) {
     throw new Error('Cannot advance a game that is already over.')
+  }
+  if (state.pendingEventResolution && action.type !== 'resolveEvent') {
+    throw new Error('The pending Event Card must be resolved before taking another action.')
   }
   validateAction(state.turnPhase, action)
 
@@ -100,7 +111,9 @@ export function advanceTurn(
         (hexId) => hexId === action.targetHex,
       )
       const afterArrival = resolvePlateauArrival(next, action.targetHex, random)
-      afterArrival.turnPhase = 'endTurn'
+      if (!afterArrival.pendingEventResolution) {
+        afterArrival.turnPhase = 'endTurn'
+      }
       return afterArrival
     }
 
@@ -202,6 +215,10 @@ export function advanceTurn(
       return next
     }
 
+    case 'resolveEvent': {
+      return resolvePendingEvent(state, action.action)
+    }
+
     case 'advanceChase': {
       return advanceChaseEngine(state, action.expeditionDieRoll, action.creatureDieRoll)
     }
@@ -256,7 +273,7 @@ function resolvePlateauArrival(
   // Rule 15.1 (#68): a player must draw an Event Card whenever he ends his turn
   // at the Watering Place Landmark.
   if (getHex(targetHex)?.landmarkId === 'wateringPlace') {
-    drawEventCardInPlace(state, state.currentPlayerIndex, random)
+    drawEventCardInPlace(state, state.currentPlayerIndex, random, 'endTurn')
   }
 
   return state

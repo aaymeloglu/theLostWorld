@@ -31,6 +31,7 @@ import { TOOLS } from '../engine/tools'
 import { getAvailableAdventureId } from '../engine/adventures'
 import { getExperienceCard } from '../engine/cards'
 import { isCreatureAtHome } from '../engine/combat'
+import { EventResolutionPanel } from './EventResolutionPanel'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -112,6 +113,13 @@ export function GameView({
   }
 
   const handleHexClick = useCallback((hexId: string) => {
+    if (gameState.pendingEventResolution?.kind === 'forcedExpeditionMovement') {
+      onDispatch({
+        type: 'resolveEvent',
+        action: { type: 'resolveForcedExpeditionMovement', targetHex: hexId },
+      })
+      return
+    }
     const action = routeHexClick(
       {
         gameState,
@@ -349,6 +357,14 @@ export function GameView({
           onClose={() => setShowSaveLoad(null)}
         />
       )}
+
+      {gameState.pendingEventResolution && (
+        <EventResolutionPanel
+          key={gameState.pendingEventResolution.cardId}
+          gameState={gameState}
+          onResolve={(action) => onDispatch({ type: 'resolveEvent', action })}
+        />
+      )}
     </div>
   )
 }
@@ -364,6 +380,7 @@ function formatPhase(phase: string): string {
     chase: 'Chase',
     adventure: 'Adventure',
     adventureEnd: 'Adventure End',
+    resolveEvent: 'Resolve Event Card',
     endTurn: 'End Turn',
   }
   return labels[phase] ?? phase
