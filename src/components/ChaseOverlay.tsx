@@ -1,15 +1,23 @@
+import { useState } from 'react'
 import { CREATURES, type CreatureId } from '../engine/creatures'
-import type { ChaseState } from '../engine/gameState'
+import type { ChaseState, PlayerState } from '../engine/gameState'
 import { CHASE_TRACK_LENGTH, CHASE_SPECIAL_SPACES } from '../engine/combat'
+import type { ExperienceSpecialIntent } from '../engine/combatTypes'
 import type { ChaseResult } from '../hooks/useGameController'
+import { ExperienceSpecialControls } from './ExperienceSpecialControls'
 import styles from './ChaseOverlay.module.css'
+import { rollSingleDie } from '../engine/dice'
 
 const SPACES = Array.from({ length: CHASE_TRACK_LENGTH + 1 }, (_, i) => i)
 
 interface ChaseOverlayProps {
   chaseState: ChaseState | null
   chaseResult: ChaseResult | null
-  onRollChaseDice: () => void
+  fleeingPlayer: PlayerState | null
+  onRollChaseDice: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { expeditionDieRoll: number; creatureDieRoll: number },
+  ) => void
   onAutoResolve: () => void
   onDismissResult: () => void
 }
@@ -17,10 +25,16 @@ interface ChaseOverlayProps {
 export function ChaseOverlay({
   chaseState,
   chaseResult,
+  fleeingPlayer,
   onRollChaseDice,
   onAutoResolve,
   onDismissResult,
 }: ChaseOverlayProps) {
+  const [rolls, setRolls] = useState<{
+    expeditionDieRoll: number
+    creatureDieRoll: number
+  } | null>(null)
+  const [selected, setSelected] = useState<ExperienceSpecialIntent | null>(null)
   if (chaseResult) {
     const creature = CREATURES[chaseResult.creatureId as CreatureId]
     const title =
@@ -94,13 +108,45 @@ export function ChaseOverlay({
         </div>
 
         <div className={styles.actions}>
-          <button className={styles.actionButton} onClick={onRollChaseDice}>
-            Roll to Flee
+          <button
+            className={styles.actionButton}
+            onClick={() => {
+              if (!rolls) {
+                setRolls({
+                  expeditionDieRoll: rollSingleDie(),
+                  creatureDieRoll: rollSingleDie(),
+                })
+                return
+              }
+              onRollChaseDice(selected ?? undefined, rolls)
+              setRolls(null)
+              setSelected(null)
+            }}
+          >
+            {rolls ? 'Resolve Chase Roll' : 'Roll to Flee'}
           </button>
-          <button className={styles.autoResolveButton} onClick={onAutoResolve}>
+          <button
+            className={styles.autoResolveButton}
+            onClick={onAutoResolve}
+            disabled={rolls !== null}
+          >
             Auto-Resolve
           </button>
         </div>
+        {rolls && (
+          <div className={styles.roundInfo}>
+            Rolled — Expedition: {rolls.expeditionDieRoll} | Creature: {rolls.creatureDieRoll}
+          </div>
+        )}
+        {fleeingPlayer && rolls && (
+          <ExperienceSpecialControls
+            player={fleeingPlayer}
+            diceCount={1}
+            allowAdd
+            selected={selected}
+            onSelect={setSelected}
+          />
+        )}
       </div>
     </div>
   )

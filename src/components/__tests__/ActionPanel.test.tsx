@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ActionPanel } from '../ActionPanel'
+import { createInitialGameState } from '../../engine/gameState'
 
 const requiredProps = {
   onRollDice: () => {},
@@ -10,6 +11,60 @@ const requiredProps = {
 }
 
 describe('ActionPanel combat entry actions', () => {
+  it('offers the Bamboo Brake Bow and Experience Card specials in creature combat', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const player = state.players[0]
+    player.craftedBattleBonus = { sourceCardId: 'evt_28', remainingUses: 2 }
+    player.experienceCards = ['exp_01']
+    const onFightCombat = vi.fn()
+
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="combat"
+        combatSubPhase="weaponSelect"
+        combatCreatureDieRoll={3}
+        pendingCreatureAttack={{ creatureId: 'pterodactyl', playerIndex: 0 }}
+        currentPlayer={player}
+        onFightCombat={onFightCombat}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Bamboo Brake Bow/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll 2 Dice' }))
+    fireEvent.click(screen.getByRole('button', { name: /Jungle Path: add \+3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve Battle' }))
+
+    expect(onFightCombat).toHaveBeenCalledWith(
+      [{ type: 'craftedBow' }],
+      { cardId: 'exp_01' },
+      expect.any(Array),
+    )
+  })
+
+  it('offers reroll Experience Cards with a choice of Movement die', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.players[0].experienceCards = ['exp_02']
+    const onRollDice = vi.fn()
+
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="rollDice"
+        currentPlayer={state.players[0]}
+        onRollDice={onRollDice}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Dice' }))
+    fireEvent.click(screen.getByRole('button', { name: /River Crossing: reroll die 2/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use Roll' }))
+    expect(onRollDice).toHaveBeenCalledWith(
+      { cardId: 'exp_02', rerollDieIndex: 1 },
+      expect.any(Array),
+    )
+  })
+
   it('offers expedition attacks alongside ending the turn', () => {
     const onDeclareExpeditionAttack = vi.fn()
     render(

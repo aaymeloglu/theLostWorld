@@ -405,6 +405,7 @@ function assertValidCombatWeapons(
   const rifleIndexes = new Set<number>()
   const allyIndexes = new Set<number>()
   let gasBombCount = 0
+  let craftedBowCount = 0
 
   for (const choice of weaponChoices) {
     if (choice.type === 'gasBomb') {
@@ -414,6 +415,13 @@ function assertValidCombatWeapons(
       gasBombCount++
       if (gasBombCount > 1 || !player.tools.includes('gasBomb')) {
         throw new Error('Invalid Gas Bomb declaration')
+      }
+      continue
+    }
+    if (choice.type === 'craftedBow') {
+      craftedBowCount++
+      if (craftedBowCount > 1 || !player.craftedBattleBonus) {
+        throw new Error('Invalid Bamboo Brake Bow declaration')
       }
       continue
     }
@@ -549,6 +557,14 @@ function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): voi
       const idx = choice.allyIndex
       if (idx >= 0 && idx < player.allies.length) {
         alliesToConsume.add(idx)
+      }
+    } else if (choice.type === 'craftedBow') {
+      const bonus = player.craftedBattleBonus
+      if (bonus) {
+        bonus.remainingUses--
+        if (bonus.remainingUses <= 0) {
+          player.craftedBattleBonus = null
+        }
       }
     }
   }

@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGameController } from '../useGameController'
+import { getNeighbors } from '../../engine/hexMap'
 
 let diceRolls: Array<[number, number]> = []
 let singleDieRolls: number[] = []
@@ -135,6 +136,66 @@ describe('useGameController flow scenarios', () => {
     expect(result.current.gameState?.players[0].pawnInCamp).toBe(false)
     expect(result.current.gameState?.players[0].escapeItems).toContain('lostMap')
     expect(result.current.revealEvent?.title).toBe('Lost Map')
+  })
+
+  it('applies the Lost Compass penalty to controller-provided plateau moves', () => {
+    const { result } = renderHook(() => useGameController())
+    act(() => result.current.startGame({ playerCount: 2, aiPlayers: [] }))
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.turnPhase = 'moveOnPlateau'
+    arranged.players[0].pawnHexId = 'camp'
+    arranged.players[0].movementTrackPosition = 20 // printed allowance 4
+    arranged.players[0].plateauMovementPenalty = 3
+    arranged.unexploredTileAssignments = {}
+    arranged.revealedHexes = {}
+    arranged.creaturePositions = {}
+    act(() => result.current.loadGame(arranged))
+
+    expect(result.current.validHexMoves).toEqual(
+      expect.arrayContaining(['camp', ...getNeighbors('camp')]),
+    )
+    expect(result.current.validHexMoves).toHaveLength(getNeighbors('camp').length + 1)
+  })
+
+  it('materializes and applies an Experience Card reroll through the controller', () => {
+    diceRolls = [[1, 2]]
+    singleDieRolls = [6]
+    const { result } = renderHook(() => useGameController())
+    act(() => result.current.startGame({ playerCount: 2, aiPlayers: [] }))
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.players[0].experienceCards = ['exp_02']
+    act(() => result.current.loadGame(arranged))
+    act(() => result.current.rollDice({ cardId: 'exp_02', rerollDieIndex: 1 }))
+
+    expect(result.current.gameState?.currentDiceRoll).toEqual([1, 6])
+    expect(result.current.gameState?.experienceDiscard).toContain('exp_02')
+  })
+
+  it('uses an Add card bonus when reporting how a chase ended', () => {
+    const { result } = renderHook(() => useGameController())
+    act(() => result.current.startGame({ playerCount: 2, aiPlayers: [] }))
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.turnPhase = 'chase'
+    arranged.chaseState = {
+      fleeingPlayerId: 0,
+      pursuingCreatureId: 'iguanodon',
+      expeditionPosition: 4,
+      creaturePosition: -2,
+    }
+    arranged.players[0].experienceCards = ['exp_01']
+    act(() => result.current.loadGame(arranged))
+    act(() => result.current.rollChaseDice(
+      { cardId: 'exp_01' },
+      { expeditionDieRoll: 1, creatureDieRoll: 1 },
+    ))
+
+    expect(result.current.chaseResult).toMatchObject({
+      reason: 'dinosaurEncounter',
+      creatureId: 'iguanodon',
+    })
   })
 
   it('surfaces an engine error to the player instead of failing silently', () => {

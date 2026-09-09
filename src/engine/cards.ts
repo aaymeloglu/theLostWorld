@@ -16,6 +16,7 @@ import { removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
 import { grantAlly, removeAlly } from './allies'
+import type { ExperienceSpecialPlay } from './combatTypes'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -1045,6 +1046,9 @@ export function playExperienceCard(
   }
 
   const card = getExperienceCard(cardId)
+  if (usage === 'special') {
+    throw new Error('Experience Card specials must modify a Movement, Battle, or Chase roll')
+  }
   if (
     usage === 'movement' &&
     player.cannotPlayTrackExperienceCards &&
@@ -1062,6 +1066,75 @@ export function playExperienceCard(
   }
 
   return newState
+}
+
+export type ExperienceSpecialContext = 'movement' | 'battle' | 'chase'
+
+export interface ExperienceSpecialResult {
+  rolls: number[]
+  bonus: number
+}
+
+/**
+ * Consume one Experience Card for its printed roll modifier. The supplied
+ * rolls are copied so callers can safely pass action payloads without mutation.
+ */
+export function applyExperienceCardSpecialInPlace(
+  state: GameState,
+  playerIndex: number,
+  play: ExperienceSpecialPlay | undefined,
+  context: ExperienceSpecialContext,
+  rolls: readonly number[],
+): ExperienceSpecialResult {
+  const adjustedRolls = [...rolls]
+  if (!play) return { rolls: adjustedRolls, bonus: 0 }
+
+  const player = state.players[playerIndex]
+  const cardIndex = player.experienceCards.indexOf(play.cardId)
+  if (cardIndex === -1) {
+    throw new Error(`Player does not have experience card ${play.cardId}`)
+  }
+
+  const card = getExperienceCard(play.cardId)
+  if (context === 'movement' && player.cannotPlayTrackExperienceCards) {
+    throw new Error('Player cannot play Experience Cards on the Movement Track')
+  }
+  let description: string
+  if (card.canAddToBattle) {
+    if (context === 'movement') {
+      throw new Error(`${card.name} can only add to Battle or Chase rolls`)
+    }
+    if (!card.addValue || adjustedRolls.length === 0) {
+      throw new Error(`${card.name} has no roll to modify`)
+    }
+    const bonus = card.addValue
+    description = `adds ${card.addValue} to the ${context} roll`
+    player.experienceCards.splice(cardIndex, 1)
+    state.experienceDiscard.push(play.cardId)
+    state.gameLog.push(`${player.name} plays ${card.name} and ${description}.`)
+    return { rolls: adjustedRolls, bonus }
+  } else if (card.specialAbility === 'reroll') {
+    const dieIndex = play.rerollDieIndex ?? 0
+    if (!Number.isInteger(dieIndex) || dieIndex < 0 || dieIndex >= adjustedRolls.length) {
+      throw new Error(`Invalid die index ${dieIndex} for ${card.name}`)
+    }
+    if (
+      !Number.isInteger(play.replacementRoll) ||
+      play.replacementRoll! < 1 ||
+      play.replacementRoll! > 6
+    ) {
+      throw new Error(`A reroll for ${card.name} must be between 1 and 6`)
+    }
+    adjustedRolls[dieIndex] = play.replacementRoll!
+    description = `rerolls die ${dieIndex + 1} to ${play.replacementRoll}`
+  } else {
+    throw new Error(`${card.name} has no roll-modifying special ability`)
+  }
+
+  player.experienceCards.splice(cardIndex, 1)
+  state.experienceDiscard.push(play.cardId)
+  state.gameLog.push(`${player.name} plays ${card.name} and ${description}.`)
+  return { rolls: adjustedRolls, bonus: 0 }
 }
 
 /**

@@ -33,6 +33,25 @@ describe('advanceTurn', () => {
     expect(next.turnPhase).toBe('moveOnTrack')
   })
 
+  it('uses a reroll Experience Card on one Movement die', () => {
+    const state = twoPlayerState()
+    state.players[0].experienceCards = ['exp_02']
+
+    const next = advanceTurn(state, {
+      type: 'rollDice',
+      diceRoll: [1, 2],
+      experienceSpecial: {
+        cardId: 'exp_02',
+        rerollDieIndex: 0,
+        replacementRoll: 6,
+      },
+    })
+
+    expect(next.currentDiceRoll).toEqual([6, 2])
+    expect(next.players[0].experienceCards).not.toContain('exp_02')
+    expect(next.experienceDiscard).toContain('exp_02')
+  })
+
   it('ends a captured expedition turn after a failed escape roll', () => {
     const state = twoPlayerState()
     state.players[0].capturedByApemen = true
@@ -92,6 +111,28 @@ describe('advanceTurn', () => {
     })
 
     expect(next.players[1].capturedByApemen).toBe(false)
+  })
+
+  it('does not treat an Add card bonus as part of the rolled dice for capture escape', () => {
+    const state = twoPlayerState()
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'weaponSelect'
+    state.combatCreatureDieRoll = 1
+    state.pendingCreatureAttack = { creatureId: 'pterodactyl', playerIndex: 0 }
+    state.players[0].tools = ['rifle']
+    state.players[0].rifleAmmo = [5]
+    state.players[0].experienceCards = ['exp_01']
+    state.players[1].capturedByApemen = true
+
+    const next = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [{ type: 'rifle', rifleIndex: 0 }],
+      expeditionDieRolls: [1, 3],
+      experienceSpecial: { cardId: 'exp_01' },
+    })
+
+    expect(next.lastCombatResult?.expeditionStrength).toBe(7)
+    expect(next.players[1].capturedByApemen).toBe(true)
   })
 
   // --- moveOnTrack ---

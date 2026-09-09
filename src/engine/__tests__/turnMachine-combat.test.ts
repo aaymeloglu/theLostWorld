@@ -63,6 +63,23 @@ describe('resolveCombat action', () => {
     expect(next.turnPhase).toBe('combat')
   })
 
+  it('applies and consumes an Add Experience Card in creature combat', () => {
+    const state = combatReadyState()
+    state.combatCreatureDieRoll = 3
+    state.players[0].experienceCards = ['exp_01']
+
+    const next = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [],
+      expeditionDieRolls: [3],
+      experienceSpecial: { cardId: 'exp_01' },
+    })
+
+    expect(next.lastCombatResult?.outcome).toBe('win')
+    expect(next.lastCombatResult?.expeditionStrength).toBe(6)
+    expect(next.experienceDiscard).toContain('exp_01')
+  })
+
   it('rejects resolveCombat in wrong phase', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     state.turnPhase = 'rollDice'
@@ -143,6 +160,28 @@ describe('advanceChase action', () => {
       creatureDieRoll: 2,
     })
     expect(next.chaseState!.expeditionPosition).toBe(3)
+  })
+
+  it('applies and consumes an Add Experience Card during a chase', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'chase'
+    state.chaseState = {
+      fleeingPlayerId: 0,
+      pursuingCreatureId: 'iguanodon',
+      expeditionPosition: 0,
+      creaturePosition: -2,
+    }
+    state.players[0].experienceCards = ['exp_01']
+
+    const next = advanceTurn(state, {
+      type: 'advanceChase',
+      expeditionDieRoll: 1,
+      creatureDieRoll: 1,
+      experienceSpecial: { cardId: 'exp_01' },
+    })
+
+    expect(next.chaseState?.expeditionPosition).toBe(4)
+    expect(next.experienceDiscard).toContain('exp_01')
   })
 
   it('rejects advanceChase in wrong phase', () => {

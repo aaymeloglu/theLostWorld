@@ -11,11 +11,24 @@ import { TOOLS, type ToolId } from '../engine/tools'
 import { getAllyUses } from '../engine/allies'
 import { isWeaponSelected, toggleWeapon } from './weaponToggleLogic'
 import styles from './ExpeditionCombatPanel.module.css'
+import type { ExperienceSpecialIntent } from '../engine/combatTypes'
+import { ExperienceSpecialControls } from './ExperienceSpecialControls'
+import { rollSingleDie } from '../engine/dice'
+
+interface PreparedExpeditionRolls {
+  attackerDice: number[]
+  defenderDice: number[]
+}
 
 interface ExpeditionCombatPanelProps {
   gameState: GameState
   onSelectAttackerWeapons: (weapons: WeaponChoice[]) => void
-  onResolveCombat: (defenderWeapons: WeaponChoice[]) => void
+  onResolveCombat: (
+    defenderWeapons: WeaponChoice[],
+    attackerExperienceSpecial?: ExperienceSpecialIntent,
+    defenderExperienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: PreparedExpeditionRolls,
+  ) => void
   onChooseLoot: (choice: ExpeditionCombatLootChoice) => void
   onContinue: () => void
 }
@@ -65,13 +78,139 @@ function WeaponDeclaration({
             </button>
           )
         })}
+        {player.craftedBattleBonus && (
+          <button
+            className={styles.weaponToggle}
+            data-selected={isWeaponSelected(selected, { type: 'craftedBow' })}
+            onClick={() => toggle({ type: 'craftedBow' })}
+          >
+            Bamboo Brake Bow ({player.craftedBattleBonus.remainingUses} uses)
+          </button>
+        )}
       </div>
       <span className={styles.dicePreview}>
         {player.name} will roll {diceCount} {diceCount === 1 ? 'die' : 'dice'}
       </span>
-      <button className={styles.actionButton} onClick={() => onConfirm(selected)}>
+      <button
+        className={styles.actionButton}
+        onClick={() => onConfirm(selected)}
+      >
         {selected.length === 0 ? 'Fight Bare-Handed' : 'Announce Weapons'}
       </button>
+    </div>
+  )
+}
+
+function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }: {
+  attacker: PlayerState
+  defender: PlayerState
+  attackerWeapons: WeaponChoice[]
+  onResolve: (
+    defenderWeapons: WeaponChoice[],
+    attackerExperienceSpecial?: ExperienceSpecialIntent,
+    defenderExperienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: PreparedExpeditionRolls,
+  ) => void
+}) {
+  const [defenderWeapons, setDefenderWeapons] = useState<WeaponChoice[]>([])
+  const [rolls, setRolls] = useState<PreparedExpeditionRolls | null>(null)
+  const [attackerSpecial, setAttackerSpecial] = useState<ExperienceSpecialIntent | null>(null)
+  const [defenderSpecial, setDefenderSpecial] = useState<ExperienceSpecialIntent | null>(null)
+  const attackerDiceCount = getExpeditionCombatDiceCount(attackerWeapons)
+  const defenderDiceCount = getExpeditionCombatDiceCount(defenderWeapons)
+  const toggle = (choice: WeaponChoice) => {
+    setDefenderWeapons((current) => toggleWeapon(current, choice))
+    setRolls(null)
+    setAttackerSpecial(null)
+    setDefenderSpecial(null)
+  }
+
+  return (
+    <div className={styles.content}>
+      <div className={styles.instruction}>
+        <strong>{defender.name}</strong> (Defender) announces weapons
+      </div>
+      <div className={styles.weaponList}>
+        {defender.rifleAmmo.map((ammo, rifleIndex) => {
+          const choice: WeaponChoice = { type: 'rifle', rifleIndex }
+          return (
+            <button
+              key={`rifle-${rifleIndex}`}
+              className={styles.weaponToggle}
+              data-selected={isWeaponSelected(defenderWeapons, choice)}
+              onClick={() => toggle(choice)}
+            >
+              Rifle ({ammo} clips)
+            </button>
+          )
+        })}
+        {defender.allies.map((ally, allyIndex) => {
+          const choice: WeaponChoice = { type: 'ally', allyIndex }
+          return (
+            <button
+              key={`ally-${allyIndex}`}
+              className={styles.weaponToggle}
+              data-selected={isWeaponSelected(defenderWeapons, choice)}
+              onClick={() => toggle(choice)}
+            >
+              {ally} ({getAllyUses(defender, ally)} uses)
+            </button>
+          )
+        })}
+        {defender.craftedBattleBonus && (
+          <button
+            className={styles.weaponToggle}
+            data-selected={isWeaponSelected(defenderWeapons, { type: 'craftedBow' })}
+            onClick={() => toggle({ type: 'craftedBow' })}
+          >
+            Bamboo Brake Bow ({defender.craftedBattleBonus.remainingUses} uses)
+          </button>
+        )}
+      </div>
+      <span className={styles.dicePreview}>
+        {attacker.name} will roll {attackerDiceCount}; {defender.name} will roll {defenderDiceCount}
+      </span>
+      {!rolls ? (
+        <button
+          className={styles.actionButton}
+          onClick={() => setRolls({
+            attackerDice: Array.from({ length: attackerDiceCount }, () => rollSingleDie()),
+            defenderDice: Array.from({ length: defenderDiceCount }, () => rollSingleDie()),
+          })}
+        >
+          Roll Battle Dice
+        </button>
+      ) : (
+        <>
+          <span className={styles.dicePreview}>{attacker.name} rolled: {rolls.attackerDice.join(', ')}</span>
+          <ExperienceSpecialControls
+            player={attacker}
+            diceCount={attackerDiceCount}
+            allowAdd
+            selected={attackerSpecial}
+            onSelect={setAttackerSpecial}
+          />
+          <span className={styles.dicePreview}>{defender.name} rolled: {rolls.defenderDice.join(', ')}</span>
+          <ExperienceSpecialControls
+            player={defender}
+            diceCount={defenderDiceCount}
+            allowAdd
+            selected={defenderSpecial}
+            onSelect={setDefenderSpecial}
+          />
+          <button
+            className={styles.actionButton}
+            onClick={() => onResolve(
+              defenderWeapons,
+              attackerSpecial ?? undefined,
+              defenderSpecial ?? undefined,
+              rolls,
+            )}
+          >
+            Resolve Battle
+          </button>
+        </>
+      )}
     </div>
   )
 }
@@ -115,11 +254,12 @@ export function ExpeditionCombatPanel({
   if (combat.subPhase === 'defenderWeapons') {
     return (
       <section className={styles.container} aria-label="Expedition combat">
-        <WeaponDeclaration
+        <DefenderDeclaration
           key={`defender-${defender.id}`}
-          player={defender}
-          role="Defender"
-          onConfirm={onResolveCombat}
+          attacker={attacker}
+          defender={defender}
+          attackerWeapons={combat.attackerWeapons}
+          onResolve={onResolveCombat}
         />
       </section>
     )

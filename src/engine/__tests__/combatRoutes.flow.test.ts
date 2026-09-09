@@ -208,6 +208,42 @@ describe('missing combat routes', () => {
     expect(state.turnPhase).toBe('endTurn')
   })
 
+  it('applies each expedition\'s declared Experience Card special to battle', () => {
+    let state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'endTurn'
+    for (const player of state.players) {
+      player.pawnHexId = 'pinnacle'
+      player.pawnInCamp = false
+    }
+    state.players[0].experienceCards = ['exp_01']
+    state.players[1].experienceCards = ['exp_02']
+
+    state = advanceTurn(state, { type: 'declareExpeditionAttack', defenderIndex: 1 })
+    state = advanceTurn(state, {
+      type: 'selectExpeditionAttackerWeapons',
+      weaponChoices: [],
+    })
+    state = advanceTurn(state, {
+      type: 'resolveExpeditionCombat',
+      defenderWeapons: [],
+      attackerDice: [1],
+      defenderDice: [1],
+      attackerExperienceSpecial: { cardId: 'exp_01' },
+      defenderExperienceSpecial: {
+        cardId: 'exp_02',
+        rerollDieIndex: 0,
+        replacementRoll: 6,
+      },
+    })
+
+    expect(state.pendingExpeditionCombat?.result).toMatchObject({
+      outcome: 'defenderWins',
+      attackerStrength: 4,
+      defenderStrength: 6,
+    })
+    expect(state.experienceDiscard).toEqual(expect.arrayContaining(['exp_01', 'exp_02']))
+  })
+
   it('rejects expedition attacks in Camp or without a co-located rival', () => {
     const campState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     campState.turnPhase = 'endTurn'

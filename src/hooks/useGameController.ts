@@ -7,7 +7,11 @@ import { createInitialGameState, type GameState, type GameSetupOptions } from '.
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice as rollDiceEngine } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
-import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
+import {
+  getEffectivePlateauMovementAllowance,
+  getValidHexMoves,
+  getHexesWithUnexploredTiles,
+} from '../engine/hexMovement'
 import { HEX_MAP } from '../engine/hexMap'
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
@@ -18,6 +22,8 @@ import {
   type WeaponChoice,
 } from '../engine/combat'
 import { rollSingleDie } from '../engine/dice'
+import { getExperienceCard } from '../engine/cards'
+import type { ExperienceSpecialIntent, ExperienceSpecialPlay } from '../engine/combatTypes'
 
 export type { WeaponChoice } from '../engine/combat'
 
@@ -38,13 +44,28 @@ export interface GameController {
   gameState: GameState | null
   startGame: (options: GameSetupOptions) => void
   dispatch: (action: TurnAction) => void
-  rollDice: () => void
+  rollDice: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRoll?: [number, number],
+  ) => void
   rollAdventureDie: () => void
   rollCombatCreatureDie: () => void
-  fightCombat: (weaponChoices: WeaponChoice[]) => void
-  fightExpeditionCombat: (defenderWeapons: WeaponChoice[]) => void
+  fightCombat: (
+    weaponChoices: WeaponChoice[],
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: number[],
+  ) => void
+  fightExpeditionCombat: (
+    defenderWeapons: WeaponChoice[],
+    attackerExperienceSpecial?: ExperienceSpecialIntent,
+    defenderExperienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { attackerDice: number[]; defenderDice: number[] },
+  ) => void
   continueCombat: () => void
-  rollChaseDice: () => void
+  rollChaseDice: (
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { expeditionDieRoll: number; creatureDieRoll: number },
+  ) => void
   autoResolveChase: () => void
   dismissChaseResult: () => void
   loadGame: (state: GameState) => void
@@ -129,9 +150,17 @@ export function useGameController(): GameController {
         }
 
         if (action.type === 'advanceChase' && prev.chaseState && !next.chaseState) {
+          const specialCard = action.experienceSpecial
+            ? getExperienceCard(action.experienceSpecial.cardId)
+            : null
+          const effectiveExpeditionRoll = specialCard?.canAddToBattle
+            ? action.expeditionDieRoll + (specialCard.addValue ?? 0)
+            : specialCard?.specialAbility === 'reroll'
+              ? (action.experienceSpecial?.replacementRoll ?? action.expeditionDieRoll)
+              : action.expeditionDieRoll
           const reason = getChaseEndReason(
             prev.chaseState.expeditionPosition,
-            action.expeditionDieRoll,
+            effectiveExpeditionRoll,
           ) ?? 'camp'
           setChaseResult({
             reason,
@@ -163,9 +192,26 @@ export function useGameController(): GameController {
     })
   }, [])
 
-  const rollDice = useCallback(() => {
-    dispatch({ type: 'rollDice', diceRoll: rollDiceEngine() })
-  }, [dispatch])
+  const materializeExperienceSpecial = useCallback((
+    intent?: ExperienceSpecialIntent | null,
+  ): ExperienceSpecialPlay | undefined => {
+    if (!intent) return undefined
+    const card = getExperienceCard(intent.cardId)
+    return card.specialAbility === 'reroll'
+      ? { ...intent, replacementRoll: rollSingleDie() }
+      : { ...intent }
+  }, [])
+
+  const rollDice = useCallback((
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRoll?: [number, number],
+  ) => {
+    dispatch({
+      type: 'rollDice',
+      diceRoll: preparedRoll ?? rollDiceEngine(),
+      experienceSpecial: materializeExperienceSpecial(experienceSpecial),
+    })
+  }, [dispatch, materializeExperienceSpecial])
 
   const rollAdventureDie = useCallback(() => {
     dispatch({ type: 'rollAdventureDie', dieRoll: rollSingleDie() })
@@ -175,26 +221,37 @@ export function useGameController(): GameController {
     dispatch({ type: 'revealCreatureStrength', dieRoll: rollSingleDie() })
   }, [dispatch])
 
-  const fightCombat = useCallback((weaponChoices: WeaponChoice[]) => {
-    const expeditionDieRolls = Array.from({
-      length: getExpeditionCombatDiceCount(weaponChoices),
-    }, () => rollSingleDie())
+  const fightCombat = useCallback((
+    weaponChoices: WeaponChoice[],
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: number[],
+  ) => {
+    const expeditionDieRolls = preparedRolls ?? Array.from(
+      { length: getExpeditionCombatDiceCount(weaponChoices) },
+      () => rollSingleDie(),
+    )
     dispatch({
       type: 'resolveCombat',
       weaponChoices,
       expeditionDieRolls,
+      experienceSpecial: materializeExperienceSpecial(experienceSpecial),
     })
-  }, [dispatch])
+  }, [dispatch, materializeExperienceSpecial])
 
-  const fightExpeditionCombat = useCallback((defenderWeapons: WeaponChoice[]) => {
+  const fightExpeditionCombat = useCallback((
+    defenderWeapons: WeaponChoice[],
+    attackerExperienceSpecial?: ExperienceSpecialIntent,
+    defenderExperienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { attackerDice: number[]; defenderDice: number[] },
+  ) => {
     const combat = gameState?.pendingExpeditionCombat
     if (combat?.subPhase !== 'defenderWeapons') return
 
-    const attackerDice = Array.from(
+    const attackerDice = preparedRolls?.attackerDice ?? Array.from(
       { length: getExpeditionCombatDiceCount(combat.attackerWeapons) },
       () => rollSingleDie(),
     )
-    const defenderDice = Array.from(
+    const defenderDice = preparedRolls?.defenderDice ?? Array.from(
       { length: getExpeditionCombatDiceCount(defenderWeapons) },
       () => rollSingleDie(),
     )
@@ -203,20 +260,30 @@ export function useGameController(): GameController {
       defenderWeapons,
       attackerDice,
       defenderDice,
+      attackerExperienceSpecial: materializeExperienceSpecial(
+        attackerExperienceSpecial,
+      ),
+      defenderExperienceSpecial: materializeExperienceSpecial(
+        defenderExperienceSpecial,
+      ),
     })
-  }, [dispatch, gameState])
+  }, [dispatch, gameState, materializeExperienceSpecial])
 
   const continueCombat = useCallback(() => {
     dispatch({ type: 'continueCombat' })
   }, [dispatch])
 
-  const rollChaseDice = useCallback(() => {
+  const rollChaseDice = useCallback((
+    experienceSpecial?: ExperienceSpecialIntent,
+    preparedRolls?: { expeditionDieRoll: number; creatureDieRoll: number },
+  ) => {
     dispatch({
       type: 'advanceChase',
-      expeditionDieRoll: rollSingleDie(),
-      creatureDieRoll: rollSingleDie(),
+      expeditionDieRoll: preparedRolls?.expeditionDieRoll ?? rollSingleDie(),
+      creatureDieRoll: preparedRolls?.creatureDieRoll ?? rollSingleDie(),
+      experienceSpecial: materializeExperienceSpecial(experienceSpecial),
     })
-  }, [dispatch])
+  }, [dispatch, materializeExperienceSpecial])
 
   const autoResolveChase = useCallback(() => {
     setGameState((prev) => {
@@ -292,7 +359,11 @@ export function useGameController(): GameController {
       validHexMoves = getValidHexMoves(
         gameState,
         gameState.currentPlayerIndex,
-        square.movementAllowance,
+        getEffectivePlateauMovementAllowance(
+          gameState,
+          gameState.currentPlayerIndex,
+          square.movementAllowance,
+        ),
       )
     }
 

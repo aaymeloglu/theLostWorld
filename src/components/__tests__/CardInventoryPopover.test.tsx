@@ -13,7 +13,7 @@ describe('CardInventoryPopover', () => {
       <CardInventoryPopover experienceCardIds={['exp_01']} eventCardIds={[]} />,
     )
     expect(screen.getByText('Jungle Path — Move 1')).toBeTruthy()
-    expect(screen.getByText('Add +3 to battle')).toBeTruthy()
+    expect(screen.getByText('Add +3 to battle or chase')).toBeTruthy()
   })
 
   it('renders event card names and descriptions', () => {

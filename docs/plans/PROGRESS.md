@@ -49,7 +49,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 8.1-8.3: Card decks, draw paths, and effect handlers implemented
 - [x] Event-card RESOLUTION wiring — immediate cards pause the turn for required input, resume their originating flow, and remain conserved in the Event deck lifecycle
 - [x] PLAYING optional event cards — current-player hand controls dispatch through the turn machine, enforce card requirements, pause for choices, and declare evt_21/22/23 as escape items; timing permits owner-turn phases (including reactive combat/chase play) except during an unresolved Event choice
-- Event-card IDs and audited resolution rules are corrected (#60); remaining card data work is tracked in #61
+- Event-card IDs and audited resolution rules are corrected (#60); persistent card effects and Experience Card roll specials are wired through engine and UI (#61)
 
 ## Phase 9: Victory and Escape
 - [x] Task 9.2: VP tracking
@@ -121,6 +121,5 @@ Tracks completion status against the implementation plans:
 
 Plain bugs from the 2026-07-11 audit are GitHub issues **#49–#73** — severity-ranked index in
 [the audit doc](./2026-07-11-bug-audit.md). They are independent of Phase 19 and can be fixed
-in parallel. After fixes for #49, #52, #59, #60, and #70, the remaining audit issues are
-**#61 and #72**. Issue #61 covers the remaining card-rule fidelity work; #72 requires
-physical-component verification.
+in parallel. After fixes for #49, #52, #59, #60, #61, and #70, the only remaining audit
+issue is **#72**, which requires physical-component verification.

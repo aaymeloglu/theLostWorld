@@ -12,7 +12,7 @@ function sameChoice(a: WeaponChoice, b: WeaponChoice): boolean {
   if (a.type !== b.type) return false
   if (a.type === 'rifle' && b.type === 'rifle') return a.rifleIndex === b.rifleIndex
   if (a.type === 'ally' && b.type === 'ally') return a.allyIndex === b.allyIndex
-  return a.type === 'gasBomb' && b.type === 'gasBomb'
+  return true
 }
 
 export function toggleWeapon(

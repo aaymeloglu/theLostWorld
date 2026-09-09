@@ -141,6 +141,16 @@ describe('RandomAI.chooseCombatWeapons', () => {
     const weapons = ai.chooseCombatWeapons(state, 0)
     expect(weapons).toHaveLength(0)
   })
+
+  it('uses an available Bamboo Brake Bow', () => {
+    const ai = new RandomAI()
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      craftedBattleBonus: { sourceCardId: 'evt_28', remainingUses: 2 },
+    })
+
+    expect(ai.chooseCombatWeapons(state, 0)).toContainEqual({ type: 'craftedBow' })
+  })
 })
 
 // ---------------------------------------------------------------------------

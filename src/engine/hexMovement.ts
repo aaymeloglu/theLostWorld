@@ -42,6 +42,17 @@ export function getHexesWithCreatures(state: GameState): Record<string, string[]
 
 // ─── Movement validation ────────────────────────────────────────────
 
+/** Apply persistent Lost Compass penalties without turning a zero move into one. */
+export function getEffectivePlateauMovementAllowance(
+  state: GameState,
+  playerIndex: number,
+  printedAllowance: number,
+): number {
+  if (printedAllowance <= 0) return 0
+  const penalty = Math.max(0, state.players[playerIndex]?.plateauMovementPenalty ?? 0)
+  return Math.max(1, printedAllowance - penalty)
+}
+
 /**
  * Checks whether a hex blocks passage (can be entered but not passed through).
  */

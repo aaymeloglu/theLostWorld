@@ -263,6 +263,25 @@ describe('resolveCombat', () => {
     expect(result.state.players[0].rifleAmmo).toHaveLength(0)
   })
 
+  it('uses the Bamboo Brake Bow as one extra die exactly twice', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+      craftedBattleBonus: { sourceCardId: 'evt_28', remainingUses: 2 },
+    })
+    const bow: WeaponChoice[] = [{ type: 'craftedBow' }]
+
+    const first = resolveCombat(state, 'pterodactyl', 0, bow, 4, [1, 6])
+    expect(first.outcome).toBe('win')
+    expect(first.state.players[0].craftedBattleBonus?.remainingUses).toBe(1)
+
+    const second = resolveCombat(first.state, 'pterodactyl', 0, bow, 4, [1, 6])
+    expect(second.state.players[0].craftedBattleBonus).toBeNull()
+    expect(() => resolveCombat(second.state, 'pterodactyl', 0, bow, 4, [1, 6]))
+      .toThrow('Invalid Bamboo Brake Bow')
+  })
+
   it('enforces max 2 rifles per battle', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, {
@@ -289,6 +308,27 @@ describe('resolveCombat', () => {
 // ---------------------------------------------------------------------------
 
 describe('resolveExpeditionCombat', () => {
+  it('allows the Bamboo Brake Bow in expedition combat and spends one use', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      craftedBattleBonus: { sourceCardId: 'evt_28', remainingUses: 2 },
+    })
+
+    const result = resolveExpeditionCombat(
+      state,
+      0,
+      1,
+      [{ type: 'craftedBow' }],
+      [],
+      [1, 6],
+      [5],
+    )
+
+    expect(result.outcome).toBe('attackerWins')
+    expect(result.attackerStrength).toBe(7)
+    expect(result.state.players[0].craftedBattleBonus?.remainingUses).toBe(1)
+  })
+
   it('attacker wins and takes item from defender', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, {

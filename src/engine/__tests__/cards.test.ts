@@ -10,6 +10,7 @@ import {
   playExperienceCard,
   playEventCard,
   resolvePendingEvent,
+  applyExperienceCardSpecialInPlace,
 } from '../cards'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
 import { getHex, getHexesByLandmarkId, getNeighbors } from '../hexMap'
@@ -660,6 +661,69 @@ describe('playExperienceCard', () => {
     state = withPlayerCards(state, 0, { experienceCards: ['exp_02'] })
 
     expect(() => playExperienceCard(state, 0, 'exp_99', 'movement')).toThrow()
+  })
+
+  it('does not allow the generic special path to burn a card without modifying a roll', () => {
+    const state = withPlayerCards(makeTestState(), 0, { experienceCards: ['exp_01'] })
+
+    expect(() => playExperienceCard(state, 0, 'exp_01', 'special')).toThrow(
+      'must modify a Movement, Battle, or Chase roll',
+    )
+    expect(state.players[0].experienceCards).toContain('exp_01')
+  })
+
+  it('consumes an Add card and modifies a Battle roll', () => {
+    const state = withPlayerCards(makeTestState(), 0, { experienceCards: ['exp_01'] })
+
+    const result = applyExperienceCardSpecialInPlace(
+      state,
+      0,
+      { cardId: 'exp_01' },
+      'battle',
+      [2],
+    )
+
+    expect(result).toEqual({ rolls: [2], bonus: 3 })
+    expect(state.players[0].experienceCards).not.toContain('exp_01')
+    expect(state.experienceDiscard).toContain('exp_01')
+  })
+
+  it('consumes a reroll card and replaces the selected die', () => {
+    const state = withPlayerCards(makeTestState(), 0, { experienceCards: ['exp_02'] })
+
+    const result = applyExperienceCardSpecialInPlace(
+      state,
+      0,
+      { cardId: 'exp_02', rerollDieIndex: 1, replacementRoll: 6 },
+      'movement',
+      [1, 2],
+    )
+
+    expect(result).toEqual({ rolls: [1, 6], bonus: 0 })
+    expect(state.experienceDiscard).toContain('exp_02')
+  })
+
+  it('rejects Add cards on Movement rolls and all cards blocked by evt_34', () => {
+    const addState = withPlayerCards(makeTestState(), 0, { experienceCards: ['exp_01'] })
+    expect(() => applyExperienceCardSpecialInPlace(
+      addState,
+      0,
+      { cardId: 'exp_01' },
+      'movement',
+      [2, 3],
+    )).toThrow('Battle or Chase')
+
+    const blockedState = withPlayerCards(makeTestState(), 0, {
+      experienceCards: ['exp_02'],
+      cannotPlayTrackExperienceCards: true,
+    })
+    expect(() => applyExperienceCardSpecialInPlace(
+      blockedState,
+      0,
+      { cardId: 'exp_02', rerollDieIndex: 0, replacementRoll: 4 },
+      'movement',
+      [1, 2],
+    )).toThrow('cannot play Experience Cards')
   })
 })
 
