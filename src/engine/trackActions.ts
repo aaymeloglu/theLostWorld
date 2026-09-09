@@ -18,7 +18,7 @@ import type { RandomSource } from './utils'
 export type TrackActionChoice =
   | { type: 'climbTree'; targetHex?: string }
   | { type: 'findTrail' }
-  | { type: 'moveCreature'; creatureId: string; targetHex: string; attackExpeditionId?: number }
+  | { type: 'moveCreature'; creatureId: string; targetHex?: string; attackExpeditionId?: number }
   | { type: 'experience' }
   | { type: 'event' }
   | { type: 'findTool' }
@@ -65,7 +65,10 @@ export function resolveTrackAction(
       if (action && action.type === 'moveCreature') {
         const { creatureId, targetHex } = action
         const currentHex = next.creaturePositions[creatureId]
-        if (currentHex) {
+        if (!currentHex) {
+          throw new Error(`Creature "${creatureId}" is not on the plateau.`)
+        }
+        if (targetHex && targetHex !== currentHex) {
           const validTargets = getValidCreatureMoveTargets(creatureId, currentHex)
           if (validTargets.includes(targetHex)) {
             next.creaturePositions[creatureId] = targetHex
@@ -75,7 +78,38 @@ export function resolveTrackAction(
             )
           }
         }
-        // attackExpeditionId is accepted but combat is wired in Phase 7
+
+        if (action.attackExpeditionId !== undefined) {
+          if (next.hasDeclaredAttackThisTurn) {
+            throw new Error('A player cannot declare more than one attack per turn.')
+          }
+          const creatureHex = next.creaturePositions[creatureId]
+          const defenderIndex = next.players.findIndex(
+            (candidate) => candidate.id === action.attackExpeditionId,
+          )
+          const defender = next.players[defenderIndex]
+          if (
+            !defender ||
+            defender.pawnInCamp ||
+            creatureHex === 'camp' ||
+            defender.pawnHexId !== creatureHex
+          ) {
+            throw new Error(
+              `Creature "${creatureId}" cannot attack expedition ${action.attackExpeditionId} in "${creatureHex}".`,
+            )
+          }
+
+          next.pendingCreatureAttack = { creatureId, playerIndex: defenderIndex }
+          next.hasDeclaredAttackThisTurn = true
+          next.combatResumePhase = 'moveOnPlateau'
+          next.combatSubPhase = 'creatureRoll'
+          next.combatCreatureDieRoll = null
+          next.lastCombatResult = null
+          next.turnPhase = 'combat'
+          next.gameLog.push(
+            `${player.name} sends ${creatureId} to attack ${defender.name}.`,
+          )
+        }
       }
       break
     }
@@ -145,7 +179,7 @@ export function resolveTrackAction(
     }
   }
 
-  if (!next.pendingEventResolution) {
+  if (!next.pendingEventResolution && !next.pendingCreatureAttack) {
     next.turnPhase = 'moveOnPlateau'
   }
   return next

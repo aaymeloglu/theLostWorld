@@ -1,0 +1,71 @@
+.container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 74px;
+  padding: 12px 24px;
+  font-family: var(--font-body);
+  background: linear-gradient(to bottom, var(--color-parchment-dark), var(--color-parchment));
+  border-top: 2px solid var(--color-gold);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.instruction {
+  color: var(--color-dark-brown);
+  font-size: 16px;
+  font-style: italic;
+}
+
+.weaponList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.weaponToggle {
+  padding: 4px 12px;
+  color: var(--color-dark-brown);
+  font-family: var(--font-body);
+  font-size: 14px;
+  background: var(--color-parchment-light);
+  border: 1px solid var(--color-gold);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.weaponToggle[data-selected='true'] {
+  color: var(--color-white);
+  background: var(--color-gold);
+}
+
+.dicePreview {
+  color: var(--color-gold);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.actionButton {
+  composes: btnVictorian from '../styles/common.module.css';
+  padding: 8px 20px;
+  font-size: 15px;
+}
+
+.outcome {
+  color: var(--color-jungle-green);
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+.strengths {
+  display: flex;
+  gap: 16px;
+  color: var(--color-dark-brown);
+  font-family: var(--font-heading);
+}

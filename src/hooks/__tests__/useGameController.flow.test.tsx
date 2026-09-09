@@ -168,4 +168,40 @@ describe('useGameController flow scenarios', () => {
 
     expect(result.current.gameState).toBe(finished)
   })
+
+  it('rolls both expeditions through the staged combat controller flow', () => {
+    singleDieRolls = [6, 1]
+    const { result } = renderHook(() => useGameController())
+
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [] })
+    })
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.turnPhase = 'endTurn'
+    arranged.players[0].pawnHexId = 'pinnacle'
+    arranged.players[0].pawnInCamp = false
+    arranged.players[1].pawnHexId = 'pinnacle'
+    arranged.players[1].pawnInCamp = false
+
+    act(() => result.current.loadGame(arranged))
+    act(() => result.current.dispatch({
+      type: 'declareExpeditionAttack',
+      defenderIndex: 1,
+    }))
+    act(() => result.current.dispatch({
+      type: 'selectExpeditionAttackerWeapons',
+      weaponChoices: [],
+    }))
+    act(() => result.current.fightExpeditionCombat([]))
+
+    expect(result.current.gameState?.pendingExpeditionCombat?.result).toMatchObject({
+      outcome: 'attackerWins',
+      attackerStrength: 6,
+      defenderStrength: 1,
+    })
+    expect(result.current.gameState?.players[1]).toMatchObject({
+      pawnHexId: 'camp',
+      lostTurn: true,
+    })
+  })
 })

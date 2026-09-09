@@ -4,6 +4,8 @@ import {
   calculateExpeditionStrength,
   resolveCombat,
   resolveExpeditionCombat,
+  getExpeditionCombatLootOptions,
+  takeExpeditionCombatLoot,
   initializeChase,
   advanceChase,
   getChaseEndReason,
@@ -291,13 +293,17 @@ describe('resolveExpeditionCombat', () => {
 
     // Attacker: die(6) = 6 vs Defender: die(1) = 1
     const result = resolveExpeditionCombat(state, 0, 1, [], [], [6], [1])
+    const looted = takeExpeditionCombatLoot(result.state, 0, 1, {
+      type: 'experienceCard',
+      itemId: 'expCard1',
+    })
 
     expect(result.outcome).toBe('attackerWins')
     expect(result.attackerStrength).toBe(6)
     expect(result.defenderStrength).toBe(1)
     // Winner takes one item from loser
-    expect(result.state.players[0].experienceCards).toContain('expCard1')
-    expect(result.state.players[1].experienceCards).not.toContain('expCard1')
+    expect(looted.players[0].experienceCards).toContain('expCard1')
+    expect(looted.players[1].experienceCards).not.toContain('expCard1')
     // Loser returns to camp and loses next turn
     expect(result.state.players[1].pawnInCamp).toBe(true)
     expect(result.state.players[1].pawnHexId).toBe('camp')
@@ -318,6 +324,10 @@ describe('resolveExpeditionCombat', () => {
 
     // Attacker: die(1) = 1 vs Defender: die(6) = 6
     const result = resolveExpeditionCombat(state, 0, 1, [], [], [1], [6])
+    const looted = takeExpeditionCombatLoot(result.state, 1, 0, {
+      type: 'nonWeaponTool',
+      itemId: 'binoculars',
+    })
 
     expect(result.outcome).toBe('defenderWins')
     // Loser (attacker) returns to camp
@@ -325,8 +335,8 @@ describe('resolveExpeditionCombat', () => {
     expect(result.state.players[0].pawnHexId).toBe('camp')
     expect(result.state.players[0].lostTurn).toBe(true)
     // Winner takes a non-weapon tool
-    expect(result.state.players[1].tools).toContain('binoculars')
-    expect(result.state.players[0].tools).not.toContain('binoculars')
+    expect(looted.players[1].tools).toContain('binoculars')
+    expect(looted.players[0].tools).not.toContain('binoculars')
   })
 
   it('draw has no effect', () => {
@@ -370,6 +380,39 @@ describe('resolveExpeditionCombat', () => {
     expect(() =>
       resolveExpeditionCombat(state, 0, 1, weapons, [], [6], [1]),
     ).toThrow(/gas bomb/i)
+  })
+
+  it('offers only Experience Cards, non-weapon Tools, and declared escape Event Cards as loot', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 1, {
+      experienceCards: ['exp_01'],
+      eventCards: ['evt_06'],
+      tools: ['camera', 'rifle', 'gasBomb'],
+      escapeItems: ['rope', 'evt_21'],
+    })
+
+    expect(getExpeditionCombatLootOptions(state, 1)).toEqual([
+      { type: 'experienceCard', itemId: 'exp_01' },
+      { type: 'nonWeaponTool', itemId: 'camera' },
+      { type: 'escapeEventCard', itemId: 'evt_21' },
+    ])
+  })
+
+  it('rejects hidden Event Cards and weapons as loot', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 1, {
+      eventCards: ['evt_06'],
+      tools: ['rifle'],
+    })
+
+    expect(() => takeExpeditionCombatLoot(state, 0, 1, {
+      type: 'experienceCard',
+      itemId: 'evt_06',
+    })).toThrow(/illegal expedition combat loot/i)
+    expect(() => takeExpeditionCombatLoot(state, 0, 1, {
+      type: 'nonWeaponTool',
+      itemId: 'rifle',
+    })).toThrow(/illegal expedition combat loot/i)
   })
 })
 

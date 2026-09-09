@@ -20,7 +20,7 @@ function App() {
   const [view, setView] = useState<AppView>('menu')
   const {
     gameState, startGame, dispatch, rollDice, rollAdventureDie,
-    rollCombatCreatureDie, fightCombat, continueCombat, rollChaseDice, autoResolveChase,
+    rollCombatCreatureDie, fightCombat, fightExpeditionCombat, continueCombat, rollChaseDice, autoResolveChase,
     dismissChaseResult, chaseResult,
     loadGame, hasExistingSave,
     validTrackMoves, validHexMoves, revealEvent,
@@ -131,6 +131,7 @@ function App() {
           onRollAdventureDie={rollAdventureDie}
           onRollCombatCreatureDie={rollCombatCreatureDie}
           onFightCombat={fightCombat}
+          onFightExpeditionCombat={fightExpeditionCombat}
           onContinueCombat={continueCombat}
           onRollChaseDice={rollChaseDice}
           onAutoResolveChase={autoResolveChase}

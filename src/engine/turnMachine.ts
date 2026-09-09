@@ -17,8 +17,19 @@ import {
   resolvePendingEvent,
   type PendingEventResolutionAction,
 } from './cards'
-import { resolveCombat as resolveCombatEngine, advanceChase as advanceChaseEngine, type WeaponChoice } from './combat'
+import {
+  advanceChase as advanceChaseEngine,
+  assertValidExpeditionWeapons,
+  canDeclareExpeditionAttack,
+  getExpeditionCombatLootOptions,
+  resolveCombat as resolveCombatEngine,
+  resolveExpeditionCombat as resolveExpeditionCombatEngine,
+  takeExpeditionCombatLoot,
+  type ExpeditionCombatLootChoice,
+  type WeaponChoice,
+} from './combat'
 import { applyHazardReentry, revealTile } from './exploration'
+import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getHex, isWaterHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
 import type { RandomSource } from './utils'
@@ -37,8 +48,18 @@ export type TurnAction =
   | { type: 'resolveCombat'; weaponChoices: WeaponChoice[]; expeditionDieRolls: number[] }
   | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
   | { type: 'continueCombat' }
+  | { type: 'declareExpeditionAttack'; defenderIndex: number }
+  | { type: 'selectExpeditionAttackerWeapons'; weaponChoices: WeaponChoice[] }
+  | {
+    type: 'resolveExpeditionCombat'
+    defenderWeapons: WeaponChoice[]
+    attackerDice: number[]
+    defenderDice: number[]
+  }
+  | { type: 'chooseExpeditionCombatLoot'; choice: ExpeditionCombatLootChoice }
+  | { type: 'continueExpeditionCombat' }
   | { type: 'resolveEvent'; action: PendingEventResolutionAction }
-  | { type: 'playEventCard'; cardId: string }
+  | { type: 'playEventCard'; cardId: string; playerIndex?: number }
   | { type: 'endAdventure' }
   | { type: 'endTurn' }
 
@@ -57,6 +78,11 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
   continueCombat: ['combat'],
+  declareExpeditionAttack: ['endTurn'],
+  selectExpeditionAttackerWeapons: ['combat'],
+  resolveExpeditionCombat: ['combat'],
+  chooseExpeditionCombatLoot: ['combat'],
+  continueExpeditionCombat: ['combat'],
   resolveEvent: ['resolveEvent'],
   playEventCard: [...EVENT_CARD_PLAY_PHASES],
   endAdventure: ['adventureEnd'],
@@ -194,28 +220,150 @@ export function advanceTurn(
 
     case 'continueCombat': {
       // Player has seen the combat result, now transition appropriately
-      const p = next.players[next.currentPlayerIndex]
+      const fightingPlayerIndex = next.pendingCreatureAttack?.playerIndex ?? next.currentPlayerIndex
+      const fightingPlayer = next.players[fightingPlayerIndex]
       if (next.lastCombatResult?.outcome === 'lose') {
         // Rule 8.41: a lost battle sends the Expedition to the Chase Track. If it
         // was in an Adventure, the exit (and Experience-card return) happens when
         // the chase ends, not now (rule 14.3) — handled in endChase (#51).
         // Chase was already initialized by resolveCombat engine.
         next.turnPhase = 'chase'
-      } else if (p.currentAdventure) {
+      } else if (next.combatResumePhase) {
+        next.turnPhase = next.combatResumePhase
+      } else if (fightingPlayer.currentAdventure) {
         // Win or draw during an adventure. If the battle was on a completion or
         // exit frame, pause for acknowledgement so endAdventure can finish it
         // (#55); otherwise continue the adventure.
-        const adventure = ADVENTURES[p.currentAdventure]
-        const frame = adventure?.frames[p.currentAdventureFrame - 1]
+        const adventure = ADVENTURES[fightingPlayer.currentAdventure]
+        const frame = adventure?.frames[fightingPlayer.currentAdventureFrame - 1]
         next.turnPhase = frame?.isComplete || frame?.isExit ? 'adventureEnd' : 'adventure'
       } else {
         // Win or draw outside an adventure — end the turn.
         next.turnPhase = 'endTurn'
       }
       next.combatSubPhase = null
+      next.combatResumePhase = null
       next.combatCreatureDieRoll = null
       next.lastCombatResult = null
       next.pendingCreatureAttack = null
+      return next
+    }
+
+    case 'declareExpeditionAttack': {
+      const attackerIndex = next.currentPlayerIndex
+      if (!canDeclareExpeditionAttack(next, attackerIndex, action.defenderIndex)) {
+        throw new Error('Expedition combat requires a rival expedition in the same non-Camp hex')
+      }
+      next.pendingExpeditionCombat = {
+        attackerIndex,
+        defenderIndex: action.defenderIndex,
+        subPhase: 'attackerWeapons',
+        attackerWeapons: [],
+        result: null,
+      }
+      next.hasDeclaredAttackThisTurn = true
+      next.turnPhase = 'combat'
+      next.gameLog.push(
+        `${next.players[attackerIndex].name} attacks ${next.players[action.defenderIndex].name}.`,
+      )
+      return next
+    }
+
+    case 'selectExpeditionAttackerWeapons': {
+      const combat = next.pendingExpeditionCombat
+      if (!combat || combat.subPhase !== 'attackerWeapons') {
+        throw new Error('Expedition combat is not awaiting attacker weapons')
+      }
+      assertValidExpeditionWeapons(
+        next.players[combat.attackerIndex],
+        action.weaponChoices,
+      )
+      combat.attackerWeapons = structuredClone(action.weaponChoices)
+      combat.subPhase = 'defenderWeapons'
+      next.gameLog.push(`${next.players[combat.attackerIndex].name} announces weapons.`)
+      return next
+    }
+
+    case 'resolveExpeditionCombat': {
+      const combat = state.pendingExpeditionCombat
+      if (!combat || combat.subPhase !== 'defenderWeapons') {
+        throw new Error('Expedition combat is not awaiting defender weapons')
+      }
+      const resolution = resolveExpeditionCombatEngine(
+        state,
+        combat.attackerIndex,
+        combat.defenderIndex,
+        combat.attackerWeapons,
+        action.defenderWeapons,
+        action.attackerDice,
+        action.defenderDice,
+      )
+      const resolvedState = resolution.state
+      const pending = resolvedState.pendingExpeditionCombat!
+      const winnerIndex = resolution.outcome === 'attackerWins'
+        ? combat.attackerIndex
+        : resolution.outcome === 'defenderWins'
+          ? combat.defenderIndex
+          : null
+      const loserIndex = resolution.outcome === 'attackerWins'
+        ? combat.defenderIndex
+        : resolution.outcome === 'defenderWins'
+          ? combat.attackerIndex
+          : null
+      pending.result = {
+        outcome: resolution.outcome,
+        attackerStrength: resolution.attackerStrength,
+        defenderStrength: resolution.defenderStrength,
+        winnerIndex,
+        loserIndex,
+      }
+      pending.subPhase = loserIndex !== null &&
+        getExpeditionCombatLootOptions(resolvedState, loserIndex).length > 0
+        ? 'loot'
+        : 'result'
+      resolvedState.gameLog.push(
+        resolution.outcome === 'draw'
+          ? 'The expedition battle ends in a draw.'
+          : `${resolvedState.players[winnerIndex!].name} wins the expedition battle.`,
+      )
+      return resolvedState
+    }
+
+    case 'chooseExpeditionCombatLoot': {
+      const combat = state.pendingExpeditionCombat
+      const winnerIndex = combat?.result?.winnerIndex
+      const loserIndex = combat?.result?.loserIndex
+      if (
+        !combat ||
+        combat.subPhase !== 'loot' ||
+        winnerIndex == null ||
+        loserIndex == null
+      ) {
+        throw new Error('Expedition combat is not awaiting loot selection')
+      }
+      const looted = takeExpeditionCombatLoot(
+        state,
+        winnerIndex,
+        loserIndex,
+        action.choice,
+      )
+      looted.pendingExpeditionCombat!.subPhase = 'result'
+      looted.gameLog.push(
+        `${looted.players[winnerIndex].name} takes ${action.choice.itemId}.`,
+      )
+      return looted
+    }
+
+    case 'continueExpeditionCombat': {
+      if (!next.pendingExpeditionCombat || next.pendingExpeditionCombat.subPhase !== 'result') {
+        throw new Error('Expedition combat result is not ready')
+      }
+      const loserIndex = next.pendingExpeditionCombat.result?.loserIndex
+      if (loserIndex != null) {
+        exitCurrentAdventureInPlace(next, loserIndex)
+      }
+      next.pendingExpeditionCombat = null
+      next.turnPhase = 'endTurn'
       return next
     }
 
@@ -224,7 +372,17 @@ export function advanceTurn(
     }
 
     case 'playEventCard': {
-      return playEventCard(state, next.currentPlayerIndex, action.cardId)
+      const playerIndex = action.playerIndex ?? next.currentPlayerIndex
+      const isInteractionPlayer =
+        playerIndex === next.currentPlayerIndex ||
+        (
+          next.turnPhase === 'combat' &&
+          next.pendingCreatureAttack?.playerIndex === playerIndex
+        )
+      if (!isInteractionPlayer) {
+        throw new Error('Only the current interaction player may play an Event Card')
+      }
+      return playEventCard(state, playerIndex, action.cardId)
     }
 
     case 'advanceChase': {
@@ -248,6 +406,7 @@ export function advanceTurn(
     case 'endTurn': {
       if (next.extraTurn > 0) {
         next.extraTurn -= 1
+        next.hasDeclaredAttackThisTurn = false
         next.currentDiceRoll = null
         next.turnPhase = 'rollDice'
         break
@@ -314,5 +473,6 @@ function advanceToNextPlayer(state: GameState): void {
   state.turnNumber += turnsAdvanced
   state.currentPlayerIndex = index
   state.currentDiceRoll = null
+  state.hasDeclaredAttackThisTurn = false
   state.turnPhase = 'rollDice'
 }

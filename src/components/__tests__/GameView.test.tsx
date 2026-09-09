@@ -30,6 +30,7 @@ vi.mock('../SaveLoadDialog', () => ({
 const combatNoops = {
   onRollCombatCreatureDie: () => {},
   onFightCombat: () => {},
+  onFightExpeditionCombat: () => {},
   onContinueCombat: () => {},
   onRollChaseDice: () => {},
   onAutoResolveChase: () => {},

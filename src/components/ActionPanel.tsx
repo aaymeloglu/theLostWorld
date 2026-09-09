@@ -37,7 +37,11 @@ interface ActionPanelProps {
   pawnInCamp?: boolean
   isMoveCreature?: boolean
   moveCreatureSelection?: MoveCreatureSelection | null
+  moveCreatureAttackTargets?: Array<{ playerId: number; name: string }>
   onCancelMoveCreature?: () => void
+  onMoveCreatureAttack?: (playerId: number, moveToTarget: boolean) => void
+  expeditionAttackTargets?: Array<{ playerIndex: number; name: string }>
+  onDeclareExpeditionAttack?: (playerIndex: number) => void
   combatSubPhase?: 'creatureRoll' | 'weaponSelect' | 'result' | null
   combatCreatureDieRoll?: number | null
   pendingCreatureAttack?: { creatureId: string; playerIndex: number } | null
@@ -139,7 +143,11 @@ export function ActionPanel({
   pawnInCamp,
   isMoveCreature,
   moveCreatureSelection,
+  moveCreatureAttackTargets = [],
   onCancelMoveCreature,
+  onMoveCreatureAttack,
+  expeditionAttackTargets = [],
+  onDeclareExpeditionAttack,
   combatSubPhase,
   combatCreatureDieRoll,
   pendingCreatureAttack,
@@ -218,6 +226,15 @@ export function ActionPanel({
                 <div className={styles.instruction}>
                   Moving <strong>{creatureName(moveCreatureSelection.creatureId)}</strong> — select an adjacent hex
                 </div>
+                {moveCreatureAttackTargets.map((target) => (
+                  <button
+                    key={target.playerId}
+                    className={styles.actionButton}
+                    onClick={() => onMoveCreatureAttack?.(target.playerId, false)}
+                  >
+                    Attack {target.name} Without Moving
+                  </button>
+                ))}
                 <button className={styles.actionButton} onClick={onCancelMoveCreature}>
                   Cancel
                 </button>
@@ -230,8 +247,17 @@ export function ActionPanel({
                 Move <strong>{creatureName(moveCreatureSelection.creatureId)}</strong> to {moveCreatureSelection.targetHex}?
               </div>
               <button className={styles.actionButton} onClick={onResolveTrackAction}>
-                Confirm Move
+                Move Only
               </button>
+              {moveCreatureAttackTargets.map((target) => (
+                <button
+                  key={target.playerId}
+                  className={styles.actionButton}
+                  onClick={() => onMoveCreatureAttack?.(target.playerId, true)}
+                >
+                  Move &amp; Attack {target.name}
+                </button>
+              ))}
               <button className={styles.actionButton} onClick={onCancelMoveCreature}>
                 Cancel
               </button>
@@ -253,9 +279,20 @@ export function ActionPanel({
 
       case 'endTurn':
         return (
-          <button className={styles.actionButton} onClick={onEndTurn}>
-            End Turn
-          </button>
+          <>
+            <button className={styles.actionButton} onClick={onEndTurn}>
+              End Turn
+            </button>
+            {expeditionAttackTargets.map((target) => (
+              <button
+                key={target.playerIndex}
+                className={styles.actionButton}
+                onClick={() => onDeclareExpeditionAttack?.(target.playerIndex)}
+              >
+                Attack {target.name}
+              </button>
+            ))}
+          </>
         )
 
       case 'resolveEncounter':

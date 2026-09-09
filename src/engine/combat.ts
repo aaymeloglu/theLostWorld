@@ -13,6 +13,7 @@ import { CREATURES } from './creatures'
 import type { GameState, PlayerState } from './gameState'
 import tileData from './tiles.json'
 import { exitCurrentAdventureInPlace } from './adventureExit'
+import { TOOLS, type ToolId } from './tools'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,6 +38,30 @@ export interface ExpeditionCombatResult {
   outcome: 'attackerWins' | 'defenderWins' | 'draw'
   attackerStrength: number
   defenderStrength: number
+}
+
+export type ExpeditionCombatLootChoice =
+  | { type: 'experienceCard'; itemId: string }
+  | { type: 'nonWeaponTool'; itemId: string }
+  | { type: 'escapeEventCard'; itemId: string }
+
+export function canDeclareExpeditionAttack(
+  state: GameState,
+  attackerIndex: number,
+  defenderIndex: number,
+): boolean {
+  const attacker = state.players[attackerIndex]
+  const defender = state.players[defenderIndex]
+  return Boolean(
+    attacker &&
+    defender &&
+    attackerIndex !== defenderIndex &&
+    !state.hasDeclaredAttackThisTurn &&
+    !attacker.pawnInCamp &&
+    !defender.pawnInCamp &&
+    attacker.pawnHexId !== 'camp' &&
+    attacker.pawnHexId === defender.pawnHexId,
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -165,6 +190,21 @@ export function calculateExpeditionStrength(
   return total
 }
 
+/** Number of dice required for a weapon declaration (base die + legal weapons). */
+export function getExpeditionCombatDiceCount(weaponChoices: WeaponChoice[]): number {
+  let rifleCount = 0
+  let weaponDice = 0
+  for (const choice of weaponChoices) {
+    if (choice.type === 'gasBomb') continue
+    if (choice.type === 'rifle') {
+      if (rifleCount >= 2) continue
+      rifleCount++
+    }
+    weaponDice++
+  }
+  return 1 + weaponDice
+}
+
 // ---------------------------------------------------------------------------
 // Creature Combat (section 8.41)
 // ---------------------------------------------------------------------------
@@ -280,17 +320,11 @@ export function resolveExpeditionCombat(
   attackerDice: number[],
   defenderDice: number[],
 ): ExpeditionCombatResult {
-  // Gas bombs cannot be used against expeditions
-  if (attackerWeapons.some((w) => w.type === 'gasBomb')) {
-    throw new Error('Gas Bomb cannot be used against expeditions')
-  }
-  if (defenderWeapons.some((w) => w.type === 'gasBomb')) {
-    throw new Error('Gas Bomb cannot be used against expeditions')
-  }
-
   const newState = structuredClone(state)
   const attacker = newState.players[attackerIndex]
   const defender = newState.players[defenderIndex]
+  assertValidExpeditionWeapons(attacker, attackerWeapons)
+  assertValidExpeditionWeapons(defender, defenderWeapons)
 
   const attackerStrength = calculateExpeditionStrength(attacker, attackerDice, attackerWeapons)
   const defenderStrength = calculateExpeditionStrength(defender, defenderDice, defenderWeapons)
@@ -303,10 +337,10 @@ export function resolveExpeditionCombat(
 
   if (attackerStrength > defenderStrength) {
     outcome = 'attackerWins'
-    applyExpeditionCombatLoss(attacker, defender)
+    applyExpeditionCombatLoss(defender)
   } else if (attackerStrength < defenderStrength) {
     outcome = 'defenderWins'
-    applyExpeditionCombatLoss(defender, attacker)
+    applyExpeditionCombatLoss(attacker)
   } else {
     outcome = 'draw'
   }
@@ -319,38 +353,109 @@ export function resolveExpeditionCombat(
   }
 }
 
-/**
- * Apply the effects of losing expedition combat:
- * - Winner takes one item (experience card, non-weapon tool, or event card)
- * - Loser returns to camp and loses next turn
- */
-function applyExpeditionCombatLoss(winner: PlayerState, loser: PlayerState): void {
-  // Auto-take first available item: experience card > non-weapon tool > event card
-  let taken = false
+export function assertValidExpeditionWeapons(
+  player: PlayerState,
+  weaponChoices: WeaponChoice[],
+): void {
+  const rifleIndexes = new Set<number>()
+  const allyIndexes = new Set<number>()
 
-  if (!taken && loser.experienceCards.length > 0) {
-    const card = loser.experienceCards.shift()!
-    winner.experienceCards.push(card)
-    taken = true
-  }
-
-  if (!taken) {
-    // Non-weapon tools
-    const toolIdx = loser.tools.findIndex((t) => t !== 'rifle' && t !== 'gasBomb')
-    if (toolIdx !== -1) {
-      const tool = loser.tools.splice(toolIdx, 1)[0]
-      winner.tools.push(tool)
-      taken = true
+  for (const choice of weaponChoices) {
+    if (choice.type === 'gasBomb') {
+      throw new Error('Gas Bomb cannot be used against expeditions')
+    }
+    if (choice.type === 'rifle') {
+      if (
+        rifleIndexes.has(choice.rifleIndex) ||
+        choice.rifleIndex < 0 ||
+        (player.rifleAmmo[choice.rifleIndex] ?? 0) <= 0
+      ) {
+        throw new Error('Invalid Rifle declaration for expedition combat')
+      }
+      rifleIndexes.add(choice.rifleIndex)
+      if (rifleIndexes.size > 2) {
+        throw new Error('At most two Rifles may be used in expedition combat')
+      }
+    } else if (
+      allyIndexes.has(choice.allyIndex) ||
+      choice.allyIndex < 0 ||
+      choice.allyIndex >= player.allies.length
+    ) {
+      throw new Error('Invalid Allies declaration for expedition combat')
+    } else {
+      allyIndexes.add(choice.allyIndex)
     }
   }
+}
 
-  if (!taken && loser.eventCards.length > 0) {
-    const card = loser.eventCards.shift()!
-    winner.eventCards.push(card)
-    taken = true
+/**
+ * Legal winner-selected loot under section 8.42. Saved black Event Cards stay
+ * hidden and cannot be stolen; only already-declared escape Event Cards can.
+ */
+export function getExpeditionCombatLootOptions(
+  state: GameState,
+  loserIndex: number,
+): ExpeditionCombatLootChoice[] {
+  const loser = state.players[loserIndex]
+  if (!loser) return []
+
+  return [
+    ...loser.experienceCards.map((itemId): ExpeditionCombatLootChoice => ({
+      type: 'experienceCard',
+      itemId,
+    })),
+    ...loser.tools
+      .filter((itemId) => TOOLS[itemId as ToolId]?.category === 'tool')
+      .map((itemId): ExpeditionCombatLootChoice => ({
+        type: 'nonWeaponTool',
+        itemId,
+      })),
+    ...loser.escapeItems
+      .filter((itemId) => ['evt_21', 'evt_22', 'evt_23'].includes(itemId))
+      .map((itemId): ExpeditionCombatLootChoice => ({
+        type: 'escapeEventCard',
+        itemId,
+      })),
+  ]
+}
+
+export function takeExpeditionCombatLoot(
+  state: GameState,
+  winnerIndex: number,
+  loserIndex: number,
+  choice: ExpeditionCombatLootChoice,
+): GameState {
+  const newState = structuredClone(state)
+  const winner = newState.players[winnerIndex]
+  const loser = newState.players[loserIndex]
+  if (!winner || !loser || winnerIndex === loserIndex) {
+    throw new Error('Invalid expedition combat winner or loser')
   }
 
-  // Loser returns to camp and loses next turn
+  const isLegal = getExpeditionCombatLootOptions(newState, loserIndex).some(
+    (option) => option.type === choice.type && option.itemId === choice.itemId,
+  )
+  if (!isLegal) {
+    throw new Error(`Illegal expedition combat loot: ${choice.type} ${choice.itemId}`)
+  }
+
+  const source = choice.type === 'experienceCard'
+    ? loser.experienceCards
+    : choice.type === 'nonWeaponTool'
+      ? loser.tools
+      : loser.escapeItems
+  const target = choice.type === 'experienceCard'
+    ? winner.experienceCards
+    : choice.type === 'nonWeaponTool'
+      ? winner.tools
+      : winner.escapeItems
+  source.splice(source.indexOf(choice.itemId), 1)
+  target.push(choice.itemId)
+  return newState
+}
+
+/** Loser returns to Camp and loses their next turn. */
+function applyExpeditionCombatLoss(loser: PlayerState): void {
   loser.pawnHexId = 'camp'
   loser.pawnInCamp = true
   loser.lostTurn = true
