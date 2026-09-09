@@ -18,6 +18,11 @@ import { drawEventCardInPlace, drawExperienceCardInPlace } from './cards'
 import { removeToolOrVP, loseAmmoOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import type { RandomSource } from './utils'
+import {
+  ESCAPE_REQUIREMENTS,
+  canEscapeFromAdventure,
+  isEscapeAdventure,
+} from './victory'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -485,6 +490,11 @@ export function completeAdventure(
     throw new Error('Player is not in an adventure')
   }
 
+  const adventure = ADVENTURES[adventureId]
+  const completedFrame = adventure.frames[player.currentAdventureFrame - 1]
+  const isEscapeCompletion = Boolean(completedFrame?.isEscapeFrame) && isEscapeAdventure(adventureId)
+  const escaped = isEscapeCompletion && canEscapeFromAdventure(player, adventureId)
+
   const repeatedEscapeAttempt = isRepeatEscapeAttempt(player)
 
   // Return all Experience Cards to discard
@@ -518,6 +528,24 @@ export function completeAdventure(
       ? `${player.name} completes repeated escape adventure ${adventureId} without rewards.`
       : `${player.name} completes adventure ${adventureId}!`,
   )
+
+  if (escaped) {
+    newState.gameOver = true
+    newState.winnerId = player.id
+    newState.gameLog.push(
+      `${player.name} escapes the Lost World from ${adventure.name} with ${player.victoryPoints} VP! Victory!`,
+    )
+  } else if (isEscapeCompletion) {
+    const requirement = ESCAPE_REQUIREMENTS[adventureId]
+    const missing: string[] = []
+    if (player.victoryPoints < 25) missing.push('25 VP')
+    if (!requirement.itemIds.some((itemId) => player.escapeItems.includes(itemId))) {
+      missing.push('the required escape item')
+    }
+    newState.gameLog.push(
+      `${player.name} cannot escape from ${requirement.landmarkName} yet (${missing.join(' and ')} required) and may retry the adventure.`,
+    )
+  }
 
   return newState
 }

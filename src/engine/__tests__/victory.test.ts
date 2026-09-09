@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   awardVP,
+  canEscapeFromAdventure,
   deductVP,
   getPlayerVP,
-  canAttemptEscape,
-  getEscapeItems,
-  checkVictory,
+  isEscapeAdventure,
 } from '../victory'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
 
@@ -80,128 +79,36 @@ describe('deductVP', () => {
 // Escape
 // ---------------------------------------------------------------------------
 
-describe('canAttemptEscape', () => {
-  it('returns true with 25+ VP and an escape item', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 25,
-      escapeItems: ['lostMap'],
-    })
-
-    expect(canAttemptEscape(state, 0)).toBe(true)
+describe('escape Adventure requirements', () => {
+  const player = (overrides: Partial<PlayerState>): PlayerState => ({
+    ...makeTestState().players[0],
+    ...overrides,
   })
 
-  it('returns false with < 25 VP', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 24,
-      escapeItems: ['lostMap'],
-    })
-
-    expect(canAttemptEscape(state, 0)).toBe(false)
+  it.each([
+    ['D', 'tarpaulin'],
+    ['D', 'evt_23'],
+    ['F', 'lostMap'],
+    ['F', 'evt_22'],
+    ['I', 'rope'],
+    ['I', 'evt_21'],
+  ] as const)('allows Adventure %s with its matching item %s', (adventureId, itemId) => {
+    expect(canEscapeFromAdventure(player({ victoryPoints: 25, escapeItems: [itemId] }), adventureId)).toBe(true)
   })
 
-  it('returns false with no escape items', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 30,
-      escapeItems: [],
-      eventCards: [],
-    })
-
-    expect(canAttemptEscape(state, 0)).toBe(false)
+  it('checks the score at completion', () => {
+    expect(canEscapeFromAdventure(player({ victoryPoints: 24, escapeItems: ['rope'] }), 'I')).toBe(false)
+    expect(canEscapeFromAdventure(player({ victoryPoints: 25, escapeItems: ['rope'] }), 'I')).toBe(true)
   })
 
-  it('returns true when escape item comes from event card', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 25,
-      escapeItems: ['evt_21'], // event card escape item
-    })
-
-    expect(canAttemptEscape(state, 0)).toBe(true)
-  })
-})
-
-describe('getEscapeItems', () => {
-  it('returns tile-discovery escape items', () => {
-    const player: PlayerState = {
-      ...makeTestState().players[0],
-      escapeItems: ['lostMap', 'tarpaulin'],
-    }
-
-    const items = getEscapeItems(player)
-    expect(items).toContain('lostMap')
-    expect(items).toContain('tarpaulin')
+  it('does not accept an item belonging to a different escape Adventure', () => {
+    expect(canEscapeFromAdventure(player({ victoryPoints: 30, escapeItems: ['lostMap'] }), 'I')).toBe(false)
   })
 
-  it('returns event card escape items from escapeItems array', () => {
-    const player: PlayerState = {
-      ...makeTestState().players[0],
-      escapeItems: ['evt_21'],
-    }
-
-    const items = getEscapeItems(player)
-    expect(items).toContain('evt_21')
-  })
-
-  it('returns combined items from both sources', () => {
-    const player: PlayerState = {
-      ...makeTestState().players[0],
-      escapeItems: ['rope', 'evt_22'],
-    }
-
-    const items = getEscapeItems(player)
-    expect(items).toHaveLength(2)
-    expect(items).toContain('rope')
-    expect(items).toContain('evt_22')
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Victory Check
-// ---------------------------------------------------------------------------
-
-describe('checkVictory', () => {
-  it('sets gameOver and winnerId when a player has escaped with 25+ VP', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 25,
-      escapeItems: ['lostMap'],
-    })
-    // Mark player as having escaped
-    state = { ...state, gameOver: false, winnerId: null }
-    // Simulate escape completion by setting a flag
-    state = withPlayer(state, 0, { pawnHexId: 'escaped' })
-
-    const result = checkVictory(state)
-    expect(result.gameOver).toBe(true)
-    expect(result.winnerId).toBe(0)
-  })
-
-  it('does not set gameOver if no player has escaped', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 30,
-      escapeItems: ['lostMap'],
-      pawnHexId: 'camp',
-    })
-
-    const result = checkVictory(state)
-    expect(result.gameOver).toBe(false)
-    expect(result.winnerId).toBeNull()
-  })
-
-  it('does not set gameOver if player escaped but has < 25 VP', () => {
-    let state = makeTestState()
-    state = withPlayer(state, 0, {
-      victoryPoints: 20,
-      escapeItems: ['lostMap'],
-      pawnHexId: 'escaped',
-    })
-
-    const result = checkVictory(state)
-    expect(result.gameOver).toBe(false)
-    expect(result.winnerId).toBeNull()
+  it('recognizes only the three escape Adventures', () => {
+    expect(isEscapeAdventure('D')).toBe(true)
+    expect(isEscapeAdventure('F')).toBe(true)
+    expect(isEscapeAdventure('I')).toBe(true)
+    expect(isEscapeAdventure('C')).toBe(false)
   })
 })

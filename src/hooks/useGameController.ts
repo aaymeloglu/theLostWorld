@@ -72,7 +72,7 @@ export function useGameController(): GameController {
 
   const dispatch = useCallback((action: TurnAction) => {
     setGameState((prev) => {
-      if (!prev) return prev
+      if (!prev || prev.gameOver) return prev
       try {
         const next = advanceTurn(prev, action)
 
@@ -133,7 +133,7 @@ export function useGameController(): GameController {
 
   const rollDice = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'rollDice') return prev
+      if (!prev || prev.gameOver || prev.turnPhase !== 'rollDice') return prev
       const diceRoll = rollDiceEngine()
       try {
         const next = advanceTurn(prev, { type: 'rollDice', diceRoll })
@@ -153,7 +153,7 @@ export function useGameController(): GameController {
 
   const rollAdventureDie = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'adventure') return prev
+      if (!prev || prev.gameOver || prev.turnPhase !== 'adventure') return prev
       const dieRoll = rollSingleDie()
       try {
         const next = advanceTurn(prev, { type: 'rollAdventureDie', dieRoll })
@@ -173,7 +173,7 @@ export function useGameController(): GameController {
 
   const rollCombatCreatureDie = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'creatureRoll') return prev
+      if (!prev || prev.gameOver || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'creatureRoll') return prev
       const attack = prev.pendingCreatureAttack
       if (!attack) return prev
       const next = structuredClone(prev)
@@ -195,7 +195,7 @@ export function useGameController(): GameController {
 
   const fightCombat = useCallback((weaponChoices: WeaponChoice[]) => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'weaponSelect') return prev
+      if (!prev || prev.gameOver || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'weaponSelect') return prev
       let rifleCount = 0
       const validCount = weaponChoices.filter((w) => {
         if (w.type === 'rifle') {
@@ -227,7 +227,7 @@ export function useGameController(): GameController {
 
   const rollChaseDice = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
+      if (!prev || prev.gameOver || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
       const expeditionDieRoll = rollSingleDie()
       const creatureDieRoll = rollSingleDie()
       const prevChase = prev.chaseState
@@ -255,7 +255,7 @@ export function useGameController(): GameController {
 
   const autoResolveChase = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
+      if (!prev || prev.gameOver || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
       let current = prev
       let rounds = 0
       const maxRounds = 30

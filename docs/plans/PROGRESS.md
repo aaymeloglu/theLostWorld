@@ -51,7 +51,7 @@ Tracks completion status against the implementation plans:
 
 ## Phase 9: Victory and Escape
 - [x] Task 9.2: VP tracking
-- [ ] Task 9.1: Escape the Plateau — **the game currently cannot be won.** `checkVictory`/`attemptEscape` are dead code; `completeAdventure` never checks VP/escape items/escape frame; no game-over UI (→ Task 19.1)
+- [x] Task 9.1: Escape the Plateau — escape-frame completion checks chart-specific items and current VP; successful escape ends the game with a final-score UI
 
 ## Phase 10+11: React UI and Canvas Board
 - [x] App shell with menu/setup/playing views
@@ -106,7 +106,7 @@ Tracks completion status against the implementation plans:
 - [ ] Task 18.1: Generate adventure frame illustrations (~225 images)
 
 ## Phase 19: Integration & Wiring — [plan](./2026-07-11-integration-and-wiring.md)
-- [ ] Task 19.1: Victory & escape (game can be won; game-over UI)
+- [x] Task 19.1: Victory & escape (game can be won; game-over UI)
 - [ ] Task 19.2: Event-card resolution (pending events surface and resolve; deck conservation)
 - [ ] Task 19.3: Playing optional event cards (incl. escape items evt_21/22/23)
 - [ ] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)

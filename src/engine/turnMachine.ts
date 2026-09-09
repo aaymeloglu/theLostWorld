@@ -68,6 +68,9 @@ export function advanceTurn(
   action: TurnAction,
   random: RandomSource = Math.random,
 ): GameState {
+  if (state.gameOver) {
+    throw new Error('Cannot advance a game that is already over.')
+  }
   validateAction(state.turnPhase, action)
 
   const next = structuredClone(state)

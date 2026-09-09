@@ -136,4 +136,36 @@ describe('useGameController flow scenarios', () => {
     expect(result.current.gameState?.players[0].escapeItems).toContain('lostMap')
     expect(result.current.revealEvent?.title).toBe('Lost Map')
   })
+
+  it('stops dispatching turn actions after an escape victory', () => {
+    const { result } = renderHook(() => useGameController())
+
+    act(() => {
+      result.current.startGame({ playerCount: 1, aiPlayers: [] })
+    })
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.turnPhase = 'adventureEnd'
+    arranged.players[0].pawnHexId = 'pinnacle'
+    arranged.players[0].pawnInCamp = false
+    arranged.players[0].victoryPoints = 25
+    arranged.players[0].escapeItems = ['rope']
+    arranged.players[0].currentAdventure = 'I'
+    arranged.players[0].currentAdventureFrame = 14
+
+    act(() => {
+      result.current.loadGame(arranged)
+      result.current.dispatch({ type: 'endAdventure' })
+    })
+
+    expect(result.current.gameState?.gameOver).toBe(true)
+    const finished = result.current.gameState
+
+    act(() => {
+      result.current.dispatch({ type: 'endTurn' })
+      result.current.rollDice()
+    })
+
+    expect(result.current.gameState).toBe(finished)
+  })
 })

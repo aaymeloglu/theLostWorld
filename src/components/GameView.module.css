@@ -118,3 +118,88 @@
   margin: 8px 0;
   flex-shrink: 0;
 }
+
+.gameOverView {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px;
+  color: var(--color-dark-brown);
+  background:
+    radial-gradient(circle at top, rgba(230, 198, 118, 0.28), transparent 48%),
+    var(--color-parchment);
+}
+
+.gameOverCard {
+  width: min(620px, 100%);
+  padding: 40px;
+  text-align: center;
+  background: rgba(250, 241, 219, 0.94);
+  border: 3px double var(--color-gold);
+  border-radius: 6px;
+  box-shadow: 0 18px 50px rgba(50, 28, 8, 0.28);
+}
+
+.gameOverCard h1 {
+  margin: 10px 0 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(28px, 5vw, 46px);
+  line-height: 1.15;
+}
+
+.gameOverEyebrow {
+  font-family: var(--font-heading);
+  color: var(--color-danger-red);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.gameOverSummary {
+  margin: 0 0 28px;
+  font-size: 18px;
+}
+
+.finalScores {
+  width: 100%;
+  margin-bottom: 28px;
+  border-collapse: collapse;
+}
+
+.finalScores caption {
+  margin-bottom: 8px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+.finalScores th,
+.finalScores td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(90, 57, 22, 0.25);
+  text-align: left;
+}
+
+.finalScores th:last-child,
+.finalScores td:last-child {
+  text-align: right;
+}
+
+.finalScores tbody tr[data-winner='true'] {
+  color: var(--color-danger-red);
+  background: rgba(230, 198, 118, 0.2);
+}
+
+.backToMenuButton {
+  padding: 11px 24px;
+  color: var(--color-parchment);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  letter-spacing: 1px;
+  background: var(--color-dark-brown);
+  border: 1px solid var(--color-gold);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.backToMenuButton:hover {
+  background: var(--color-danger-red);
+}
