@@ -138,6 +138,7 @@ function App() {
           onDismissChaseResult={dismissChaseResult}
           onDispatch={dispatch}
           onLoadGame={loadGame}
+          onBackToMenu={handleBackToMenu}
         />
       )
   }

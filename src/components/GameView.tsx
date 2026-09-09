@@ -49,6 +49,7 @@ interface GameViewProps {
   onDismissChaseResult: () => void
   onDispatch: (action: TurnAction) => void
   onLoadGame?: (state: GameState) => void
+  onBackToMenu: () => void
 }
 
 export function GameView({
@@ -67,6 +68,7 @@ export function GameView({
   onDismissChaseResult,
   onDispatch,
   onLoadGame,
+  onBackToMenu,
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
@@ -167,6 +169,44 @@ export function GameView({
 
   const handleEndTurn = () => {
     onDispatch({ type: 'endTurn' })
+  }
+
+  if (gameState.gameOver) {
+    const winner = gameState.players.find((player) => player.id === gameState.winnerId)
+
+    return (
+      <main className={styles.gameOverView} aria-labelledby="game-over-title">
+        <section className={styles.gameOverCard}>
+          <span className={styles.gameOverEyebrow}>Expedition Complete</span>
+          <h1 id="game-over-title">{winner?.name ?? 'An expedition'} escaped the Lost World!</h1>
+          <p className={styles.gameOverSummary}>
+            {winner
+              ? `${winner.name} wins with ${winner.victoryPoints} Victory Points.`
+              : 'The game has ended.'}
+          </p>
+          <table className={styles.finalScores}>
+            <caption>Final scores</caption>
+            <thead>
+              <tr>
+                <th scope="col">Expedition</th>
+                <th scope="col">Victory Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gameState.players.map((player) => (
+                <tr key={player.id} data-winner={player.id === gameState.winnerId}>
+                  <th scope="row">{player.name}</th>
+                  <td>{player.victoryPoints}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button className={styles.backToMenuButton} onClick={onBackToMenu}>
+            Back to Main Menu
+          </button>
+        </section>
+      </main>
+    )
   }
 
   return (

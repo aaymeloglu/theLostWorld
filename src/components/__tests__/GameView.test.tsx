@@ -35,6 +35,7 @@ const combatNoops = {
   onAutoResolveChase: () => {},
   chaseResult: null,
   onDismissChaseResult: () => {},
+  onBackToMenu: () => {},
 }
 
 describe('GameView reveal banner', () => {
@@ -170,5 +171,41 @@ describe('GameView reveal banner', () => {
     expect(
       screen.queryByRole('button', { name: 'Have Adventure' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('renders only the final scores and menu control after the game is won', () => {
+    const onBackToMenu = vi.fn()
+    const finishedState = createInitialGameState({
+      playerCount: 2,
+      aiPlayers: [],
+      playerNames: ['Alice', 'Bob'],
+    })
+    finishedState.players[0].victoryPoints = 27
+    finishedState.players[1].victoryPoints = 18
+    finishedState.gameOver = true
+    finishedState.winnerId = 0
+
+    render(
+      <GameView
+        gameState={finishedState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+        {...combatNoops}
+        onBackToMenu={onBackToMenu}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Alice escaped the Lost World!' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Final scores' })).toBeInTheDocument()
+    expect(screen.getByText('27')).toBeInTheDocument()
+    expect(screen.queryByText('Board')).not.toBeInTheDocument()
+    expect(screen.queryByText('Actions')).not.toBeInTheDocument()
+
+    screen.getByRole('button', { name: 'Back to Main Menu' }).click()
+    expect(onBackToMenu).toHaveBeenCalledOnce()
   })
 })
