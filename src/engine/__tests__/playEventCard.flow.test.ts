@@ -24,11 +24,12 @@ function stateWithVinesCardAtPlantPatch(): GameState {
 function completePinnacleEscape(state: GameState): GameState {
   state.players[0].pawnHexId = 'pinnacle'
   state.players[0].victoryPoints = 25
+  state.players[0].experienceCards = ['exp_12']
   state.turnPhase = 'rollDice'
 
   state = advanceTurn(state, { type: 'skipToAdventure' })
   state = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 5 })
-  state = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 3 })
+  state = advanceTurn(state, { type: 'useAdventureExperienceCard', cardId: 'exp_12' })
   state = advanceTurn(state, { type: 'rollAdventureDie', dieRoll: 6 })
   return advanceTurn(state, { type: 'endAdventure' })
 }

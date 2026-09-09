@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { AdventureFrame } from '../engine/adventureData'
+import type { AdventureMoveRequirement } from '../engine/gameState'
 import { AdventureChartModal } from './AdventureChartModal'
 import styles from './AdventurePanel.module.css'
 
@@ -22,7 +23,9 @@ interface AdventurePanelProps {
   isActive: boolean
   isEnding?: boolean
   pauseForCombat?: boolean
+  pauseForChoice?: boolean
   experienceCards: AdventureCardOption[]
+  moveRequirement?: AdventureMoveRequirement
   usefulTools: ToolHint[]
   frames: AdventureFrame[]
   onStartAdventure: () => void
@@ -40,7 +43,9 @@ export function AdventurePanel({
   isActive,
   isEnding,
   pauseForCombat,
+  pauseForChoice,
   experienceCards,
+  moveRequirement,
   usefulTools,
   frames,
   onStartAdventure,
@@ -94,7 +99,7 @@ export function AdventurePanel({
             onError={() => setErrorSrc(artImageSrc)}
           />
         )}
-        {pauseForCombat ? (
+        {pauseForCombat || pauseForChoice ? (
           <>
             <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
             <p className={styles.description}>{description}</p>
@@ -111,13 +116,28 @@ export function AdventurePanel({
           <>
             <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
             <p className={styles.description}>{description}</p>
+            {moveRequirement && (
+              <p className={styles.requirement} role="status">
+                {moveRequirement === 'backward'
+                  ? 'Your next move must go backward.'
+                  : experienceCards.length > 0
+                    ? 'You must play an Experience Card for your next move.'
+                    : 'You have no Experience Card. Roll and lose 1 VP if possible.'}
+              </p>
+            )}
             <div className={styles.controls}>
-              <button
-                className={styles.primaryButton}
-                onClick={onRollAdventureDie}
-              >
-                Roll Adventure Die
-              </button>
+              {(moveRequirement !== 'experienceCard' || experienceCards.length === 0) && (
+                <button
+                  className={styles.primaryButton}
+                  onClick={onRollAdventureDie}
+                >
+                  {moveRequirement === 'backward'
+                    ? 'Roll to Move Backward'
+                    : moveRequirement === 'experienceCard'
+                      ? 'Roll Without a Card'
+                      : 'Roll Adventure Die'}
+                </button>
+              )}
               {experienceCards.length > 0 && (
                 <div className={styles.cardList}>
                   {experienceCards.map((card) => (
@@ -126,7 +146,9 @@ export function AdventurePanel({
                       className={styles.cardButton}
                       onClick={() => onUseExperienceCard(card.id)}
                     >
-                      {`${card.name} (${card.movementValue})`}
+                      {moveRequirement === 'backward'
+                        ? `Move Backward with ${card.name} (${card.movementValue})`
+                        : `${card.name} (${card.movementValue})`}
                     </button>
                   ))}
                 </div>

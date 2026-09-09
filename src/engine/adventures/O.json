@@ -42,11 +42,11 @@
       "description": "It's too quiet. Play Experience Card on next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "Three explorers move cautiously through a silent clearing, glancing around uneasily."
     },
@@ -114,7 +114,13 @@
       "description": "Tough going. Move backwards if without Machete.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "conditionalTool",
+          "requiredTool": "machete",
+          "ifAbsent": [
+            {
+              "type": "moveBackward"
+            }
+          ]
         }
       ],
       "action": {
@@ -224,11 +230,11 @@
       "description": "She's returning... Play Experience Card.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "Dense jungle foliage and a shadowy path suggest something large approaching."
     },

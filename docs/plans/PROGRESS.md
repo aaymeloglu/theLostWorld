@@ -3,7 +3,7 @@
 Tracks completion status against the implementation plans:
 - Phases 1-14: [original plan](./2026-03-13-implementation-plan.md)
 - Phases 15-18: [remaining plan](./2026-03-15-remaining-implementation.md) (15 mostly done; 16-18 open)
-- Phase 19: [integration & wiring plan](./2026-07-11-integration-and-wiring.md) (open — start here for gameplay work)
+- Phase 19: [integration & wiring plan](./2026-07-11-integration-and-wiring.md) (complete)
 
 > **2026-07-11 correction:** a full audit ([bug audit](./2026-07-11-bug-audit.md)) found that
 > Phases 9, 12.3, and 13 — and parts of 7 and 8 — had their engine modules written and
@@ -87,7 +87,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 15.1: Fix creature home advantage in combat (printed and tile-revealed home landmarks)
 - [x] Task 15.2: Wire ally usage tracking in combat — Allies now last for the printed three battle uses
 - [x] Task 15.3: Extract adventure text from VASSAL images (15 adventures: A-O), with useful-tool tables and audited frame effects corrected (#59)
-- [ ] Task 15.4: Remaining adventure semantics: next-move requirements/penalties, explicit player choices, escape completion checks (→ Task 19.7, with the escape checks in Task 19.1)
+- [x] Task 15.4: Remaining adventure semantics: next-move requirements/penalties, explicit item/card choices, no-reward escape repeats, and escape completion checks
 
 ## Phase 16: Core Art Assets
 - [x] Creature icons (14 silhouettes) — generated via Nano Banana
@@ -114,7 +114,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
 - [x] Task 19.5: AI turn driver (seeded four-AI game runs through many rounds to a real escape victory without exceptions or stalls)
 - [x] Task 19.6: Solitaire wiring (turn clock, creature chart, volcano, tool-loss death, and distinct result UI)
-- [ ] Task 19.7: Remaining adventure semantics (next-move penalties and explicit player choices; no-VP repeats are fixed)
+- [x] Task 19.7: Remaining adventure semantics (backward/card-required moves, explicit loss/return choices, evt_08 movement choice, and no-VP repeats)
 
 ## Bug backlog
 

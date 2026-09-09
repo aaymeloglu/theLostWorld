@@ -82,11 +82,11 @@
       "description": "Rough waters ahead... Play Experience Card next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "A canoe tilts sharply in rough water as explorers cling to it."
     },

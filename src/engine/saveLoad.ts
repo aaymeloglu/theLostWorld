@@ -17,10 +17,10 @@ import { toAllyType } from './allies'
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
 export const MAX_SLOTS = 5
-// Version 3 records the terminal game outcome used by solitaire loss/tie UI.
-// Version 2 uses the corrected physical plateau coordinates and Tool marker IDs
-// and can be upgraded safely; earlier versions cannot be mapped to that board.
-export const SAVE_SCHEMA_VERSION = 3
+// Version 4 records deferred Adventure movement and choice state. Versions 2
+// and 3 use the corrected physical board and can be upgraded safely; earlier
+// versions cannot be mapped to that board.
+export const SAVE_SCHEMA_VERSION = 4
 
 export interface SaveSlotInfo {
   slotNumber: number
@@ -62,6 +62,7 @@ const TURN_PHASES: TurnPhase[] = [
   'chase',
   'adventure',
   'adventureEnd',
+  'resolveAdventure',
   'resolveEvent',
   'endTurn',
 ]
@@ -139,6 +140,9 @@ function isValidPlayer(value: unknown): value is PlayerState {
     && typeof value.lostTurn === 'boolean'
     && (value.currentAdventure === null || typeof value.currentAdventure === 'string')
     && typeof value.currentAdventureFrame === 'number'
+    && (value.adventureMoveRequirement === null
+      || value.adventureMoveRequirement === 'backward'
+      || value.adventureMoveRequirement === 'experienceCard')
     && typeof value.turnsSinceStart === 'number'
 }
 
@@ -173,6 +177,7 @@ export function isValidGameState(value: unknown): value is GameState {
     && isNullableRecord(value.pendingExpeditionCombat)
     && isNullableRecord(value.pendingEventResolution)
     && isNullablePhase(value.pendingEventResumePhase)
+    && isNullableRecord(value.pendingAdventureResolution)
     && typeof value.gameOver === 'boolean'
     && (value.winnerId === null || typeof value.winnerId === 'number')
     && (value.gameOutcome === null || value.gameOutcome === 'victory'
@@ -231,8 +236,27 @@ function migrateLegacyState(value: unknown): GameState | null {
   return isValidGameState(migrated) ? migrated : null
 }
 
+function migrateVersionedState(value: unknown, version: 2 | 3): unknown {
+  if (!isRecord(value)) return value
+  const players = Array.isArray(value.players)
+    ? value.players.map((player) => isRecord(player)
+      ? { ...player, adventureMoveRequirement: null }
+      : player)
+    : value.players
+  return {
+    ...value,
+    players,
+    pendingAdventureResolution: null,
+    gameOutcome: version === 2
+      ? value.gameOver === true && typeof value.winnerId === 'number'
+        ? 'victory'
+        : null
+      : value.gameOutcome,
+  }
+}
+
 function decodeState(value: unknown, version: number | null): LoadGameResult {
-  if (version !== null && version !== SAVE_SCHEMA_VERSION && version !== 2) {
+  if (version !== null && version !== SAVE_SCHEMA_VERSION && version !== 2 && version !== 3) {
     return {
       state: null,
       error: version > SAVE_SCHEMA_VERSION
@@ -243,13 +267,8 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
 
   const state = version === null
     ? migrateLegacyState(value)
-    : version === 2 && isRecord(value)
-      ? {
-        ...value,
-        gameOutcome: value.gameOver === true && typeof value.winnerId === 'number'
-          ? 'victory'
-          : null,
-      }
+    : version === 2 || version === 3
+      ? migrateVersionedState(value, version)
       : value
   if (!isValidGameState(state)) {
     return { state: null, error: 'This save is corrupt or incompatible.' }

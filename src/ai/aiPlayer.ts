@@ -301,12 +301,68 @@ export function chooseAIAction(
         : null
     }
     case 'adventure':
+      if (
+        player.adventureMoveRequirement === 'experienceCard' &&
+        player.experienceCards.length > 0
+      ) {
+        return {
+          type: 'useAdventureExperienceCard',
+          cardId: player.experienceCards[0],
+        }
+      }
       return { type: 'rollAdventureDie', dieRoll: rollSingleDie(random) }
     case 'adventureEnd':
       return { type: 'endAdventure' }
     case 'resolveEvent': {
       const action = choosePendingEventAction(state, random)
       return action ? { type: 'resolveEvent', action } : null
+    }
+    case 'resolveAdventure': {
+      const resolution = state.pendingAdventureResolution
+      if (!resolution) return null
+      const resolvingPlayer = state.players[resolution.playerIndex]
+      if (resolution.kind === 'loseAdventureItem') {
+        const cardId = resolution.itemTypes.includes('experienceCard')
+          ? resolvingPlayer.experienceCards[0]
+          : undefined
+        if (cardId) {
+          return {
+            type: 'resolveAdventureChoice',
+            action: {
+              type: 'resolveAdventureItemLoss',
+              itemType: 'experienceCard',
+              itemId: cardId,
+            },
+          }
+        }
+        const toolId = resolution.itemTypes.includes('tool')
+          ? resolvingPlayer.tools[0]
+          : undefined
+        return toolId
+          ? {
+            type: 'resolveAdventureChoice',
+            action: {
+              type: 'resolveAdventureItemLoss',
+              itemType: 'tool',
+              itemId: toolId,
+            },
+          }
+          : null
+      }
+      const cardId = resolvingPlayer.experienceCards[0]
+      return {
+        type: 'resolveAdventureChoice',
+        action: cardId
+          ? {
+            type: 'resolveAdventureCardOrCamp',
+            choice: 'playExperienceCard',
+            cardId,
+          }
+          : {
+            type: 'resolveAdventureCardOrCamp',
+            choice: 'returnToCamp',
+          },
+      }
     }
     case 'combat':
       return chooseCombatAction(state, ai, random)

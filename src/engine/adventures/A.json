@@ -61,11 +61,11 @@
       "description": "Ugh-marsh gas! Play Experience Card for next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "Close-up of an explorer covering her nose and mouth from foul swamp fumes."
     },
@@ -139,6 +139,11 @@
             {
               "type": "moveForward",
               "frames": 2
+            }
+          ],
+          "ifAbsent": [
+            {
+              "type": "moveBackward"
             }
           ]
         }

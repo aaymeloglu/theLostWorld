@@ -14,7 +14,12 @@ import {
   type AdventureFrame,
 } from './adventureData'
 import { getHex, isWaterHex } from './hexMap'
-import { drawEventCardInPlace, drawExperienceCardInPlace } from './cards'
+import {
+  drawEventCardInPlace,
+  drawExperienceCardInPlace,
+  getExperienceCard,
+  playExperienceCard,
+} from './cards'
 import { removeToolOrEndSolitaire, loseAmmoOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import type { RandomSource } from './utils'
@@ -186,6 +191,8 @@ export function startAdventure(
   // Set adventure state
   newPlayer.currentAdventure = adventureId
   newPlayer.currentAdventureFrame = 0 // will advance on first movement
+  newPlayer.adventureMoveRequirement = null
+  newState.pendingAdventureResolution = null
   newState.turnPhase = 'adventure'
 
   newState.gameLog.push(
@@ -207,6 +214,137 @@ export interface AdvanceAdventureResult {
   frame: AdventureFrame | null
   exitedAdventure: boolean
   startedCombat: boolean
+}
+
+export type AdventureMoveSource = 'die' | 'experienceCard' | 'eventCard'
+
+export type PendingAdventureResolutionAction =
+  | {
+    type: 'resolveAdventureItemLoss'
+    itemType: 'tool' | 'experienceCard'
+    itemId: string
+    itemIndex?: number
+  }
+  | {
+    type: 'resolveAdventureCardOrCamp'
+    choice: 'playExperienceCard'
+    cardId: string
+  }
+  | {
+    type: 'resolveAdventureCardOrCamp'
+    choice: 'returnToCamp'
+  }
+
+/**
+ * Apply a player-selected Adventure move while honoring the instruction left
+ * by the current frame. The requirement is consumed exactly once.
+ */
+export function performAdventureMove(
+  state: GameState,
+  playerIndex: number,
+  movement: number,
+  source: AdventureMoveSource,
+  random: RandomSource = Math.random,
+): AdvanceAdventureResult {
+  const prepared = structuredClone(state)
+  const player = prepared.players[playerIndex]
+  let signedMovement = movement
+
+  if (player.adventureMoveRequirement === 'backward') {
+    signedMovement = -movement
+    player.adventureMoveRequirement = null
+    prepared.gameLog.push(`${player.name}'s next Adventure move is backward.`)
+  } else if (player.adventureMoveRequirement === 'experienceCard') {
+    if (source !== 'experienceCard') {
+      if (player.experienceCards.length > 0) {
+        throw new Error('An Experience Card must be played for this Adventure move')
+      }
+      const previousVP = player.victoryPoints
+      player.victoryPoints = Math.max(0, previousVP - 1)
+      prepared.gameLog.push(
+        previousVP > 0
+          ? `${player.name} has no Experience Card to play and loses 1 VP.`
+          : `${player.name} has no Experience Card or VP to lose.`,
+      )
+    }
+    player.adventureMoveRequirement = null
+  }
+
+  return advanceAdventure(prepared, playerIndex, signedMovement, random)
+}
+
+/** Resolve the explicit choice imposed by an Adventure frame. */
+export function resolvePendingAdventure(
+  state: GameState,
+  action: PendingAdventureResolutionAction,
+  random: RandomSource = Math.random,
+): GameState {
+  const resolution = state.pendingAdventureResolution
+  if (!resolution) throw new Error('No pending Adventure resolution to resolve')
+
+  const next = structuredClone(state)
+  const player = next.players[resolution.playerIndex]
+
+  if (resolution.kind === 'loseAdventureItem') {
+    if (action.type !== 'resolveAdventureItemLoss') {
+      throw new Error(`Action ${action.type} does not match the pending Adventure item loss`)
+    }
+    if (!resolution.itemTypes.includes(action.itemType)) {
+      throw new Error(`Cannot lose ${action.itemType} for this Adventure instruction`)
+    }
+    if (action.itemType === 'tool') {
+      const itemIndex = action.itemIndex ?? player.tools.indexOf(action.itemId)
+      if (player.tools[itemIndex] !== action.itemId) {
+        throw new Error(`Player does not have tool ${action.itemId}`)
+      }
+      removeToolOrEndSolitaire(next, resolution.playerIndex, action.itemId, itemIndex)
+      next.gameLog.push(`${player.name} chooses to lose ${action.itemId}.`)
+    } else {
+      const cardIndex = action.itemIndex ?? player.experienceCards.indexOf(action.itemId)
+      if (cardIndex === -1) {
+        throw new Error(`Player does not have Experience Card ${action.itemId}`)
+      }
+      const [cardId] = player.experienceCards.splice(cardIndex, 1)
+      next.experienceDiscard.push(cardId)
+      next.gameLog.push(`${player.name} chooses to lose ${getExperienceCard(cardId).name}.`)
+    }
+    next.pendingAdventureResolution = null
+    if (!next.gameOver) next.turnPhase = resolution.resumePhase
+    return next
+  }
+
+  if (action.type !== 'resolveAdventureCardOrCamp') {
+    throw new Error(`Action ${action.type} does not match the pending Adventure choice`)
+  }
+  if (action.choice === 'returnToCamp') {
+    next.pendingAdventureResolution = null
+    exitCurrentAdventureInPlace(next, resolution.playerIndex)
+    player.pawnHexId = 'camp'
+    player.pawnInCamp = true
+    next.turnPhase = 'endTurn'
+    next.gameLog.push(`${player.name} returns to Camp rather than play an Experience Card.`)
+    return next
+  }
+
+  if (!player.experienceCards.includes(action.cardId)) {
+    throw new Error(`Player does not have Experience Card ${action.cardId}`)
+  }
+  next.pendingAdventureResolution = null
+  next.turnPhase = 'adventure'
+  const movement = getExperienceCard(action.cardId).movementValue
+  const afterCard = playExperienceCard(
+    next,
+    resolution.playerIndex,
+    action.cardId,
+    'movement',
+  )
+  return performAdventureMove(
+    afterCard,
+    resolution.playerIndex,
+    movement,
+    'experienceCard',
+    random,
+  ).state
 }
 
 /**
@@ -268,6 +406,53 @@ export function advanceAdventure(
   return result
 }
 
+function queueAdventureItemLoss(
+  state: GameState,
+  playerIndex: number,
+  frameNumber: number,
+  itemTypes: Array<'tool' | 'experienceCard'>,
+): void {
+  const player = state.players[playerIndex]
+  const hasEligibleItem = itemTypes.some((itemType) =>
+    itemType === 'tool'
+      ? player.tools.length > 0
+      : player.experienceCards.length > 0,
+  )
+
+  if (hasEligibleItem) {
+    state.pendingAdventureResolution = {
+      kind: 'loseAdventureItem',
+      adventureId: player.currentAdventure!,
+      frameNumber,
+      playerIndex,
+      itemTypes,
+      resumePhase: 'adventure',
+    }
+    state.turnPhase = 'resolveAdventure'
+    return
+  }
+
+  if (itemTypes.length === 1 && itemTypes[0] === 'tool') {
+    const result = removeToolOrEndSolitaire(state, playerIndex)
+    state.gameLog.push(
+      result.kind === 'vp'
+        ? `${player.name} has no Tool to lose and loses 1 VP`
+        : result.kind === 'killed'
+          ? `${player.name}'s adventure ends in disaster`
+          : `${player.name} has no Tool or VP to lose`,
+    )
+    return
+  }
+
+  const previousVP = player.victoryPoints
+  player.victoryPoints = Math.max(0, previousVP - 1)
+  state.gameLog.push(
+    previousVP > 0
+      ? `${player.name} has no eligible item to lose and loses 1 VP`
+      : `${player.name} has no eligible item or VP to lose`,
+  )
+}
+
 /**
  * Resolve the action on a frame.
  */
@@ -327,31 +512,11 @@ function resolveFrameAction(
         break
 
       case 'loseItem':
-        if (effect.itemType === 'tool') {
-          // Rule 16.3: no tool → lose a VP; keeps rifle/ammo in sync (#63/#64).
-          const result = removeToolOrEndSolitaire(state, playerIndex)
-          state.gameLog.push(
-            result.kind === 'tool'
-              ? `${player.name} loses tool: ${result.toolId}`
-              : result.kind === 'vp'
-                ? `${player.name} has no tool to lose and loses 1 VP`
-                : result.kind === 'killed'
-                  ? `${player.name}'s adventure ends in disaster`
-                : `${player.name} has nothing to lose`,
-          )
-        } else if (effect.itemType === 'experienceCard') {
-          if (player.experienceCards.length > 0) {
-            const lost = player.experienceCards.shift()!
-            state.experienceDiscard.push(lost)
-            state.gameLog.push(`${player.name} loses an Experience Card`)
-          } else if (player.victoryPoints > 0) {
-            // Rule 16.3 fallback (#63).
-            player.victoryPoints -= 1
-            state.gameLog.push(`${player.name} has no Experience Card to lose and loses 1 VP`)
-          }
-        } else if (effect.itemType === 'vp') {
+        if (effect.itemType === 'vp') {
           player.victoryPoints = Math.max(0, player.victoryPoints - 1)
           state.gameLog.push(`${player.name} loses 1 VP`)
+        } else {
+          queueAdventureItemLoss(state, playerIndex, frame.number, [effect.itemType])
         }
         break
 
@@ -369,9 +534,27 @@ function resolveFrameAction(
         break
 
       case 'moveBackward':
-        state.gameLog.push(
-          `${player.name} must move backward ${effect.frames} frames`,
-        )
+        player.adventureMoveRequirement = 'backward'
+        state.gameLog.push(`${player.name} must move backward on the next Adventure move`)
+        break
+
+      case 'requireExperienceCard':
+        player.adventureMoveRequirement = 'experienceCard'
+        state.gameLog.push(`${player.name} must play an Experience Card on the next Adventure move`)
+        break
+
+      case 'chooseLoseItem':
+        queueAdventureItemLoss(state, playerIndex, frame.number, effect.itemTypes)
+        break
+
+      case 'playExperienceCardOrReturnToCamp':
+        state.pendingAdventureResolution = {
+          kind: 'playExperienceOrReturnToCamp',
+          adventureId: player.currentAdventure!,
+          frameNumber: frame.number,
+          playerIndex,
+        }
+        state.turnPhase = 'resolveAdventure'
         break
 
       case 'moveForward':
@@ -449,6 +632,22 @@ function resolveFrameAction(
   }
 
   if (state.pendingEventResolution) {
+    return {
+      state,
+      frame,
+      exitedAdventure: false,
+      startedCombat,
+    }
+  }
+
+  if (state.pendingAdventureResolution) {
+    if (
+      state.pendingAdventureResolution.kind === 'loseAdventureItem' &&
+      (shouldExit || shouldComplete) &&
+      !startedCombat
+    ) {
+      state.pendingAdventureResolution.resumePhase = 'adventureEnd'
+    }
     return {
       state,
       frame,
@@ -584,6 +783,8 @@ export function completeAdventure(
   // Clear adventure state
   player.currentAdventure = null
   player.currentAdventureFrame = 0
+  player.adventureMoveRequirement = null
+  newState.pendingAdventureResolution = null
   if (completedFrame?.returnToCampOnComplete) {
     player.pawnHexId = 'camp'
     player.pawnInCamp = true

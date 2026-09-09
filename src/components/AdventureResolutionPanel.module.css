@@ -1,0 +1,56 @@
+.backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(20, 12, 3, 0.76);
+}
+
+.panel {
+  width: min(620px, 100%);
+  padding: 28px;
+  color: var(--color-dark-brown);
+  background: var(--color-parchment-light);
+  border: 3px double var(--color-danger-red);
+  border-radius: 5px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.42);
+}
+
+.panel h2 {
+  margin: 4px 0 12px;
+  font-family: var(--font-heading);
+  font-size: 30px;
+}
+
+.eyebrow {
+  color: var(--color-danger-red);
+  font-family: var(--font-heading);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.rules {
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+.choices button {
+  padding: 9px 12px;
+  color: var(--color-parchment-light);
+  font-family: var(--font-heading);
+  background: var(--color-dark-brown);
+  border: 1px solid var(--color-gold);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.choices button:hover {
+  background: var(--color-danger-red);
+}

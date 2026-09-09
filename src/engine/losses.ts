@@ -22,15 +22,25 @@ export type ToolLossResult =
  * tool is absent the player loses a VP instead, or ignores the order if they
  * have none (rule 16.3, #63).
  */
-export function removeToolOrVP(player: PlayerState, toolId?: string): ToolLossResult {
-  const index = toolId !== undefined
-    ? player.tools.indexOf(toolId)
-    : (player.tools.length > 0 ? 0 : -1)
+export function removeToolOrVP(
+  player: PlayerState,
+  toolId?: string,
+  toolIndex?: number,
+): ToolLossResult {
+  const index = toolIndex !== undefined
+    ? toolIndex
+    : toolId !== undefined
+      ? player.tools.indexOf(toolId)
+      : (player.tools.length > 0 ? 0 : -1)
 
-  if (index !== -1) {
+  if (index >= 0 && index < player.tools.length) {
+    const rifleIndex = player.tools
+      .slice(0, index)
+      .filter((candidate) => candidate === 'rifle')
+      .length
     const removed = player.tools.splice(index, 1)[0]
-    if (removed === 'rifle' && player.rifleAmmo.length > 0) {
-      player.rifleAmmo.pop()
+    if (removed === 'rifle' && rifleIndex < player.rifleAmmo.length) {
+      player.rifleAmmo.splice(rifleIndex, 1)
     }
     return { kind: 'tool', toolId: removed }
   }
@@ -50,6 +60,7 @@ export function removeToolOrEndSolitaire(
   state: GameState,
   playerIndex: number,
   toolId?: string,
+  toolIndex?: number,
 ): ToolLossResult {
   const player = state.players[playerIndex]
   if (state.solitaire && player.tools.length === 0) {
@@ -61,7 +72,7 @@ export function removeToolOrEndSolitaire(
     )
     return { kind: 'killed' }
   }
-  return removeToolOrVP(player, toolId)
+  return removeToolOrVP(player, toolId, toolIndex)
 }
 
 /**

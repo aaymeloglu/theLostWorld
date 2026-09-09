@@ -131,11 +131,11 @@
       "description": "Avoid an Apeman-Indian skirmish... Move backwards on next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "moveBackward"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "moveBackward"
       },
       "artDescription": "A lone explorer sprints across grassland, escaping conflict beyond the frame."
     },

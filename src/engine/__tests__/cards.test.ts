@@ -7,6 +7,7 @@ import {
   drawExperienceCard,
   drawExperienceCardInPlace,
   drawEventCard,
+  canPlayEventCard,
   playExperienceCard,
   playEventCard,
   resolvePendingEvent,
@@ -890,6 +891,25 @@ describe('playEventCard', () => {
 
     expect(() => playEventCard(state, 0, 'evt_08')).toThrow(
       'Card can only be played in the Lava Pit adventure',
+    )
+  })
+
+  it('does not let evt_08 bypass a required Adventure Experience Card move', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_08'],
+      experienceCards: ['exp_01'],
+      currentAdventure: 'G',
+      currentAdventureFrame: 3,
+      adventureMoveRequirement: 'experienceCard',
+      pawnHexId: 'landmark-lava-pit',
+      pawnInCamp: false,
+    })
+    state.turnPhase = 'adventure'
+
+    expect(canPlayEventCard(state, 0, 'evt_08')).toBe(false)
+    expect(() => playEventCard(state, 0, 'evt_08')).toThrow(
+      'An Experience Card must be played',
     )
   })
 

@@ -137,6 +137,26 @@ describe('Save/Load Engine', () => {
 
       expect(result.error).toBeNull()
       expect(result.state?.gameOutcome).toBe('victory')
+      expect(result.state?.pendingAdventureResolution).toBeNull()
+      expect(result.state?.players[0].adventureMoveRequirement).toBeNull()
+    })
+
+    it('migrates version 3 saves to the deferred Adventure fields', () => {
+      const version3State = JSON.parse(JSON.stringify(makeTestState()))
+      delete version3State.pendingAdventureResolution
+      for (const player of version3State.players) {
+        delete player.adventureMoveRequirement
+      }
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify({
+        version: 3,
+        state: version3State,
+      }))
+
+      const result = loadAutoSaveResult(storage)
+
+      expect(result.error).toBeNull()
+      expect(result.state?.pendingAdventureResolution).toBeNull()
+      expect(result.state?.players[0].adventureMoveRequirement).toBeNull()
     })
   })
 

@@ -80,11 +80,11 @@
       "description": "Sight a Stegosaurus family. Play an Experience Card next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "Three explorers watch a distant stegosaurus family grazing across the open meadow."
     },

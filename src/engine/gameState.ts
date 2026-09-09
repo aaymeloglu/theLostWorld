@@ -23,6 +23,7 @@ export type TurnPhase =
   | 'chase'              // Chase Track sequence
   | 'adventure'          // Currently in an Adventure
   | 'adventureEnd'       // Landed on exit/complete frame, awaiting player acknowledgement
+  | 'resolveAdventure'   // An Adventure frame is awaiting a player choice
   | 'resolveEvent'       // An immediate Event Card is awaiting required input
   | 'endTurn'            // Cleanup, advance to next player
 
@@ -40,6 +41,7 @@ export type PlayerColor = 'red' | 'blue' | 'green' | 'yellow'
 
 export type AllyType = 'indianAlly' | 'apemenAlly'
 export type TrackDirection = 1 | -1
+export type AdventureMoveRequirement = 'backward' | 'experienceCard' | null
 
 export const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
 
@@ -71,6 +73,7 @@ export interface PlayerState {
   lostTurn: boolean              // flipped on side, skip next turn
   currentAdventure: string | null  // adventure chart ID if in adventure
   currentAdventureFrame: number    // 0 if not in adventure
+  adventureMoveRequirement: AdventureMoveRequirement
   completedAdventures: string[]    // adventure IDs completed (can't repeat)
   turnsSinceStart: number          // for solitaire tracking
   cornersUnlocked: number[]        // corner indices the player has passed through (each can be passed only once)
@@ -164,6 +167,22 @@ export type PendingEventResolution =
     playerIndex: number
   }
 
+export type PendingAdventureResolution =
+  | {
+    kind: 'loseAdventureItem'
+    adventureId: string
+    frameNumber: number
+    playerIndex: number
+    itemTypes: Array<'tool' | 'experienceCard'>
+    resumePhase: 'adventure' | 'adventureEnd'
+  }
+  | {
+    kind: 'playExperienceOrReturnToCamp'
+    adventureId: string
+    frameNumber: number
+    playerIndex: number
+  }
+
 // --- Game State ---
 
 export interface GameState {
@@ -193,6 +212,7 @@ export interface GameState {
   pendingExpeditionCombat: PendingExpeditionCombat | null
   pendingEventResolution: PendingEventResolution | null
   pendingEventResumePhase: TurnPhase | null
+  pendingAdventureResolution: PendingAdventureResolution | null
   gameOver: boolean
   winnerId: number | null
   gameOutcome: GameOutcome
@@ -284,6 +304,7 @@ export function createInitialGameState(
     lostTurn: false,
     currentAdventure: null,
     currentAdventureFrame: 0,
+    adventureMoveRequirement: null,
     completedAdventures: [],
     turnsSinceStart: 0,
     cornersUnlocked: [],
@@ -344,6 +365,7 @@ export function createInitialGameState(
     pendingExpeditionCombat: null,
     pendingEventResolution: null,
     pendingEventResumePhase: null,
+    pendingAdventureResolution: null,
     gameOver: false,
     winnerId: null,
     gameOutcome: null,

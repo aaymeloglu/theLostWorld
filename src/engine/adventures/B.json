@@ -155,11 +155,11 @@
       "description": "Frightening noises scare you. Move backwards next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "moveBackward"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "moveBackward"
       },
       "artDescription": "A canoe swings away as a sudden disturbance erupts beside the explorers."
     },

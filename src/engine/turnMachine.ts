@@ -6,7 +6,15 @@
  */
 
 import type { GameState, TurnPhase } from './gameState'
-import { advanceAdventure, completeAdventure, exitAdventure, getAvailableAdventureId, startAdventure } from './adventures'
+import {
+  completeAdventure,
+  exitAdventure,
+  getAvailableAdventureId,
+  performAdventureMove,
+  resolvePendingAdventure,
+  startAdventure,
+  type PendingAdventureResolutionAction,
+} from './adventures'
 import { ADVENTURES } from './adventureData'
 import {
   drawEventCardInPlace,
@@ -60,6 +68,7 @@ export type TurnAction =
   | { type: 'skipToAdventure' }
   | { type: 'rollAdventureDie'; dieRoll: number }
   | { type: 'useAdventureExperienceCard'; cardId: string }
+  | { type: 'resolveAdventureChoice'; action: PendingAdventureResolutionAction }
   | { type: 'revealCreatureStrength'; dieRoll: number }
   | {
     type: 'resolveCombat'
@@ -102,6 +111,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   skipToAdventure: ['rollDice'],
   rollAdventureDie: ['adventure'],
   useAdventureExperienceCard: ['adventure'],
+  resolveAdventureChoice: ['resolveAdventure'],
   revealCreatureStrength: ['combat'],
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
@@ -158,6 +168,9 @@ export function advanceTurn(
   }
   if (state.pendingEventResolution && action.type !== 'resolveEvent') {
     throw new Error('The pending Event Card must be resolved before taking another action.')
+  }
+  if (state.pendingAdventureResolution && action.type !== 'resolveAdventureChoice') {
+    throw new Error('The pending Adventure choice must be resolved before taking another action.')
   }
   validateAction(state.turnPhase, action)
 
@@ -278,10 +291,11 @@ export function advanceTurn(
       if (action.dieRoll < 1 || action.dieRoll > 6) {
         throw new Error(`Adventure die roll must be between 1 and 6, got ${action.dieRoll}`)
       }
-      const result = advanceAdventure(
+      const result = performAdventureMove(
         state,
         next.currentPlayerIndex,
         action.dieRoll,
+        'die',
         random,
       )
       result.state.gameLog.push(
@@ -298,14 +312,18 @@ export function advanceTurn(
         action.cardId,
         'movement',
       )
-      const result = advanceAdventure(
+      const result = performAdventureMove(
         stateAfterCard,
         next.currentPlayerIndex,
         movement,
+        'experienceCard',
         random,
       )
       return result.state
     }
+
+    case 'resolveAdventureChoice':
+      return resolvePendingAdventure(state, action.action, random)
 
     case 'resolveCombat': {
       const attack = state.pendingCreatureAttack
@@ -553,10 +571,11 @@ export function advanceTurn(
         resumed.gameLog.push(
           `${resumed.players[resolution.playerIndex].name} uses Expert Geologist to move ${action.action.frames} adventure frames.`,
         )
-        return advanceAdventure(
+        return performAdventureMove(
           resumed,
           resolution.playerIndex,
           action.action.frames,
+          'eventCard',
           random,
         ).state
       }

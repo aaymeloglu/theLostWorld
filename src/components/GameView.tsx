@@ -33,6 +33,7 @@ import { getAvailableAdventureId } from '../engine/adventures'
 import { canPlayEventCardNow, getExperienceCard } from '../engine/cards'
 import { canDeclareExpeditionAttack, isCreatureAtHome } from '../engine/combat'
 import { EventResolutionPanel } from './EventResolutionPanel'
+import { AdventureResolutionPanel } from './AdventureResolutionPanel'
 import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
@@ -101,14 +102,15 @@ export function GameView({
   const activeAdventureId = currentPlayer.currentAdventure
   const inAdventurePhase = gameState.turnPhase === 'adventure'
   const inAdventureEnd = gameState.turnPhase === 'adventureEnd'
+  const inAdventureResolution = gameState.turnPhase === 'resolveAdventure'
   const inAdventureCombat = gameState.turnPhase === 'combat' && activeAdventureId != null
-  const showAdventurePanel = inAdventurePhase || inAdventureEnd || inAdventureCombat
+  const showAdventurePanel = inAdventurePhase || inAdventureEnd || inAdventureResolution || inAdventureCombat
   const availableAdventureId = gameState.turnPhase === 'rollDice'
     ? getAvailableAdventureId(gameState, gameState.currentPlayerIndex)
     : null
   const visibleAdventureId = showAdventurePanel ? activeAdventureId : availableAdventureId
   const visibleAdventure = visibleAdventureId ? getAdventure(visibleAdventureId) : null
-  const currentFrame = (inAdventurePhase || inAdventureEnd || inAdventureCombat) && activeAdventureId && currentPlayer.currentAdventureFrame > 0
+  const currentFrame = (inAdventurePhase || inAdventureEnd || inAdventureResolution || inAdventureCombat) && activeAdventureId && currentPlayer.currentAdventureFrame > 0
     ? visibleAdventure?.frames[currentPlayer.currentAdventureFrame - 1] ?? null
     : null
   const adventureCards = currentPlayer.experienceCards.map((cardId) => {
@@ -330,7 +332,9 @@ export function GameView({
             isActive={inAdventurePhase}
             isEnding={inAdventureEnd}
             pauseForCombat={inAdventureCombat}
+            pauseForChoice={inAdventureResolution}
             experienceCards={adventureCards}
+            moveRequirement={currentPlayer.adventureMoveRequirement}
             frames={visibleAdventure.frames}
             usefulTools={(visibleAdventure.usefulTools ?? []).map((toolId) => {
               const tool = TOOLS[toolId as keyof typeof TOOLS]
@@ -466,6 +470,14 @@ export function GameView({
           onResolve={(action) => onDispatch({ type: 'resolveEvent', action })}
         />
       )}
+
+      {gameState.pendingAdventureResolution && (
+        <AdventureResolutionPanel
+          key={`${gameState.pendingAdventureResolution.adventureId}-${gameState.pendingAdventureResolution.frameNumber}`}
+          gameState={gameState}
+          onResolve={(action) => onDispatch({ type: 'resolveAdventureChoice', action })}
+        />
+      )}
     </div>
   )
 }
@@ -480,6 +492,7 @@ function formatPhase(phase: string): string {
     chase: 'Chase',
     adventure: 'Adventure',
     adventureEnd: 'Adventure End',
+    resolveAdventure: 'Resolve Adventure',
     resolveEvent: 'Resolve Event Card',
     endTurn: 'End Turn',
   }
