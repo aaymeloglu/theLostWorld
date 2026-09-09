@@ -121,6 +121,23 @@ describe('Save/Load Engine', () => {
       expect(result.state).toBeNull()
       expect(result.error).toMatch(/unsupported format/i)
     })
+
+    it('migrates version 2 saves to the explicit game outcome field', () => {
+      const state = makeTestState()
+      state.gameOver = true
+      state.winnerId = 0
+      const version2State = JSON.parse(JSON.stringify(state))
+      delete version2State.gameOutcome
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify({
+        version: 2,
+        state: version2State,
+      }))
+
+      const result = loadAutoSaveResult(storage)
+
+      expect(result.error).toBeNull()
+      expect(result.state?.gameOutcome).toBe('victory')
+    })
   })
 
   describe('saveToSlot', () => {

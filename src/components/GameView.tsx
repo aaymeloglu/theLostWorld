@@ -16,6 +16,7 @@ import {
   isClimbTreePhase as computeIsClimbTreePhase,
   isMoveCreaturePhase as computeIsMoveCreaturePhase,
   getEffectiveValidHexMoves,
+  getGameOverCopy,
   routeHexClick,
   planResolveTrackAction,
   type ClimbTreePeek,
@@ -35,6 +36,7 @@ import { EventResolutionPanel } from './EventResolutionPanel'
 import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
+import { getForcedCreatureChoice } from '../engine/solitaire'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -134,6 +136,13 @@ export function GameView({
           : [],
       )
     : []
+  const requiresSolitaireCreatureChoice = Boolean(
+    gameState.solitaire &&
+    gameState.turnPhase === 'moveOnTrack' &&
+    gameState.currentDiceRoll &&
+    gameState.currentDiceRoll[0] + gameState.currentDiceRoll[1] === 10 &&
+    getForcedCreatureChoice(gameState) === null,
+  )
 
   const isClimbTreePhase = computeIsClimbTreePhase(gameState, currentPlayer)
   const isMoveCreaturePhase = computeIsMoveCreaturePhase(gameState, currentPlayer)
@@ -144,9 +153,15 @@ export function GameView({
   )
 
   const handleTrackSquareClick = (index: number) => {
-    if (gameState.turnPhase === 'moveOnTrack') {
+    if (gameState.turnPhase === 'moveOnTrack' && !requiresSolitaireCreatureChoice) {
       onDispatch({ type: 'moveOnTrack', targetSquare: index })
     }
+  }
+
+  const handleSolitaireCreatureChoice = (choice: 'indians' | 'apemen') => {
+    const targetSquare = validTrackMoves[0]
+    if (targetSquare === undefined) return
+    onDispatch({ type: 'moveOnTrack', targetSquare, solitaireCreatureChoice: choice })
   }
 
   const handleHexClick = useCallback((hexId: string) => {
@@ -231,18 +246,14 @@ export function GameView({
   }
 
   if (gameState.gameOver) {
-    const winner = gameState.players.find((player) => player.id === gameState.winnerId)
+    const outcomeCopy = getGameOverCopy(gameState)
 
     return (
       <main className={styles.gameOverView} aria-labelledby="game-over-title">
         <section className={styles.gameOverCard}>
-          <span className={styles.gameOverEyebrow}>Expedition Complete</span>
-          <h1 id="game-over-title">{winner?.name ?? 'An expedition'} escaped the Lost World!</h1>
-          <p className={styles.gameOverSummary}>
-            {winner
-              ? `${winner.name} wins with ${winner.victoryPoints} Victory Points.`
-              : 'The game has ended.'}
-          </p>
+          <span className={styles.gameOverEyebrow}>{outcomeCopy.eyebrow}</span>
+          <h1 id="game-over-title">{outcomeCopy.title}</h1>
+          <p className={styles.gameOverSummary}>{outcomeCopy.summary}</p>
           <table className={styles.finalScores}>
             <caption>Final scores</caption>
             <thead>
@@ -394,6 +405,8 @@ export function GameView({
         onResolveTrackAction={handleResolveTrackAction}
         onEndTurn={handleEndTurn}
         diceRoll={gameState.currentDiceRoll}
+        requiresSolitaireCreatureChoice={requiresSolitaireCreatureChoice}
+        onSolitaireCreatureChoice={handleSolitaireCreatureChoice}
         isClimbTree={isClimbTreePhase}
         climbTreePeek={climbTreePeek}
         trackSquareType={getSquare(currentPlayer.movementTrackPosition).type}

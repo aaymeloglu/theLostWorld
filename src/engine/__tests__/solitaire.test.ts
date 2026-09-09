@@ -118,6 +118,21 @@ describe('applySolitaireCreatureMovement — creature placement', () => {
 // ---------------------------------------------------------------------------
 
 describe('creature movement direction', () => {
+  it('keeps die directions fixed when some edge neighbors are missing', () => {
+    expect(getHexInDirection('hex_5_-3', 1)).toBeNull()
+    expect(getHexInDirection('hex_5_-3', 6)).toBe('hex_5_-2')
+  })
+
+  it('turns one hexside right at the plateau edge and continues moving', () => {
+    let state = makeSolitaireState()
+    state.creaturePositions.pterodactyl = 'hex_5_-3'
+    state = equipPlayer(state, 0, { pawnHexId: 'camp', pawnInCamp: true })
+
+    const result = applySolitaireCreatureMovement(state, 2, false, 1, 1)
+
+    expect(result.creaturePositions.pterodactyl).toBe('hex_5_-2')
+  })
+
   it('getHexInDirection returns a neighbor for valid direction', () => {
     const wateringPlace = getHexesByLandmarkId('wateringPlace')
     const neighbors = getNeighbors(wateringPlace.id)
@@ -157,6 +172,21 @@ describe('creature movement direction', () => {
 // ---------------------------------------------------------------------------
 
 describe('creature attacks player on entering hex', () => {
+  it('starts a complete combat interaction when already in the player hex', () => {
+    let state = makeSolitaireState()
+    state.creaturePositions.pterodactyl = 'wateringPlace'
+    state = equipPlayer(state, 0, {
+      pawnHexId: 'wateringPlace',
+      pawnInCamp: false,
+    })
+
+    const result = applySolitaireCreatureMovement(state, 2)
+
+    expect(result.pendingCreatureAttack).toEqual({ creatureId: 'pterodactyl', playerIndex: 0 })
+    expect(result.combatSubPhase).toBe('creatureRoll')
+    expect(result.combatResumePhase).toBe('resolveTrackAction')
+  })
+
   it('triggers combat when creature enters player hex', () => {
     let state = makeSolitaireState()
     const wateringPlace = getHexesByLandmarkId('wateringPlace')
@@ -351,6 +381,33 @@ describe('applySolitaireTurnLoss', () => {
 // ---------------------------------------------------------------------------
 
 describe('Move a Creature square — creature moves toward player', () => {
+  it('ignores unexplored sites and other creatures while pathing', () => {
+    let state = makeSolitaireState()
+    const wateringPlace = getHexesByLandmarkId('wateringPlace')
+    const target = getNeighbors(wateringPlace.id).find(
+      (hexId) => hexId in state.unexploredTileAssignments,
+    )!
+    state.creaturePositions.pterodactyl = wateringPlace.id
+    state.creaturePositions.ankylosaurus = target
+    state = equipPlayer(state, 0, { pawnHexId: target, pawnInCamp: false })
+
+    const result = applySolitaireCreatureMovement(state, 2, true, 1, 1)
+
+    expect(result.creaturePositions.pterodactyl).toBe(target)
+    expect(result.pendingCreatureAttack?.creatureId).toBe('pterodactyl')
+  })
+
+  it('stops as close as possible when a creature may not enter Central Lake', () => {
+    let state = makeSolitaireState()
+    state.creaturePositions.tyrannosaurus = 'hex_-1_0'
+    state = equipPlayer(state, 0, { pawnHexId: 'centralLake', pawnInCamp: false })
+
+    const result = applySolitaireCreatureMovement(state, 8, true, 1, 6)
+
+    expect(result.creaturePositions.tyrannosaurus).not.toBe('centralLake')
+    expect(result.pendingCreatureAttack).toBeNull()
+  })
+
   it('creature moves toward player when on Move a Creature square', () => {
     let state = makeSolitaireState()
     const wateringPlace = getHexesByLandmarkId('wateringPlace')

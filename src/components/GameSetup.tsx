@@ -52,6 +52,7 @@ export function GameSetup({ onStart, onBack }: GameSetupProps) {
       playerCount,
       aiPlayers,
       playerNames: names.slice(0, playerCount),
+      solitaire: playerCount === 1,
     })
   }
 

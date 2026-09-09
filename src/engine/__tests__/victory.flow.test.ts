@@ -31,6 +31,7 @@ describe('victory and escape flow', () => {
 
     expect(finished.gameOver).toBe(true)
     expect(finished.winnerId).toBe(0)
+    expect(finished.gameOutcome).toBe('victory')
     expect(finished.players[0].currentAdventure).toBeNull()
     expect(finished.gameLog.at(-1)).toContain('escapes the Lost World')
   })
@@ -51,6 +52,7 @@ describe('victory and escape flow', () => {
 
     expect(state.gameOver).toBe(true)
     expect(state.winnerId).toBe(0)
+    expect(state.gameOutcome).toBe('victory')
   })
 
   it.each([

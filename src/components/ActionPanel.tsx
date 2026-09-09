@@ -42,6 +42,8 @@ interface ActionPanelProps {
   onResolveTrackAction: () => void
   onEndTurn: () => void
   diceRoll: [number, number] | null
+  requiresSolitaireCreatureChoice?: boolean
+  onSolitaireCreatureChoice?: (choice: 'indians' | 'apemen') => void
   isClimbTree?: boolean
   climbTreePeek?: ClimbTreePeek | null
   trackSquareType?: MovementTrackSquareType
@@ -239,6 +241,8 @@ export function ActionPanel({
   onResolveTrackAction,
   onEndTurn,
   diceRoll,
+  requiresSolitaireCreatureChoice,
+  onSolitaireCreatureChoice,
   isClimbTree,
   climbTreePeek,
   trackSquareType,
@@ -266,6 +270,27 @@ export function ActionPanel({
         return <MovementRoll player={currentPlayer} onRoll={onRollDice} />
 
       case 'moveOnTrack':
+        if (requiresSolitaireCreatureChoice) {
+          return (
+            <div className={styles.combatPanel}>
+              <div className={styles.instruction}>
+                A roll of 10 lets you choose which group moves before resolving the square.
+              </div>
+              <button
+                className={styles.actionButton}
+                onClick={() => onSolitaireCreatureChoice?.('indians')}
+              >
+                Move Indians
+              </button>
+              <button
+                className={styles.actionButton}
+                onClick={() => onSolitaireCreatureChoice?.('apemen')}
+              >
+                Move Apemen
+              </button>
+            </div>
+          )
+        }
         return (
           <div className={styles.instruction}>
             Select your destination on the movement track

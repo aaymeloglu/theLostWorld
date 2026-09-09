@@ -20,6 +20,54 @@ export interface MoveCreatureSelection {
   targetHex?: string
 }
 
+export interface GameOverCopy {
+  eyebrow: string
+  title: string
+  summary: string
+}
+
+export function getGameOverCopy(gameState: GameState): GameOverCopy {
+  const winner = gameState.players.find((player) => player.id === gameState.winnerId)
+  const explorer = gameState.players[0]
+  const explorerName = explorer?.name ?? 'The expedition'
+  const outcome = gameState.gameOutcome ?? (winner ? 'victory' : null)
+
+  switch (outcome) {
+    case 'solitaireEscapeTie':
+      return {
+        eyebrow: 'Expedition Survives',
+        title: `${explorerName} escaped with their life!`,
+        summary: `${explorerName} escapes before the plateau is destroyed with ${explorer?.victoryPoints ?? 0} Victory Points. The solitaire game ends in a tie.`,
+      }
+    case 'solitaireTurnLimitDefeat':
+      return {
+        eyebrow: 'Expedition Lost',
+        title: 'The 40-turn limit has elapsed.',
+        summary: `${explorerName} did not escape before time ran out.`,
+      }
+    case 'solitaireVolcanoDefeat':
+      return {
+        eyebrow: 'Plateau Destroyed',
+        title: 'The Lost World has been destroyed!',
+        summary: `The volcano erupts before ${explorerName} can escape.`,
+      }
+    case 'solitaireExpeditionKilled':
+      return {
+        eyebrow: 'Expedition Lost',
+        title: `${explorerName}'s expedition has been killed.`,
+        summary: 'With no Tool available to sacrifice, the expedition could not survive.',
+      }
+    default:
+      return {
+        eyebrow: 'Expedition Complete',
+        title: `${winner?.name ?? 'An expedition'} escaped the Lost World!`,
+        summary: winner
+          ? `${winner.name} wins with ${winner.victoryPoints} Victory Points.`
+          : 'The game has ended.',
+      }
+  }
+}
+
 export function isClimbTreePhase(
   gameState: GameState,
   currentPlayer: PlayerState,
@@ -37,6 +85,7 @@ export function isMoveCreaturePhase(
 ): boolean {
   return (
     gameState.turnPhase === 'resolveTrackAction' &&
+    !gameState.solitaire &&
     !currentPlayer.pawnInCamp &&
     getSquare(currentPlayer.movementTrackPosition).type === 'moveCreature'
   )

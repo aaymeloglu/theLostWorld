@@ -15,7 +15,7 @@ import {
 } from './adventureData'
 import { getHex, isWaterHex } from './hexMap'
 import { drawEventCardInPlace, drawExperienceCardInPlace } from './cards'
-import { removeToolOrVP, loseAmmoOrVP } from './losses'
+import { removeToolOrEndSolitaire, loseAmmoOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import type { RandomSource } from './utils'
 import {
@@ -329,12 +329,14 @@ function resolveFrameAction(
       case 'loseItem':
         if (effect.itemType === 'tool') {
           // Rule 16.3: no tool → lose a VP; keeps rifle/ammo in sync (#63/#64).
-          const result = removeToolOrVP(player)
+          const result = removeToolOrEndSolitaire(state, playerIndex)
           state.gameLog.push(
             result.kind === 'tool'
               ? `${player.name} loses tool: ${result.toolId}`
               : result.kind === 'vp'
                 ? `${player.name} has no tool to lose and loses 1 VP`
+                : result.kind === 'killed'
+                  ? `${player.name}'s adventure ends in disaster`
                 : `${player.name} has nothing to lose`,
           )
         } else if (effect.itemType === 'experienceCard') {
@@ -549,7 +551,18 @@ export function completeAdventure(
   const adventure = ADVENTURES[adventureId]
   const completedFrame = adventure.frames[player.currentAdventureFrame - 1]
   const isEscapeCompletion = Boolean(completedFrame?.isEscapeFrame) && isEscapeAdventure(adventureId)
-  const escaped = isEscapeCompletion && canEscapeFromAdventure(player, adventureId)
+  const hasEscapeItem = isEscapeCompletion && isEscapeAdventure(adventureId) &&
+    ESCAPE_REQUIREMENTS[adventureId].itemIds.some((itemId) => player.escapeItems.includes(itemId))
+  const escapedWithLife = Boolean(
+    isEscapeCompletion &&
+    newState.solitaire &&
+    newState.volcanoActive &&
+    player.victoryPoints < 25 &&
+    hasEscapeItem,
+  )
+  const escaped = isEscapeCompletion && (
+    canEscapeFromAdventure(player, adventureId) || escapedWithLife
+  )
 
   const repeatedEscapeAttempt = isRepeatEscapeAttempt(player)
 
@@ -591,10 +604,11 @@ export function completeAdventure(
 
   if (escaped) {
     newState.gameOver = true
-    newState.winnerId = player.id
-    newState.gameLog.push(
-      `${player.name} escapes the Lost World from ${adventure.name} with ${player.victoryPoints} VP! Victory!`,
-    )
+    newState.winnerId = escapedWithLife ? null : player.id
+    newState.gameOutcome = escapedWithLife ? 'solitaireEscapeTie' : 'victory'
+    newState.gameLog.push(escapedWithLife
+      ? `${player.name} escapes the erupting Lost World with ${player.victoryPoints} VP and survives with a tie.`
+      : `${player.name} escapes the Lost World from ${adventure.name} with ${player.victoryPoints} VP! Victory!`)
   } else if (isEscapeCompletion) {
     const requirement = ESCAPE_REQUIREMENTS[adventureId]
     const missing: string[] = []

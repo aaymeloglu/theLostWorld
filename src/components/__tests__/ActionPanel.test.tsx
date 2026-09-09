@@ -11,6 +11,22 @@ const requiredProps = {
 }
 
 describe('ActionPanel combat entry actions', () => {
+  it('collects the solitaire Creature Chart choice for a roll of 10', () => {
+    const onSolitaireCreatureChoice = vi.fn()
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="moveOnTrack"
+        diceRoll={[4, 6]}
+        requiresSolitaireCreatureChoice
+        onSolitaireCreatureChoice={onSolitaireCreatureChoice}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move Apemen' }))
+    expect(onSolitaireCreatureChoice).toHaveBeenCalledWith('apemen')
+  })
+
   it('offers the Bamboo Brake Bow and Experience Card specials in creature combat', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     const player = state.players[0]

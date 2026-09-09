@@ -73,8 +73,8 @@ Tracks completion status against the implementation plans:
 - [x] Task 12.3: AI turn integration — the controller schedules one state-machine action at a time with readable delays and stale-timer/StrictMode guards; AI decisions cover adventures, Events, optional cards, creature and expedition combat, loot, and chases
 
 ## Phase 13: Solitaire Variant
-- [ ] Task 13.1: Solitaire rules (40 turns, volcano, tool-loss death) — turn counter advances, but the solitaire module still has zero callers (→ Task 19.6)
-- [ ] Task 13.2: Creature autonomous movement with directional dice — unwired, and has known latent bugs (direction mapping, right-turn deflection, §17.5 attacks) (→ Task 19.6)
+- [x] Task 13.1: Solitaire rules (40-turn clock, free extra turns, counted lost turns, Lava Pit-gated volcano, under-25 tie escape, tool-loss death)
+- [x] Task 13.2: Creature autonomous movement with directional dice (fixed axial directions, right-turn deflection, species terrain rules, and staged attacks)
 
 ## Phase 14: Save/Load
 - [x] Auto-save to localStorage after every action
@@ -113,7 +113,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 19.3: Playing optional event cards (incl. escape items evt_21/22/23)
 - [x] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
 - [x] Task 19.5: AI turn driver (seeded four-AI game runs through many rounds to a real escape victory without exceptions or stalls)
-- [ ] Task 19.6: Solitaire wiring (turn clock, creature chart, volcano, tool-loss death)
+- [x] Task 19.6: Solitaire wiring (turn clock, creature chart, volcano, tool-loss death, and distinct result UI)
 - [ ] Task 19.7: Remaining adventure semantics (next-move penalties and explicit player choices; no-VP repeats are fixed)
 
 ## Bug backlog

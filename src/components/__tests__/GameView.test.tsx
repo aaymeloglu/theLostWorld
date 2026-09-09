@@ -228,6 +228,38 @@ describe('GameView reveal banner', () => {
     expect(onBackToMenu).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['solitaireEscapeTie', 'Alice escaped with their life!', /ends in a tie/i],
+    ['solitaireVolcanoDefeat', 'The Lost World has been destroyed!', /volcano erupts/i],
+    ['solitaireExpeditionKilled', "Alice's expedition has been killed.", /no Tool available/i],
+    ['solitaireTurnLimitDefeat', 'The 40-turn limit has elapsed.', /time ran out/i],
+  ] as const)('renders the %s solitaire result', (gameOutcome, heading, summary) => {
+    const finishedState = createInitialGameState({
+      playerCount: 1,
+      aiPlayers: [],
+      playerNames: ['Alice'],
+      solitaire: true,
+    })
+    finishedState.gameOver = true
+    finishedState.gameOutcome = gameOutcome
+
+    render(
+      <GameView
+        gameState={finishedState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+        {...combatNoops}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.getByText(summary)).toBeInTheDocument()
+  })
+
   it('surfaces a pending Event Card and dispatches its chosen resolution', () => {
     const onDispatch = vi.fn()
     const pendingState = createInitialGameState({ playerCount: 2, aiPlayers: [] })

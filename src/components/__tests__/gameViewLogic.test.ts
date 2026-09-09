@@ -5,6 +5,7 @@ import {
   isClimbTreePhase,
   isMoveCreaturePhase,
   getEffectiveValidHexMoves,
+  getGameOverCopy,
   routeHexClick,
   planResolveTrackAction,
 } from '../gameViewLogic'
@@ -81,6 +82,42 @@ describe('isMoveCreaturePhase', () => {
       pawnInCamp: false,
     })
     expect(isMoveCreaturePhase(state, player)).toBe(false)
+  })
+
+  it('is false in solitaire because movement is resolved from the dice chart', () => {
+    const { state, player } = makeState({
+      turnPhase: 'resolveTrackAction',
+      position: MOVE_CREATURE_INDEX,
+      pawnInCamp: false,
+    })
+    state.solitaire = true
+
+    expect(isMoveCreaturePhase(state, player)).toBe(false)
+  })
+})
+
+describe('getGameOverCopy', () => {
+  it('describes a normal winner', () => {
+    const { state } = makeState()
+    state.gameOver = true
+    state.winnerId = state.players[0].id
+    state.gameOutcome = 'victory'
+    state.players[0].victoryPoints = 25
+
+    expect(getGameOverCopy(state)).toEqual({
+      eyebrow: 'Expedition Complete',
+      title: `${state.players[0].name} escaped the Lost World!`,
+      summary: `${state.players[0].name} wins with 25 Victory Points.`,
+    })
+  })
+
+  it('distinguishes the solitaire turn-limit defeat', () => {
+    const { state } = makeState()
+    state.gameOver = true
+    state.solitaire = true
+    state.gameOutcome = 'solitaireTurnLimitDefeat'
+
+    expect(getGameOverCopy(state).title).toBe('The 40-turn limit has elapsed.')
   })
 })
 

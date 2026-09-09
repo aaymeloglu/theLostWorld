@@ -12,7 +12,7 @@ import eventCardsData from './eventCards.json'
 import { initializeChase } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { expandToolMarker, SELECTABLE_TOOLS, type ToolId } from './tools'
-import { removeToolOrVP } from './losses'
+import { removeToolOrEndSolitaire, removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
 import { grantAlly, removeAlly } from './allies'
@@ -594,6 +594,10 @@ export function resolvePendingEvent(
         if (hasNonWeaponTool) {
           throw new Error(`Player does not have non-weapon tool ${action.toolId}`)
         }
+        if (player.tools.length === 0) {
+          removeToolOrEndSolitaire(newState, resolution.playerIndex)
+          return finishResolution()
+        }
         player.victoryPoints = Math.max(0, player.victoryPoints - 1)
         return finishResolution()
       }
@@ -628,7 +632,8 @@ export function resolvePendingEvent(
         if (!action.lostToolId && player.tools.length > 0) {
           throw new Error('A Tool must be lost after losing or tying the battle')
         }
-        removeToolOrVP(player, action.lostToolId)
+        removeToolOrEndSolitaire(newState, resolution.playerIndex, action.lostToolId)
+        if (newState.gameOver) return finishResolution()
         sendPlayerToCamp(newState, resolution.playerIndex, true)
         newState.turnPhase = 'endTurn'
       }
@@ -1269,7 +1274,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       break
     case 'loseTool':
       // Rule 16.3: no tool → lose a VP; keeps rifle/ammo in sync (#63/#64).
-      removeToolOrVP(player)
+      removeToolOrEndSolitaire(state, playerIndex)
       break
     case 'returnToCamp':
       sendPlayerToCamp(state, playerIndex, false)
@@ -1289,8 +1294,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       exitCurrentAdventureInPlace(state, playerIndex)
       break
     case 'volcanoErupts':
-      // For solitaire: set a tight turn limit
-      state.maxTurns = Math.min(state.maxTurns, state.turnNumber + 5)
+      if (state.solitaire) state.volcanoActive = true
       break
     case 'adventureMoveBonus':
       player.nextAdventureMoveBonus = {
@@ -1322,6 +1326,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       if (!sourceHex) {
         break
       }
+      if (state.solitaire) state.volcanoActive = true
       for (const [expeditionIndex, expedition] of state.players.entries()) {
         if (!expedition.pawnInCamp && hexDistance(expedition.pawnHexId, sourceHex) <= card.effect.radius) {
           sendPlayerToCamp(state, expeditionIndex, true)
