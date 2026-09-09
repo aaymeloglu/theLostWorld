@@ -10,10 +10,14 @@
  */
 
 import type { GameState } from '../engine/gameState'
-import type { WeaponChoice } from '../engine/combat'
+import {
+  getExpeditionCombatDiceCount,
+  getExpeditionCombatLootOptions,
+  type WeaponChoice,
+} from '../engine/combat'
 import type { TrackActionChoice } from '../engine/trackActions'
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
-import { rollDice } from '../engine/dice'
+import { rollDice, rollSingleDie } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import {
   getEffectivePlateauMovementAllowance,
@@ -23,8 +27,21 @@ import {
 import { getSquare } from '../engine/board'
 import { getValidCreatureMoveTargets } from '../engine/creatureMovement'
 import { getAvailableAdventureId } from '../engine/adventures'
+import { ADVENTURES } from '../engine/adventureData'
 import type { RandomSource } from '../engine/utils'
 import { getInteractionPlayerIndex } from '../engine/interaction'
+import {
+  canPlayEventCardNow,
+  type PendingEventResolutionAction,
+} from '../engine/cards'
+import { CREATURES } from '../engine/creatures'
+import { SELECTABLE_TOOLS, TOOLS, type ToolId } from '../engine/tools'
+import { HEX_MAP, hexDistance } from '../engine/hexMap'
+import {
+  ESCAPE_REQUIREMENTS,
+  canEscapeFromAdventure,
+  isEscapeAdventure,
+} from '../engine/victory'
 
 // ---------------------------------------------------------------------------
 // AIDecision interface
@@ -71,7 +88,23 @@ export class RandomAI implements AIDecision {
       throw new Error('RandomAI: no valid hexes to choose from')
     }
 
-    // Prefer unexplored hexes to reveal tiles
+    const player = state.players[state.currentPlayerIndex]
+    const adventureTargets = getStrategicAdventureTargets(state, state.currentPlayerIndex)
+    if (adventureTargets.length > 0) {
+      const distances = validHexes.map((hexId) => ({
+        hexId,
+        distance: Math.min(...adventureTargets.map((target) => hexDistance(hexId, target))),
+      }))
+      const nearestDistance = Math.min(...distances.map(({ distance }) => distance))
+      const nearest = distances
+        .filter(({ distance }) => distance === nearestDistance)
+        .map(({ hexId }) => hexId)
+      if (nearest.length > 0 && player) {
+        return nearest[Math.floor(this.random() * nearest.length)]
+      }
+    }
+
+    // Prefer unexplored hexes to reveal tiles when no known Adventure is a better goal.
     const unexplored = new Set(getHexesWithUnexploredTiles(state))
     const unexploredOptions = validHexes.filter((h) => unexplored.has(h))
 
@@ -107,8 +140,14 @@ export class RandomAI implements AIDecision {
   }
 
   chooseAdventureOrMove(state: GameState, playerIndex: number): 'adventure' | 'move' {
-    void state
-    void playerIndex
+    const adventureId = getAvailableAdventureId(state, playerIndex)
+    if (
+      adventureId &&
+      isEscapeAdventure(adventureId) &&
+      canEscapeFromAdventure(state.players[playerIndex], adventureId)
+    ) {
+      return 'adventure'
+    }
     // 30% chance to attempt adventure if available
     return this.random() < 0.3 ? 'adventure' : 'move'
   }
@@ -150,6 +189,37 @@ export class RandomAI implements AIDecision {
   }
 }
 
+function getAdventureHexes(state: GameState, adventureId: string): string[] {
+  const adventure = ADVENTURES[adventureId]
+  if (!adventure) return []
+  return Object.values(HEX_MAP)
+    .filter((hex) =>
+      hex.adventureChartId === adventureId ||
+      hex.id === adventure.landmarkId ||
+      state.revealedHexes[hex.id] === adventure.landmarkId,
+    )
+    .map((hex) => hex.id)
+}
+
+function getStrategicAdventureTargets(state: GameState, playerIndex: number): string[] {
+  const player = state.players[playerIndex]
+  if (!player) return []
+
+  if (player.victoryPoints >= 25) {
+    const escapeTargets = Object.keys(ESCAPE_REQUIREMENTS)
+      .filter((adventureId) =>
+        isEscapeAdventure(adventureId) &&
+        canEscapeFromAdventure(player, adventureId),
+      )
+      .flatMap((adventureId) => getAdventureHexes(state, adventureId))
+    if (escapeTargets.length > 0) return escapeTargets
+  }
+
+  return Object.keys(ADVENTURES)
+    .filter((adventureId) => !player.completedAdventures.includes(adventureId))
+    .flatMap((adventureId) => getAdventureHexes(state, adventureId))
+}
+
 // ---------------------------------------------------------------------------
 // AI Turn Execution
 // ---------------------------------------------------------------------------
@@ -174,6 +244,16 @@ export function chooseAIAction(
 ): TurnAction | null {
   const playerIndex = getInteractionPlayerIndex(state)
   const player = state.players[playerIndex]
+
+  if (!player) return null
+
+  const playableEventCard = player.eventCards.find((cardId) =>
+    canPlayEventCardNow(state, playerIndex, cardId) &&
+    canAIResolveEventCard(state, playerIndex, cardId),
+  )
+  if (playableEventCard) {
+    return { type: 'playEventCard', cardId: playableEventCard, playerIndex }
+  }
 
   switch (state.turnPhase) {
     case 'rollDice': {
@@ -213,6 +293,22 @@ export function chooseAIAction(
         ? { type: 'moveOnPlateau', targetHex: ai.chooseHexMove(state, validHexes) }
         : null
     }
+    case 'adventure':
+      return { type: 'rollAdventureDie', dieRoll: rollSingleDie(random) }
+    case 'adventureEnd':
+      return { type: 'endAdventure' }
+    case 'resolveEvent': {
+      const action = choosePendingEventAction(state, random)
+      return action ? { type: 'resolveEvent', action } : null
+    }
+    case 'combat':
+      return chooseCombatAction(state, ai, random)
+    case 'chase':
+      return {
+        type: 'advanceChase',
+        expeditionDieRoll: rollSingleDie(random),
+        creatureDieRoll: rollSingleDie(random),
+      }
     case 'endTurn':
       return { type: 'endTurn' }
     default:
@@ -220,20 +316,222 @@ export function chooseAIAction(
   }
 }
 
-/** Execute supported AI actions until the turn ends or a decision is not implemented. */
+/** Avoid playing an optional card if its resulting choice has no legal AI resolution. */
+function canAIResolveEventCard(
+  state: GameState,
+  playerIndex: number,
+  cardId: string,
+): boolean {
+  if (cardId !== 'evt_22') return true
+  const player = state.players[playerIndex]
+  return !player.allies.includes('apemenAlly') || player.tools.length > 0
+}
+
+function choosePendingEventAction(
+  state: GameState,
+  random: RandomSource,
+): PendingEventResolutionAction | null {
+  const resolution = state.pendingEventResolution
+  if (!resolution) return null
+  const player = state.players[resolution.playerIndex]
+
+  switch (resolution.kind) {
+    case 'summonDefenderCreature':
+      return {
+        type: 'resolveSummonDefenderCreature',
+        defenderCreatureId: Object.keys(CREATURES)[0],
+        outcome: 'win',
+      }
+    case 'gainChosenToolAtHex':
+      return { type: 'resolveGainChosenToolAtHex', toolId: SELECTABLE_TOOLS[0] }
+    case 'choiceLoseExperienceOrReturnToCamp':
+      return player.experienceCards.length > 0
+        ? {
+          type: 'resolveChoiceLoseExperienceOrReturnToCamp',
+          choice: 'loseExperienceCard',
+          experienceCardId: player.experienceCards[0],
+        }
+        : {
+          type: 'resolveChoiceLoseExperienceOrReturnToCamp',
+          choice: 'returnToCamp',
+        }
+    case 'choiceReturnToCampOrBattleCreature':
+      return {
+        type: 'resolveChoiceReturnToCampOrBattleCreature',
+        choice: 'returnToCamp',
+      }
+    case 'interveneInAllyBattle':
+      return {
+        type: 'resolveInterveneInAllyBattle',
+        chosenSide: player.allies.includes('apemenAlly') ? 'apemen' : 'indians',
+        outcome: 'win',
+      }
+    case 'forcedCreatureBattleLoseFutureAlliance':
+      return { type: 'resolveForcedCreatureBattleLoseFutureAlliance', outcome: 'win' }
+    case 'loseNonWeaponTool':
+      return {
+        type: 'resolveLoseNonWeaponTool',
+        toolId: player.tools.find((toolId) => TOOLS[toolId as ToolId]?.category === 'tool') ?? '',
+      }
+    case 'aidIndiansUnderAttack':
+      return {
+        type: 'resolveAidIndiansUnderAttack',
+        creatureId: 'pterodactyl',
+        outcome: 'win',
+      }
+    case 'choiceReturnToCampOrRollEncounter':
+      return {
+        type: 'resolveChoiceReturnToCampOrRollEncounter',
+        choice: 'rollEncounter',
+        dieRoll: rollSingleDie(random),
+      }
+    case 'peekUnexploredSites':
+      return {
+        type: 'resolvePeekUnexploredSites',
+        hexIds: Object.keys(state.unexploredTileAssignments)
+          .filter((hexId) => !(hexId in state.revealedHexes))
+          .slice(0, 5),
+      }
+    case 'randomLoseVP':
+      return { type: 'resolveRandomLoseVP', dieRoll: rollSingleDie(random) }
+    case 'stealFromExpedition': {
+      const targetPlayerIndex = state.players.findIndex((target, targetIndex) =>
+        targetIndex !== resolution.playerIndex &&
+        !target.pawnInCamp &&
+        target.pawnHexId === player.pawnHexId,
+      )
+      if (targetPlayerIndex === -1) return null
+      const target = state.players[targetPlayerIndex]
+      const stolenEscapeItemId = target.escapeItems[0]
+      const stolenToolId = target.tools.find(
+        (toolId) => TOOLS[toolId as ToolId]?.category === 'tool',
+      )
+      return {
+        type: 'resolveStealFromExpedition',
+        targetPlayerIndex,
+        vpRoll: rollSingleDie(random),
+        ...(stolenEscapeItemId
+          ? { stolenEscapeItemId }
+          : stolenToolId
+            ? { stolenToolId }
+            : {}),
+      }
+    }
+    case 'forcedExpeditionMovement':
+      return { type: 'resolveForcedExpeditionMovement', targetHex: player.pawnHexId }
+    case 'chooseAdventureMove':
+      return { type: 'resolveChooseAdventureMove', frames: resolution.maxFrames }
+    case 'rescueIndianPrince':
+      return {
+        type: 'resolveRescueIndianPrince',
+        outcome: 'win',
+        ...(player.allies.includes('apemenAlly') && player.tools.length > 0
+          ? { tradedToolId: player.tools[0] as ToolId }
+          : {}),
+      }
+  }
+}
+
+function chooseExpeditionWeapons(
+  state: GameState,
+  ai: AIDecision,
+  playerIndex: number,
+): WeaponChoice[] {
+  // Gas Bombs affect creatures only and are illegal in expedition combat.
+  return ai.chooseCombatWeapons(state, playerIndex).filter((choice) => choice.type !== 'gasBomb')
+}
+
+function rollCombatDice(weaponChoices: WeaponChoice[], random: RandomSource): number[] {
+  return Array.from(
+    { length: getExpeditionCombatDiceCount(weaponChoices) },
+    () => rollSingleDie(random),
+  )
+}
+
+function chooseCombatAction(
+  state: GameState,
+  ai: AIDecision,
+  random: RandomSource,
+): TurnAction | null {
+  const expeditionCombat = state.pendingExpeditionCombat
+  if (expeditionCombat) {
+    switch (expeditionCombat.subPhase) {
+      case 'attackerWeapons':
+        return {
+          type: 'selectExpeditionAttackerWeapons',
+          weaponChoices: chooseExpeditionWeapons(state, ai, expeditionCombat.attackerIndex),
+        }
+      case 'defenderWeapons': {
+        const defenderWeapons = chooseExpeditionWeapons(
+          state,
+          ai,
+          expeditionCombat.defenderIndex,
+        )
+        return {
+          type: 'resolveExpeditionCombat',
+          defenderWeapons,
+          attackerDice: rollCombatDice(expeditionCombat.attackerWeapons, random),
+          defenderDice: rollCombatDice(defenderWeapons, random),
+        }
+      }
+      case 'loot': {
+        const loserIndex = expeditionCombat.result?.loserIndex
+        if (loserIndex == null) return null
+        const options = getExpeditionCombatLootOptions(state, loserIndex)
+        return options.length > 0
+          ? { type: 'chooseExpeditionCombatLoot', choice: options[0] }
+          : null
+      }
+      case 'result':
+        return { type: 'continueExpeditionCombat' }
+    }
+  }
+
+  if (!state.pendingCreatureAttack) return null
+  switch (state.combatSubPhase) {
+    case 'creatureRoll':
+      return { type: 'revealCreatureStrength', dieRoll: rollSingleDie(random) }
+    case 'weaponSelect': {
+      const playerIndex = state.pendingCreatureAttack.playerIndex
+      const weaponChoices = ai.chooseCombatWeapons(state, playerIndex)
+      return {
+        type: 'resolveCombat',
+        weaponChoices,
+        expeditionDieRolls: rollCombatDice(weaponChoices, random),
+      }
+    }
+    case 'result':
+      return { type: 'continueCombat' }
+    default:
+      return null
+  }
+}
+
+/** Execute AI actions until the turn ends or control returns to a human player. */
 export function executeAITurn(
   state: GameState,
   ai: AIDecision,
   random: RandomSource = Math.random,
 ): GameState {
   let current = state
-  const maxSteps = 16
+  const maxSteps = 128
+  const startingPlayerIndex = state.currentPlayerIndex
+  const startingTurnNumber = state.turnNumber
 
   for (let step = 0; step < maxSteps; step++) {
+    if (current.gameOver || !isInteractionPlayerAI(current)) break
     const action = chooseAIAction(current, ai, random)
     if (!action) break
     current = advanceTurn(current, action, random)
-    if (action.type === 'endTurn') break
+    if (
+      action.type === 'endTurn' &&
+      (
+        current.currentPlayerIndex !== startingPlayerIndex ||
+        current.turnNumber !== startingTurnNumber
+      )
+    ) {
+      break
+    }
   }
 
   return current

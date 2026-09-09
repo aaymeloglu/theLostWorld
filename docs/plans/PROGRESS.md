@@ -70,8 +70,7 @@ Tracks completion status against the implementation plans:
 
 ## Phase 12: AI Players
 - [x] Task 12.1-12.2: RandomAI (legal random choices for core decision points)
-- [ ] Task 12.3: AI turn integration — `executeAITurn` has zero production callers; AI players stall waiting for human input; AI adventure play dead-ends (→ Task 19.5)
-- Pre-19.5 backend hardening: AI decisions are planned as individual `TurnAction`s, interaction ownership is shared across UI/engine/AI, and controller dice/combat/chase transitions dispatch through the turn machine. Complex AI phase coverage and production scheduling remain Task 19.5.
+- [x] Task 12.3: AI turn integration — the controller schedules one state-machine action at a time with readable delays and stale-timer/StrictMode guards; AI decisions cover adventures, Events, optional cards, creature and expedition combat, loot, and chases
 
 ## Phase 13: Solitaire Variant
 - [ ] Task 13.1: Solitaire rules (40 turns, volcano, tool-loss death) — turn counter advances, but the solitaire module still has zero callers (→ Task 19.6)
@@ -113,7 +112,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 19.2: Event-card resolution (pending events surface and resolve; deck conservation)
 - [x] Task 19.3: Playing optional event cards (incl. escape items evt_21/22/23)
 - [x] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
-- [ ] Task 19.5: AI turn driver (all-AI game runs to completion)
+- [x] Task 19.5: AI turn driver (seeded four-AI game runs through many rounds to a real escape victory without exceptions or stalls)
 - [ ] Task 19.6: Solitaire wiring (turn clock, creature chart, volcano, tool-loss death)
 - [ ] Task 19.7: Remaining adventure semantics (next-move penalties and explicit player choices; no-VP repeats are fixed)
 

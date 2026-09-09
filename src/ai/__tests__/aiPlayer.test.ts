@@ -9,6 +9,8 @@ import {
 import { createInitialGameState, type GameState, type PlayerState } from '../../engine/gameState'
 import { getNeighbors } from '../../engine/hexMap'
 import { getValidCreatureMoveTargets } from '../../engine/creatureMovement'
+import { advanceTurn } from '../../engine/turnMachine'
+import { AI_DEFAULT_LOADOUT } from '../../engine/tools'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -41,6 +43,14 @@ function seededRandom(values: number[]): () => number {
     const val = values[idx % values.length]
     idx++
     return val
+  }
+}
+
+function deterministicRandom(seed: number): () => number {
+  let value = seed >>> 0
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0
+    return value / 0x100000000
   }
 }
 
@@ -87,6 +97,7 @@ describe('RandomAI.chooseHexMove', () => {
   it('prefers unexplored hexes when available', () => {
     const ai = new RandomAI(seededRandom([0.0]))
     const state = makeTestState()
+    state.players[0].completedAdventures = 'ABCDEFGHIJKLMNO'.split('')
     // Get actual unexplored hex IDs from state
     const unexploredHexIds = Object.keys(state.unexploredTileAssignments).filter(
       (hexId) => !(hexId in state.revealedHexes),
@@ -283,6 +294,113 @@ describe('chooseAIAction', () => {
       diceRoll: [1, 1],
     })
   })
+
+  it('plans adventure movement, completion, Event choices, and chases', () => {
+    const ai = new RandomAI()
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'adventure'
+    state.players[1].currentAdventure = 'I'
+    expect(chooseAIAction(state, ai, seededRandom([0]))).toEqual({
+      type: 'rollAdventureDie',
+      dieRoll: 1,
+    })
+
+    state.turnPhase = 'adventureEnd'
+    expect(chooseAIAction(state, ai)).toEqual({ type: 'endAdventure' })
+
+    state.turnPhase = 'resolveEvent'
+    state.pendingEventResolution = {
+      kind: 'choiceLoseExperienceOrReturnToCamp',
+      cardId: 'evt_04',
+      playerIndex: 1,
+    }
+    expect(chooseAIAction(state, ai)).toEqual({
+      type: 'resolveEvent',
+      action: {
+        type: 'resolveChoiceLoseExperienceOrReturnToCamp',
+        choice: 'returnToCamp',
+      },
+    })
+
+    state.pendingEventResolution = null
+    state.turnPhase = 'chase'
+    state.chaseState = {
+      fleeingPlayerId: 1,
+      pursuingCreatureId: 'pterodactyl',
+      expeditionPosition: 0,
+      creaturePosition: -3,
+    }
+    expect(chooseAIAction(state, ai, seededRandom([0, 0.999]))).toEqual({
+      type: 'advanceChase',
+      expeditionDieRoll: 1,
+      creatureDieRoll: 6,
+    })
+  })
+
+  it('plays and resolves a legal optional Event Card', () => {
+    const ai = new RandomAI()
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.players[1].pawnHexId = 'pinnacle'
+    state.players[1].pawnInCamp = false
+    state.players[1].eventCards = ['evt_07']
+
+    const play = chooseAIAction(state, ai)
+    expect(play).toEqual({ type: 'playEventCard', cardId: 'evt_07', playerIndex: 1 })
+    const pending = advanceTurn(state, play!)
+    const resolve = chooseAIAction(pending, ai)
+    expect(resolve).toMatchObject({
+      type: 'resolveEvent',
+      action: { type: 'resolveGainChosenToolAtHex' },
+    })
+    expect(advanceTurn(pending, resolve!).pendingEventResolution).toBeNull()
+  })
+
+  it('drives creature combat owned by an AI defender and hands control back to the human', () => {
+    const ai = new RandomAI()
+    const state = makeTestState()
+    state.currentPlayerIndex = 0
+    state.turnPhase = 'combat'
+    state.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: 1 }
+    state.combatSubPhase = 'creatureRoll'
+    state.players[1].tools = ['gasBomb']
+
+    const result = executeAITurn(state, ai, seededRandom([0]))
+
+    expect(result.currentPlayerIndex).toBe(0)
+    expect(result.turnPhase).toBe('endTurn')
+    expect(result.pendingCreatureAttack).toBeNull()
+    expect(result.players[1].tools).not.toContain('gasBomb')
+  })
+
+  it('drives an AI expedition-combat defender through its loot choice', () => {
+    const ai = new RandomAI()
+    let state = makeTestState()
+    state.currentPlayerIndex = 0
+    state.turnPhase = 'endTurn'
+    state.players[0].pawnHexId = 'pinnacle'
+    state.players[0].pawnInCamp = false
+    state.players[0].experienceCards = ['exp_01']
+    state.players[1].pawnHexId = 'pinnacle'
+    state.players[1].pawnInCamp = false
+    state.players[1].tools = ['rifle']
+    state.players[1].rifleAmmo = [5]
+    state = advanceTurn(state, { type: 'declareExpeditionAttack', defenderIndex: 1 })
+    state = advanceTurn(state, {
+      type: 'selectExpeditionAttackerWeapons',
+      weaponChoices: [],
+    })
+
+    const result = executeAITurn(state, ai, seededRandom([0, 0.999]))
+
+    expect(result.pendingExpeditionCombat).toMatchObject({
+      subPhase: 'result',
+      result: { winnerIndex: 1, loserIndex: 0 },
+    })
+    expect(result.players[1].experienceCards).toContain('exp_01')
+    expect(result.currentPlayerIndex).toBe(0)
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -337,5 +455,34 @@ describe('executeAITurn', () => {
     // The player who just went should have a different track position
     // Since endTurn advances to next player, check player 1's position
     expect(result.players[1].movementTrackPosition).not.toBe(0)
+  })
+
+  it('runs a seeded four-AI game through many rounds to victory without stalling', () => {
+    const random = deterministicRandom(19_5)
+    const ai = new RandomAI(random)
+    let state = createInitialGameState({
+      playerCount: 4,
+      aiPlayers: [0, 1, 2, 3],
+      toolSelections: Array.from({ length: 4 }, () => [...AI_DEFAULT_LOADOUT]),
+    }, random)
+
+    let completedTurns = 0
+    while (!state.gameOver && completedTurns < 1_000) {
+      const previous = state
+      const previousTurn = `${previous.turnNumber}:${previous.currentPlayerIndex}`
+      state = executeAITurn(state, ai, random)
+      expect(state).not.toBe(previous)
+      expect(state.gameLog.length).toBeGreaterThan(previous.gameLog.length)
+      if (!state.gameOver) {
+        expect(state.turnPhase).toBe('rollDice')
+        expect(`${state.turnNumber}:${state.currentPlayerIndex}`).not.toBe(previousTurn)
+      }
+      completedTurns++
+    }
+
+    expect(state.gameOver).toBe(true)
+    expect(state.winnerId).not.toBeNull()
+    expect(state.turnNumber).toBeGreaterThan(20)
+    expect(completedTurns).toBeLessThan(1_000)
   })
 })

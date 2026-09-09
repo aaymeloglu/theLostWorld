@@ -2,7 +2,7 @@
  * Game controller hook — manages game state and dispatches actions.
  */
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { createInitialGameState, type GameState, type GameSetupOptions } from '../engine/gameState'
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice as rollDiceEngine } from '../engine/dice'
@@ -24,6 +24,9 @@ import {
 import { rollSingleDie } from '../engine/dice'
 import { getExperienceCard } from '../engine/cards'
 import type { ExperienceSpecialIntent, ExperienceSpecialPlay } from '../engine/combatTypes'
+import { chooseAIAction, isInteractionPlayerAI, RandomAI } from '../ai/aiPlayer'
+
+export const AI_ACTION_DELAY_MS = 400
 
 export type { WeaponChoice } from '../engine/combat'
 
@@ -83,6 +86,8 @@ export function useGameController(): GameController {
   const [chaseResult, setChaseResult] = useState<ChaseResult | null>(null)
   const revealEventId = useRef(1)
   const revealEventTimer = useRef<number | null>(null)
+  const aiActionTimer = useRef<number | null>(null)
+  const aiGeneration = useRef(0)
 
   const startGame = useCallback((options: GameSetupOptions) => {
     const state = createInitialGameState(options)
@@ -91,6 +96,11 @@ export function useGameController(): GameController {
       window.clearTimeout(revealEventTimer.current)
       revealEventTimer.current = null
     }
+    if (aiActionTimer.current !== null) {
+      window.clearTimeout(aiActionTimer.current)
+      aiActionTimer.current = null
+    }
+    aiGeneration.current += 1
     setRevealEvent(null)
     setChaseResult(null)
     setGameState(state)
@@ -191,6 +201,33 @@ export function useGameController(): GameController {
       }
     })
   }, [])
+
+  useEffect(() => {
+    const generation = ++aiGeneration.current
+    if (aiActionTimer.current !== null) {
+      window.clearTimeout(aiActionTimer.current)
+      aiActionTimer.current = null
+    }
+    if (!gameState || gameState.gameOver || !isInteractionPlayerAI(gameState)) {
+      return
+    }
+
+    aiActionTimer.current = window.setTimeout(() => {
+      aiActionTimer.current = null
+      if (aiGeneration.current !== generation) return
+
+      const random = Math.random
+      const action = chooseAIAction(gameState, new RandomAI(random), random)
+      if (action) dispatch(action)
+    }, AI_ACTION_DELAY_MS)
+
+    return () => {
+      if (aiActionTimer.current !== null) {
+        window.clearTimeout(aiActionTimer.current)
+        aiActionTimer.current = null
+      }
+    }
+  }, [dispatch, gameState])
 
   const materializeExperienceSpecial = useCallback((
     intent?: ExperienceSpecialIntent | null,
@@ -325,6 +362,11 @@ export function useGameController(): GameController {
       window.clearTimeout(revealEventTimer.current)
       revealEventTimer.current = null
     }
+    if (aiActionTimer.current !== null) {
+      window.clearTimeout(aiActionTimer.current)
+      aiActionTimer.current = null
+    }
+    aiGeneration.current += 1
     setRevealEvent(null)
     setChaseResult(null)
     setGameState(state)

@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useGameController } from '../useGameController'
+import { StrictMode, type ReactNode } from 'react'
+import { AI_ACTION_DELAY_MS, useGameController } from '../useGameController'
 import { getNeighbors } from '../../engine/hexMap'
 
 let diceRolls: Array<[number, number]> = []
@@ -14,6 +15,7 @@ vi.mock('../../engine/dice', () => ({
 
 describe('useGameController flow scenarios', () => {
   beforeEach(() => {
+    vi.useRealTimers()
     diceRolls = []
     singleDieRolls = []
     storage = new Map()
@@ -30,6 +32,58 @@ describe('useGameController flow scenarios', () => {
       },
     })
     vi.restoreAllMocks()
+  })
+
+  it('schedules one readable AI action at a time under StrictMode', () => {
+    vi.useFakeTimers()
+    diceRolls = [[2, 3]]
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <StrictMode>{children}</StrictMode>
+    )
+    const { result, unmount } = renderHook(() => useGameController(), { wrapper })
+
+    act(() => {
+      result.current.startGame({
+        playerCount: 2,
+        aiPlayers: [0],
+        playerNames: ['AI', 'Human'],
+      })
+    })
+
+    act(() => vi.advanceTimersByTime(AI_ACTION_DELAY_MS))
+
+    expect(result.current.gameState?.turnPhase).toBe('moveOnTrack')
+    expect(result.current.gameState?.currentDiceRoll).toEqual([2, 3])
+    expect(result.current.gameState?.gameLog.filter((entry) => entry.includes(' rolls '))).toHaveLength(1)
+
+    for (let step = 0; step < 4; step++) {
+      act(() => vi.advanceTimersByTime(AI_ACTION_DELAY_MS))
+    }
+
+    expect(result.current.gameState).toMatchObject({
+      currentPlayerIndex: 1,
+      turnPhase: 'rollDice',
+    })
+    unmount()
+    vi.useRealTimers()
+  })
+
+  it('cancels a stale AI action when a different game is loaded', () => {
+    vi.useFakeTimers()
+    const { result, unmount } = renderHook(() => useGameController())
+    act(() => result.current.startGame({ playerCount: 2, aiPlayers: [0] }))
+
+    const loaded = structuredClone(result.current.gameState!)
+    loaded.players[0].isAI = false
+    loaded.gameLog.push('Loaded human game.')
+    act(() => result.current.loadGame(loaded))
+    act(() => vi.advanceTimersByTime(AI_ACTION_DELAY_MS * 2))
+
+    expect(result.current.gameState?.turnPhase).toBe('rollDice')
+    expect(result.current.gameState?.currentDiceRoll).toBeNull()
+    expect(result.current.gameState?.gameLog.at(-1)).toBe('Loaded human game.')
+    unmount()
+    vi.useRealTimers()
   })
 
   it('drives an adventure battle through controller helpers and autosaves the result', () => {
