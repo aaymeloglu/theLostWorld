@@ -290,7 +290,7 @@ function resolveFrameAction(
         break
 
       case 'drawEventCard':
-        drawEventCardInPlace(state, playerIndex, random)
+        drawEventCardInPlace(state, playerIndex, random, 'adventure')
         break
 
       case 'battle':
@@ -399,6 +399,15 @@ function resolveFrameAction(
       state,
       frame,
       exitedAdventure: true,
+      startedCombat,
+    }
+  }
+
+  if (state.pendingEventResolution) {
+    return {
+      state,
+      frame,
+      exitedAdventure: false,
       startedCombat,
     }
   }

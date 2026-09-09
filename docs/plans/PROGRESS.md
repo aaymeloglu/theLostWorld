@@ -45,7 +45,7 @@ Tracks completion status against the implementation plans:
 
 ## Phase 8: Cards
 - [x] Task 8.1-8.3: Card decks, draw paths, and effect handlers implemented
-- [ ] Event-card RESOLUTION wiring — `pendingEventResolution`/`resolvePendingEvent` have no consumers; immediate cards currently vanish on draw (→ Task 19.2)
+- [x] Event-card RESOLUTION wiring — immediate cards pause the turn for required input, resume their originating flow, and remain conserved in the Event deck lifecycle
 - [ ] PLAYING optional event cards — `playEventCard` unreachable from UI; escape cards evt_21/22/23 stuck in hand (→ Task 19.3)
 - Card data bugs open: #60, #61
 
@@ -107,7 +107,7 @@ Tracks completion status against the implementation plans:
 
 ## Phase 19: Integration & Wiring — [plan](./2026-07-11-integration-and-wiring.md)
 - [x] Task 19.1: Victory & escape (game can be won; game-over UI)
-- [ ] Task 19.2: Event-card resolution (pending events surface and resolve; deck conservation)
+- [x] Task 19.2: Event-card resolution (pending events surface and resolve; deck conservation)
 - [ ] Task 19.3: Playing optional event cards (incl. escape items evt_21/22/23)
 - [ ] Task 19.4: Missing combat routes (Move-a-Creature attack, expedition vs expedition, loot rules)
 - [ ] Task 19.5: AI turn driver (all-AI game runs to completion)

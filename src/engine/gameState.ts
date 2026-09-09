@@ -23,6 +23,7 @@ export type TurnPhase =
   | 'chase'              // Chase Track sequence
   | 'adventure'          // Currently in an Adventure
   | 'adventureEnd'       // Landed on exit/complete frame, awaiting player acknowledgement
+  | 'resolveEvent'       // An immediate Event Card is awaiting required input
   | 'endTurn'            // Cleanup, advance to next player
 
 // --- Player State ---
@@ -165,6 +166,7 @@ export interface GameState {
     expeditionStrength: number
   } | null
   pendingEventResolution: PendingEventResolution | null
+  pendingEventResumePhase: TurnPhase | null
   gameOver: boolean
   winnerId: number | null
   solitaire: boolean
@@ -310,6 +312,7 @@ export function createInitialGameState(
     combatCreatureDieRoll: null,
     lastCombatResult: null,
     pendingEventResolution: null,
+    pendingEventResumePhase: null,
     gameOver: false,
     winnerId: null,
     solitaire,

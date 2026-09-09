@@ -345,6 +345,13 @@ export function ActionPanel({
           </div>
         )
 
+      case 'resolveEvent':
+        return (
+          <div className={styles.instruction}>
+            Resolve the Event Card before continuing
+          </div>
+        )
+
       default:
         return null
     }
