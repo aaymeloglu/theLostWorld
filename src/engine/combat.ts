@@ -15,6 +15,7 @@ import tileData from './tiles.json'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { TOOLS, type ToolId } from './tools'
 import type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
+import { consumeAllyUse } from './allies'
 
 export type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 
@@ -157,8 +158,9 @@ export function calculateExpeditionStrength(
   weaponChoices: WeaponChoice[],
 ): number {
   void player
-  // Count valid weapon choices (max 2 rifles)
+  // Count valid weapon choices (max 2 rifles and 1 Allies weapon)
   let rifleCount = 0
+  let allyCount = 0
   const validChoices: WeaponChoice[] = []
 
   for (const choice of weaponChoices) {
@@ -168,6 +170,11 @@ export function calculateExpeditionStrength(
         validChoices.push(choice)
       }
       // else: skip, max 2 rifles
+    } else if (choice.type === 'ally') {
+      if (allyCount < 1) {
+        allyCount++
+        validChoices.push(choice)
+      }
     } else {
       validChoices.push(choice)
     }
@@ -186,12 +193,16 @@ export function calculateExpeditionStrength(
 /** Number of dice required for a weapon declaration (base die + legal weapons). */
 export function getExpeditionCombatDiceCount(weaponChoices: WeaponChoice[]): number {
   let rifleCount = 0
+  let allyCount = 0
   let weaponDice = 0
   for (const choice of weaponChoices) {
     if (choice.type === 'gasBomb') continue
     if (choice.type === 'rifle') {
       if (rifleCount >= 2) continue
       rifleCount++
+    } else if (choice.type === 'ally') {
+      if (allyCount >= 1) continue
+      allyCount++
     }
     weaponDice++
   }
@@ -246,6 +257,8 @@ export function resolveCombat(
   const creature = CREATURES[attackingCreatureId as CreatureId]
   let newState = structuredClone(state)
   const player = newState.players[defendingPlayerIndex]
+
+  assertValidCombatWeapons(player, weaponChoices, true)
 
   if (player.avoidNextAttack) {
     player.avoidNextAttack = false
@@ -380,12 +393,28 @@ export function assertValidExpeditionWeapons(
   player: PlayerState,
   weaponChoices: WeaponChoice[],
 ): void {
+  assertValidCombatWeapons(player, weaponChoices, false)
+}
+
+function assertValidCombatWeapons(
+  player: PlayerState,
+  weaponChoices: WeaponChoice[],
+  allowGasBomb: boolean,
+): void {
   const rifleIndexes = new Set<number>()
   const allyIndexes = new Set<number>()
+  let gasBombCount = 0
 
   for (const choice of weaponChoices) {
     if (choice.type === 'gasBomb') {
-      throw new Error('Gas Bomb cannot be used against expeditions')
+      if (!allowGasBomb) {
+        throw new Error('Gas Bomb cannot be used against expeditions')
+      }
+      gasBombCount++
+      if (gasBombCount > 1 || !player.tools.includes('gasBomb')) {
+        throw new Error('Invalid Gas Bomb declaration')
+      }
+      continue
     }
     if (choice.type === 'rifle') {
       if (
@@ -407,6 +436,9 @@ export function assertValidExpeditionWeapons(
       throw new Error('Invalid Allies declaration for expedition combat')
     } else {
       allyIndexes.add(choice.allyIndex)
+      if (allyIndexes.size > 1) {
+        throw new Error('At most one Allies weapon may be used in a battle')
+      }
     }
   }
 }
@@ -490,14 +522,14 @@ function applyExpeditionCombatLoss(loser: PlayerState): void {
 
 /**
  * Consume ammo/uses for weapons used in combat.
- * Max 2 rifles enforced here as well.
+ * Max 2 rifles and 1 Allies weapon are enforced by declaration validation.
  */
 function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): void {
   // Collect the entries to consume by their *original* index first, then mutate
   // the arrays afterwards. Splicing while iterating by index shifts the indices
   // of later choices, which silently dropped a rifle clip / ally (issue #53).
   let rifleCount = 0
-  const alliesToRemove = new Set<number>()
+  const alliesToConsume = new Set<number>()
 
   for (const choice of weaponChoices) {
     if (choice.type === 'rifle') {
@@ -515,7 +547,7 @@ function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): voi
     } else if (choice.type === 'ally') {
       const idx = choice.allyIndex
       if (idx >= 0 && idx < player.allies.length) {
-        alliesToRemove.add(idx)
+        alliesToConsume.add(idx)
       }
     }
   }
@@ -532,9 +564,10 @@ function consumeWeapons(player: PlayerState, weaponChoices: WeaponChoice[]): voi
     }
   }
 
-  // Remove consumed allies from highest index down for the same reason.
-  for (const idx of [...alliesToRemove].sort((a, b) => b - a)) {
-    player.allies.splice(idx, 1)
+  // Allies last for three battles. Walk backwards so expiring an entry cannot
+  // change an index that has not yet been processed.
+  for (const idx of [...alliesToConsume].sort((a, b) => b - a)) {
+    consumeAllyUse(player, idx)
   }
 }
 

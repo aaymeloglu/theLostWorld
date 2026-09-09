@@ -3,8 +3,9 @@ import {
   canPassCorner,
   getValidTrackMoves,
   calculateMovementPath,
+  calculateTrackMovement,
 } from '../movement'
-import { createInitialGameState, type GameState } from '../gameState'
+import { createInitialGameState, type GameState, type TrackDirection } from '../gameState'
 
 /**
  * Helper: create a 2-player game state with defaults for movement testing.
@@ -14,6 +15,7 @@ function makeState(overrides?: {
   vp?: number
   cornersUnlocked?: number[]
   turnNumber?: number
+  direction?: TrackDirection
 }): GameState {
   const state = createInitialGameState({
     playerCount: 2,
@@ -31,6 +33,9 @@ function makeState(overrides?: {
   if (overrides?.turnNumber !== undefined) {
     state.turnNumber = overrides.turnNumber
   }
+  if (overrides?.direction !== undefined) {
+    state.players[0].movementTrackDirection = overrides.direction
+  }
   return state
 }
 
@@ -44,6 +49,7 @@ describe('cornersUnlocked initialization', () => {
     })
     for (const player of state.players) {
       expect(player.cornersUnlocked).toEqual([])
+      expect(player.movementTrackDirection).toBe(1)
     }
   })
 })
@@ -128,10 +134,10 @@ describe('getValidTrackMoves', () => {
     expect(moves).toEqual([9])
   })
 
-  it('handles bouncing off multiple corners when going backward', () => {
-    const state = makeState({ position: 10, vp: 0, cornersUnlocked: [9] })
+  it('bounces instead of passing through a corner while moving backward', () => {
+    const state = makeState({ position: 10, vp: 0, cornersUnlocked: [9], direction: -1 })
     const moves = getValidTrackMoves(state, 0, 3)
-    expect(moves).toEqual([13])
+    expect(moves).toEqual([11])
   })
 
   it('dice roll of 2 from start', () => {
@@ -176,10 +182,29 @@ describe('getValidTrackMoves', () => {
     expect(moves).toEqual([12])
   })
 
-  it('records corner as unlocked when passing through', () => {
+  it('reports a corner as passed only after moving beyond it', () => {
     const state = makeState({ position: 7, vp: 6 })
-    const moves = getValidTrackMoves(state, 0, 4)
-    expect(moves).toContain(11)
+    expect(calculateTrackMovement(state, 0, 2).passedCorners).toEqual([])
+    expect(calculateTrackMovement(state, 0, 3).passedCorners).toEqual([9])
+  })
+
+  it('persists the reversed facing after bouncing off a gated corner', () => {
+    const state = makeState({ position: 8, vp: 0 })
+    const firstMove = calculateTrackMovement(state, 0, 2)
+    expect(firstMove.path).toEqual([9, 8])
+    expect(firstMove.direction).toBe(-1)
+
+    state.players[0].movementTrackPosition = firstMove.destination
+    state.players[0].movementTrackDirection = firstMove.direction
+    const nextMove = calculateTrackMovement(state, 0, 2)
+    expect(nextMove.path).toEqual([7, 6])
+  })
+
+  it('bounces at Start while moving backward', () => {
+    const state = makeState({ position: 2, turnNumber: 2, direction: -1 })
+    const movement = calculateTrackMovement(state, 0, 4)
+    expect(movement.path).toEqual([1, 0, 1, 2])
+    expect(movement.direction).toBe(1)
   })
 
   it('wrap-around with blocked corner at start', () => {

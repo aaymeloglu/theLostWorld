@@ -27,7 +27,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 3.1: Core GameState type (full state, initialization, JSON serializable)
 - [x] Task 3.2: Dice rolling and deck shuffling (injectable randomness for testing, replay, and sync)
 - [x] Task 3.3: Turn state machine (pure function, phase transitions, player cycling, stacked lost/extra turns, solo turn counter)
-- [x] Task 3.4: Movement Track movement rules (VP-gated corners, reversal logic) — known bugs: backward corner pass-through, corner passes unrecorded, facing not persisted (issue #49)
+- [x] Task 3.4: Movement Track movement rules (VP-gated corners, backward bounce handling, persistent facing and one-time corner passes)
 - [x] Task 3.5: Lost World hex movement (BFS pathfinding, blocking rules, Canoe check)
 
 ## Phase 4: Movement Track Actions
@@ -41,7 +41,8 @@ Tracks completion status against the implementation plans:
 
 ## Phase 7: Combat
 - [x] Task 7.1-7.4: Creature combat and Chase Track engine
-- [x] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition), including defender-owned combat controls and winner-selected legal loot. Remaining ally bugs: #52
+- [x] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition), including defender-owned combat controls and winner-selected legal loot
+- [x] Allies use canonical IDs, last for three battles, respect broken alliances, and are limited to one Allies weapon per battle
 - Trading (§11) was explicitly deferred from Task 19.4
 
 ## Phase 8: Cards
@@ -79,9 +80,9 @@ Tracks completion status against the implementation plans:
 ## Phase 14: Save/Load
 - [x] Auto-save to localStorage after every action
 - [x] 5 manual save slots with metadata
-- [x] Save/Load dialog UI (main menu; the in-game dialog can only save — issue #70)
+- [x] Save/Load dialog UI (main menu and in-game save/load controls)
 - [x] Continue from auto-save on main menu
-- [ ] Save schema versioning/validation — old-format saves silently freeze the game (issue #70)
+- [x] Save schema versioning/validation with legacy migration and user-visible load/action errors
 
 ## Phase 15: Gameplay Completeness
 - [x] Task 15.1: Fix creature home advantage in combat (printed and tile-revealed home landmarks)
@@ -120,7 +121,6 @@ Tracks completion status against the implementation plans:
 
 Plain bugs from the 2026-07-11 audit are GitHub issues **#49–#73** — severity-ranked index in
 [the audit doc](./2026-07-11-bug-audit.md). They are independent of Phase 19 and can be fixed
-in parallel. After the current #57/#73 fixes merge, the remaining audit issues are **#49, #52,
-#59, #60, #61, #70, and #72**. Highest priority is #70 (session loss / silent freeze), followed
-by #49 and #52 (core movement/combat rules), #60/#61 (card behavior), #59 (adventure data), and
-#72 (physical-component verification).
+in parallel. After fixes for #49, #52, and #70, the remaining audit issues are **#59, #60,
+#61, and #72**. Highest priority is #60/#61 (card behavior), followed by #59 (adventure data)
+and #72 (physical-component verification).

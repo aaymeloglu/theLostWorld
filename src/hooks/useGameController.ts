@@ -142,6 +142,22 @@ export function useGameController(): GameController {
         return next
       } catch (e) {
         console.error('Action failed:', e)
+        const event: RevealEvent = {
+          id: revealEventId.current,
+          title: 'Action failed',
+          description: e instanceof Error ? e.message : 'The action could not be completed.',
+          eyebrow: 'Rules Error',
+          variant: 'event-bad',
+        }
+        revealEventId.current += 1
+        setRevealEvent(event)
+        if (revealEventTimer.current !== null) {
+          window.clearTimeout(revealEventTimer.current)
+        }
+        revealEventTimer.current = window.setTimeout(() => {
+          setRevealEvent((current) => (current?.id === event.id ? null : current))
+          revealEventTimer.current = null
+        }, 5000)
         return prev
       }
     })

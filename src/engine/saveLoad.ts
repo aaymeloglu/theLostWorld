@@ -1,18 +1,23 @@
 /**
- * Save/Load system for Dinosaurs of the Lost World.
+ * Versioned localStorage save/load support.
  *
- * Provides auto-save and manual save slots using localStorage.
- * All game state is JSON-serializable by design.
- *
- * Functions accept an optional `storage` parameter for testability;
- * defaults to window.localStorage at runtime.
+ * Legacy, unversioned saves are migrated by filling fields introduced since
+ * launch. Versioned saves are validated before they can enter the turn engine.
  */
 
-import type { GameState } from './gameState'
+import {
+  createInitialGameState,
+  type AllyType,
+  type GameState,
+  type PlayerState,
+  type TurnPhase,
+} from './gameState'
+import { toAllyType } from './allies'
 
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
 export const MAX_SLOTS = 5
+export const SAVE_SCHEMA_VERSION = 1
 
 export interface SaveSlotInfo {
   slotNumber: number
@@ -24,9 +29,18 @@ export interface SaveSlotInfo {
   victoryPoints: number[]
 }
 
-interface SaveSlotData {
-  info: SaveSlotInfo
+export interface SavedGame {
+  version: number
   state: GameState
+}
+
+interface SaveSlotData extends SavedGame {
+  info: SaveSlotInfo
+}
+
+export interface LoadGameResult {
+  state: GameState | null
+  error: string | null
 }
 
 /** Minimal storage interface (subset of Web Storage API). */
@@ -36,31 +50,239 @@ export interface StorageBackend {
   removeItem(key: string): void
 }
 
+const TURN_PHASES: TurnPhase[] = [
+  'rollDice',
+  'moveOnTrack',
+  'resolveTrackAction',
+  'moveOnPlateau',
+  'combat',
+  'chase',
+  'adventure',
+  'adventureEnd',
+  'resolveEvent',
+  'endTurn',
+]
+
 function getDefaultStorage(): StorageBackend {
   return window.localStorage
 }
 
-// --- Auto-save ---
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'number')
+}
+
+function isNullableRecord(value: unknown): boolean {
+  return value === null || isRecord(value)
+}
+
+function isNullablePhase(value: unknown): boolean {
+  return value === null || (typeof value === 'string' && TURN_PHASES.includes(value as TurnPhase))
+}
+
+function isValidPlayer(value: unknown): value is PlayerState {
+  if (!isRecord(value)) return false
+  const allyUses = value.allyUses
+  const nextAdventureMoveBonus = value.nextAdventureMoveBonus
+  const craftedBattleBonus = value.craftedBattleBonus
+  return typeof value.id === 'number'
+    && typeof value.name === 'string'
+    && (value.color === 'red' || value.color === 'blue'
+      || value.color === 'green' || value.color === 'yellow')
+    && typeof value.isAI === 'boolean'
+    && typeof value.victoryPoints === 'number'
+    && typeof value.movementTrackPosition === 'number'
+    && (value.movementTrackDirection === 1 || value.movementTrackDirection === -1)
+    && typeof value.pawnHexId === 'string'
+    && typeof value.pawnInCamp === 'boolean'
+    && isStringArray(value.experienceCards)
+    && isStringArray(value.eventCards)
+    && isStringArray(value.tools)
+    && isNumberArray(value.rifleAmmo)
+    && isStringArray(value.allies)
+    && value.allies.every((ally) => ally === 'indianAlly' || ally === 'apemenAlly')
+    && isRecord(allyUses)
+    && Number.isInteger(allyUses.indianAlly)
+    && (allyUses.indianAlly as number) >= 0
+    && (allyUses.indianAlly as number) <= 3
+    && Number.isInteger(allyUses.apemenAlly)
+    && (allyUses.apemenAlly as number) >= 0
+    && (allyUses.apemenAlly as number) <= 3
+    && value.allies.every((ally) => (allyUses[ally] as number) > 0)
+    && isStringArray(value.escapeItems)
+    && isStringArray(value.protectedFromAttacksIn)
+    && typeof value.avoidNextAttack === 'boolean'
+    && (nextAdventureMoveBonus === null || (isRecord(nextAdventureMoveBonus)
+      && typeof nextAdventureMoveBonus.adventureId === 'string'
+      && typeof nextAdventureMoveBonus.maxFrames === 'number'))
+    && typeof value.plateauMovementPenalty === 'number'
+    && typeof value.mustEndTurnInWater === 'boolean'
+    && typeof value.cannotPlayTrackExperienceCards === 'boolean'
+    && typeof value.capturedByApemen === 'boolean'
+    && isStringArray(value.blockedAllies)
+    && value.blockedAllies.every((ally) => ally === 'indianAlly' || ally === 'apemenAlly')
+    && (craftedBattleBonus === null || (isRecord(craftedBattleBonus)
+      && craftedBattleBonus.sourceCardId === 'evt_28'
+      && typeof craftedBattleBonus.remainingUses === 'number'))
+    && isStringArray(value.completedAdventures)
+    && isNumberArray(value.cornersUnlocked)
+    && typeof value.lostTurn === 'boolean'
+    && (value.currentAdventure === null || typeof value.currentAdventure === 'string')
+    && typeof value.currentAdventureFrame === 'number'
+    && typeof value.turnsSinceStart === 'number'
+}
+
+export function isValidGameState(value: unknown): value is GameState {
+  if (!isRecord(value) || !Array.isArray(value.players)) return false
+  if (value.players.length < 1 || value.players.length > 4) return false
+  if (!value.players.every(isValidPlayer)) return false
+  if (!Number.isInteger(value.currentPlayerIndex)
+    || (value.currentPlayerIndex as number) < 0
+    || (value.currentPlayerIndex as number) >= value.players.length) return false
+
+  return typeof value.turnPhase === 'string'
+    && TURN_PHASES.includes(value.turnPhase as TurnPhase)
+    && typeof value.turnNumber === 'number'
+    && isRecord(value.revealedHexes)
+    && isRecord(value.unexploredTileAssignments)
+    && isRecord(value.creaturePositions)
+    && isStringArray(value.toolPile)
+    && isStringArray(value.experienceDeck)
+    && isStringArray(value.experienceDiscard)
+    && isStringArray(value.eventDeck)
+    && isStringArray(value.eventDiscard)
+    && (value.currentDiceRoll === null
+      || (isNumberArray(value.currentDiceRoll) && value.currentDiceRoll.length === 2))
+    && isNullableRecord(value.chaseState)
+    && isNullableRecord(value.pendingCreatureAttack)
+    && isNullablePhase(value.combatResumePhase)
+    && (value.combatSubPhase === null || value.combatSubPhase === 'creatureRoll'
+      || value.combatSubPhase === 'weaponSelect' || value.combatSubPhase === 'result')
+    && (value.combatCreatureDieRoll === null || typeof value.combatCreatureDieRoll === 'number')
+    && isNullableRecord(value.lastCombatResult)
+    && isNullableRecord(value.pendingExpeditionCombat)
+    && isNullableRecord(value.pendingEventResolution)
+    && isNullablePhase(value.pendingEventResumePhase)
+    && typeof value.gameOver === 'boolean'
+    && (value.winnerId === null || typeof value.winnerId === 'number')
+    && typeof value.solitaire === 'boolean'
+    && typeof value.maxTurns === 'number'
+    && typeof value.extraTurn === 'number'
+    && typeof value.hasDeclaredAttackThisTurn === 'boolean'
+    && typeof value.volcanoActive === 'boolean'
+    && isStringArray(value.gameLog)
+    && isNullableRecord(value.cardNotification)
+}
+
+/** Upgrade the unversioned state format used before schema version 1. */
+function migrateLegacyState(value: unknown): GameState | null {
+  if (!isRecord(value) || !Array.isArray(value.players)) return null
+  if (value.players.length < 1 || value.players.length > 4) return null
+
+  const legacyPlayers = value.players
+  const defaults = createInitialGameState({
+    playerCount: legacyPlayers.length,
+    aiPlayers: legacyPlayers.flatMap((player, index) =>
+      isRecord(player) && player.isAI === true ? [index] : []),
+    playerNames: legacyPlayers.map((player, index) =>
+      isRecord(player) && typeof player.name === 'string'
+        ? player.name
+        : `Expedition ${index + 1}`),
+    solitaire: value.solitaire === true,
+  }, () => 0.5)
+
+  const players = legacyPlayers.map((legacyPlayer, index) => {
+    if (!isRecord(legacyPlayer)) return legacyPlayer
+    const defaultPlayer = defaults.players[index]
+    const allies: AllyType[] = Array.isArray(legacyPlayer.allies)
+      ? [...new Set(legacyPlayer.allies.flatMap((ally) => {
+          const allyType = typeof ally === 'string' ? toAllyType(ally) : null
+          return allyType ? [allyType] : []
+        }))]
+      : defaultPlayer.allies
+    const legacyUses = isRecord(legacyPlayer.allyUses) ? legacyPlayer.allyUses : {}
+    const allyUses: Record<AllyType, number> = {
+      indianAlly: typeof legacyUses.indianAlly === 'number'
+        ? legacyUses.indianAlly
+        : allies.includes('indianAlly') ? 3 : 0,
+      apemenAlly: typeof legacyUses.apemenAlly === 'number'
+        ? legacyUses.apemenAlly
+        : allies.includes('apemenAlly') ? 3 : 0,
+    }
+    return { ...defaultPlayer, ...legacyPlayer, allies, allyUses }
+  })
+
+  const migrated = { ...defaults, ...value, players }
+  return isValidGameState(migrated) ? migrated : null
+}
+
+function decodeState(value: unknown, version: number | null): LoadGameResult {
+  if (version !== null && version !== SAVE_SCHEMA_VERSION) {
+    return {
+      state: null,
+      error: version > SAVE_SCHEMA_VERSION
+        ? 'This save was created by a newer version of the game.'
+        : 'This save uses an unsupported format.',
+    }
+  }
+
+  const state = version === null ? migrateLegacyState(value) : value
+  if (!isValidGameState(state)) {
+    return { state: null, error: 'This save is corrupt or incompatible.' }
+  }
+  return { state, error: null }
+}
+
+function parseAutoSave(raw: string): LoadGameResult {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (isRecord(parsed) && typeof parsed.version === 'number') {
+      return decodeState(parsed.state, parsed.version)
+    }
+    return decodeState(parsed, null)
+  } catch {
+    return { state: null, error: 'This save could not be read.' }
+  }
+}
+
+function parseSlot(raw: string): LoadGameResult {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!isRecord(parsed) || !('state' in parsed)) {
+      return { state: null, error: 'This save is corrupt or incompatible.' }
+    }
+    const version = typeof parsed.version === 'number' ? parsed.version : null
+    return decodeState(parsed.state, version)
+  } catch {
+    return { state: null, error: 'This save could not be read.' }
+  }
+}
 
 export function autoSave(state: GameState, storage: StorageBackend = getDefaultStorage()): void {
+  const savedGame: SavedGame = { version: SAVE_SCHEMA_VERSION, state }
   try {
-    storage.setItem(AUTOSAVE_KEY, JSON.stringify(state))
+    storage.setItem(AUTOSAVE_KEY, JSON.stringify(savedGame))
   } catch {
     console.error('Failed to auto-save game state')
   }
 }
 
-export function loadAutoSave(storage: StorageBackend = getDefaultStorage()): GameState | null {
-  try {
-    const raw = storage.getItem(AUTOSAVE_KEY)
-    if (!raw) return null
-    return JSON.parse(raw) as GameState
-  } catch {
-    return null
-  }
+export function loadAutoSaveResult(storage: StorageBackend = getDefaultStorage()): LoadGameResult {
+  const raw = storage.getItem(AUTOSAVE_KEY)
+  if (!raw) return { state: null, error: null }
+  return parseAutoSave(raw)
 }
 
-// --- Manual save slots ---
+export function loadAutoSave(storage: StorageBackend = getDefaultStorage()): GameState | null {
+  return loadAutoSaveResult(storage).state
+}
 
 function buildSlotInfo(state: GameState, slotNumber: number, name?: string): SaveSlotInfo {
   const currentPlayer = state.players[state.currentPlayerIndex]
@@ -82,6 +304,7 @@ export function saveToSlot(
   storage: StorageBackend = getDefaultStorage(),
 ): void {
   const data: SaveSlotData = {
+    version: SAVE_SCHEMA_VERSION,
     info: buildSlotInfo(state, slotNumber, name),
     state,
   }
@@ -92,18 +315,20 @@ export function saveToSlot(
   }
 }
 
+export function loadFromSlotResult(
+  slotNumber: number,
+  storage: StorageBackend = getDefaultStorage(),
+): LoadGameResult {
+  const raw = storage.getItem(SAVE_SLOT_PREFIX + slotNumber)
+  if (!raw) return { state: null, error: null }
+  return parseSlot(raw)
+}
+
 export function loadFromSlot(
   slotNumber: number,
   storage: StorageBackend = getDefaultStorage(),
 ): GameState | null {
-  try {
-    const raw = storage.getItem(SAVE_SLOT_PREFIX + slotNumber)
-    if (!raw) return null
-    const data = JSON.parse(raw) as SaveSlotData
-    return data.state
-  } catch {
-    return null
-  }
+  return loadFromSlotResult(slotNumber, storage).state
 }
 
 export function deleteSlot(
@@ -111,6 +336,17 @@ export function deleteSlot(
   storage: StorageBackend = getDefaultStorage(),
 ): void {
   storage.removeItem(SAVE_SLOT_PREFIX + slotNumber)
+}
+
+function isSaveSlotInfo(value: unknown): value is SaveSlotInfo {
+  return isRecord(value)
+    && typeof value.slotNumber === 'number'
+    && typeof value.name === 'string'
+    && typeof value.timestamp === 'number'
+    && typeof value.turnNumber === 'number'
+    && typeof value.playerCount === 'number'
+    && typeof value.currentPlayer === 'string'
+    && isNumberArray(value.victoryPoints)
 }
 
 export function getSaveSlots(
@@ -124,8 +360,8 @@ export function getSaveSlots(
         slots.push(null)
         continue
       }
-      const data = JSON.parse(raw) as SaveSlotData
-      slots.push(data.info)
+      const data: unknown = JSON.parse(raw)
+      slots.push(isRecord(data) && isSaveSlotInfo(data.info) ? data.info : null)
     } catch {
       slots.push(null)
     }

@@ -48,6 +48,7 @@ describe('createInitialGameState', () => {
       expect(p.tools).toEqual([])
       expect(p.rifleAmmo).toEqual([])
       expect(p.allies).toEqual([])
+      expect(p.allyUses).toEqual({ indianAlly: 0, apemenAlly: 0 })
       expect(p.escapeItems).toEqual([])
       expect(p.protectedFromAttacksIn).toEqual([])
       expect(p.nextAdventureMoveBonus).toBeNull()
@@ -56,6 +57,7 @@ describe('createInitialGameState', () => {
       expect(p.currentAdventureFrame).toBe(0)
       expect(p.completedAdventures).toEqual([])
       expect(p.turnsSinceStart).toBe(0)
+      expect(p.movementTrackDirection).toBe(1)
     }
   })
 

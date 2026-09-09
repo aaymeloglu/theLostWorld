@@ -850,6 +850,42 @@ describe('final-frame battle handling (#55)', () => {
   })
 })
 
+describe('adventure-granted allies (#52)', () => {
+  it('normalizes the Apemen adventure reward and grants three uses', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'B',
+      currentAdventureFrame: 12,
+      pawnHexId: getAdventure('B').landmarkId,
+      pawnInCamp: false,
+    })
+    state.turnPhase = 'adventure'
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].allies).toContain('apemenAlly')
+    expect(result.state.players[0].allies).not.toContain('apemen' as never)
+    expect(result.state.players[0].allyUses.apemenAlly).toBe(3)
+  })
+
+  it('does not reacquire an alliance that was permanently broken', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      currentAdventure: 'B',
+      currentAdventureFrame: 12,
+      pawnHexId: getAdventure('B').landmarkId,
+      pawnInCamp: false,
+      blockedAllies: ['apemenAlly'],
+    })
+    state.turnPhase = 'adventure'
+
+    const result = advanceAdventure(state, 0, 1)
+
+    expect(result.state.players[0].allies).not.toContain('apemenAlly')
+    expect(result.state.players[0].allyUses.apemenAlly).toBe(0)
+  })
+})
+
 describe('mid-adventure event soft-lock (#56)', () => {
   it('does not leave a dangling adventure phase when a drawn event card ejects the player', () => {
     // E frame 2 draws an Event Card; evt_05 (not allied) sends the player to Camp,

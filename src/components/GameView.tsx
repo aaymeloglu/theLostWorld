@@ -266,7 +266,13 @@ export function GameView({
             className={styles.saveLoadButton}
             onClick={() => setShowSaveLoad('save')}
           >
-            Save/Load
+            Save Game
+          </button>
+          <button
+            className={styles.saveLoadButton}
+            onClick={() => setShowSaveLoad('load')}
+          >
+            Load Game
           </button>
         </div>
       </div>

@@ -32,10 +32,18 @@ describe('toggleWeapon', () => {
     expect(toggleWeapon(after, { type: 'gasBomb' })).toEqual([])
   })
 
-  it('treats allies with different indices as distinct', () => {
+  it('replaces the selected ally when a different ally is chosen', () => {
     const start: WeaponChoice[] = [{ type: 'ally', allyIndex: 0 }]
     const result = toggleWeapon(start, { type: 'ally', allyIndex: 1 })
-    expect(result).toHaveLength(2)
+    expect(result).toEqual([{ type: 'ally', allyIndex: 1 }])
+  })
+
+  it('does not select more than two rifles', () => {
+    const start: WeaponChoice[] = [
+      { type: 'rifle', rifleIndex: 0 },
+      { type: 'rifle', rifleIndex: 1 },
+    ]
+    expect(toggleWeapon(start, { type: 'rifle', rifleIndex: 2 })).toEqual(start)
   })
 
   it('returns a new array — does not mutate the input', () => {

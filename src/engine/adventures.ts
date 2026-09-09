@@ -23,6 +23,7 @@ import {
   canEscapeFromAdventure,
   isEscapeAdventure,
 } from './victory'
+import { grantAlly, toAllyType } from './allies'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -362,8 +363,17 @@ function resolveFrameAction(
         break
 
       case 'gainAlly':
-        player.allies.push(effect.ally)
-        state.gameLog.push(`${player.name} gains an ally: ${effect.ally}`)
+        {
+          const allyType = toAllyType(effect.ally)
+          if (!allyType) {
+            throw new Error(`Unknown adventure ally: ${effect.ally}`)
+          }
+          if (grantAlly(player, allyType)) {
+            state.gameLog.push(`${player.name} gains an ally: ${allyType}`)
+          } else if (player.blockedAllies.includes(allyType)) {
+            state.gameLog.push(`${player.name} cannot regain the broken ${allyType} alliance`)
+          }
+        }
         break
 
       case 'filming':

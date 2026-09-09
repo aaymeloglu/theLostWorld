@@ -24,7 +24,7 @@ vi.mock('../ActionPanel', () => ({
 }))
 
 vi.mock('../SaveLoadDialog', () => ({
-  SaveLoadDialog: () => null,
+  SaveLoadDialog: ({ mode }: { mode: string }) => <div>Save dialog: {mode}</div>,
 }))
 
 const combatNoops = {
@@ -81,6 +81,24 @@ describe('GameView reveal banner', () => {
     )
 
     expect(screen.queryByText('T-Rex Lair')).not.toBeInTheDocument()
+  })
+
+  it('opens both save and load dialogs from the in-game top bar', () => {
+    render(
+      <GameView
+        gameState={gameState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+        {...combatNoops}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Game' }))
+    expect(screen.getByText('Save dialog: load')).toBeInTheDocument()
   })
 
   it('shows an adventure entry panel when the current player can start one', () => {

@@ -43,6 +43,40 @@ describe('advanceTurn', () => {
     expect(next.turnPhase).toBe('resolveTrackAction')
   })
 
+  it('records a VP-gated corner after the player passes through it', () => {
+    let state = twoPlayerState()
+    state.players[0].movementTrackPosition = 7
+    state.players[0].victoryPoints = 6
+    state = advanceTurn(state, { type: 'rollDice', diceRoll: [2, 2] })
+
+    const next = advanceTurn(state, { type: 'moveOnTrack', targetSquare: 11 })
+
+    expect(next.players[0].cornersUnlocked).toEqual([9])
+    expect(next.players[0].movementTrackDirection).toBe(1)
+  })
+
+  it('persists a corner-bounce direction into the next track move', () => {
+    let state = twoPlayerState()
+    state.players[0].movementTrackPosition = 8
+    state = advanceTurn(state, { type: 'rollDice', diceRoll: [1, 1] })
+    state = advanceTurn(state, { type: 'moveOnTrack', targetSquare: 8 })
+    expect(state.players[0].movementTrackDirection).toBe(-1)
+
+    state.turnPhase = 'rollDice'
+    state.currentDiceRoll = null
+    state = advanceTurn(state, { type: 'rollDice', diceRoll: [1, 1] })
+    state = advanceTurn(state, { type: 'moveOnTrack', targetSquare: 6 })
+    expect(state.players[0].movementTrackPosition).toBe(6)
+  })
+
+  it('rejects a track destination that does not match the rolled movement', () => {
+    let state = twoPlayerState()
+    state = advanceTurn(state, { type: 'rollDice', diceRoll: [1, 1] })
+    expect(() => advanceTurn(state, { type: 'moveOnTrack', targetSquare: 7 })).toThrow(
+      /invalid track destination/i,
+    )
+  })
+
   // --- resolveTrackAction ---
 
   it('resolveTrackAction advances to moveOnPlateau', () => {

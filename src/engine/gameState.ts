@@ -30,6 +30,9 @@ export type TurnPhase =
 
 export type PlayerColor = 'red' | 'blue' | 'green' | 'yellow'
 
+export type AllyType = 'indianAlly' | 'apemenAlly'
+export type TrackDirection = 1 | -1
+
 export const PLAYER_COLORS: PlayerColor[] = ['red', 'blue', 'green', 'yellow']
 
 export interface PlayerState {
@@ -45,7 +48,8 @@ export interface PlayerState {
   eventCards: string[]           // card IDs
   tools: string[]                // ToolId[]
   rifleAmmo: number[]            // ammo remaining per rifle (e.g., [5, 5] for 2 rifles)
-  allies: string[]               // 'indianAlly' | 'apemenAlly' with usage count
+  allies: AllyType[]
+  allyUses: Record<AllyType, number>
   escapeItems: string[]          // discovery items or declared Event Cards evt_21/22/23
   protectedFromAttacksIn: string[]
   avoidNextAttack: boolean
@@ -62,6 +66,7 @@ export interface PlayerState {
   completedAdventures: string[]    // adventure IDs completed (can't repeat)
   turnsSinceStart: number          // for solitaire tracking
   cornersUnlocked: number[]        // corner indices the player has passed through (each can be passed only once)
+  movementTrackDirection: TrackDirection
 }
 
 // --- Chase State ---
@@ -246,6 +251,7 @@ export function createInitialGameState(
     tools: [],
     rifleAmmo: [],
     allies: [],
+    allyUses: { indianAlly: 0, apemenAlly: 0 },
     escapeItems: [],
     protectedFromAttacksIn: [],
     avoidNextAttack: false,
@@ -262,6 +268,7 @@ export function createInitialGameState(
     completedAdventures: [],
     turnsSinceStart: 0,
     cornersUnlocked: [],
+    movementTrackDirection: 1,
   }))
 
   // Apply tool selections

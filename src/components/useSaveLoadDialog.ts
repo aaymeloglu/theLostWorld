@@ -7,9 +7,9 @@
 import { useState } from 'react'
 import {
   getSaveSlots,
-  loadAutoSave,
+  loadAutoSaveResult,
   saveToSlot,
-  loadFromSlot,
+  loadFromSlotResult,
   deleteSlot,
   type SaveSlotInfo,
   type StorageBackend,
@@ -25,6 +25,7 @@ export interface UseSaveLoadDialogDeps {
 export interface UseSaveLoadDialogResult {
   slots: (SaveSlotInfo | null)[]
   autoSaveState: GameState | null
+  loadError: string | null
   confirmDelete: number | null
   handleSave: (slotNumber: number) => void
   handleLoad: (slotNumber: number) => void
@@ -38,28 +39,36 @@ export function useSaveLoadDialog({
   onLoad,
 }: UseSaveLoadDialogDeps): UseSaveLoadDialogResult {
   const [slots, setSlots] = useState<(SaveSlotInfo | null)[]>(() => getSaveSlots(storage))
-  const [autoSaveState, setAutoSaveState] = useState<GameState | null>(() => loadAutoSave(storage))
+  const [autoSaveResult, setAutoSaveResult] = useState(() => loadAutoSaveResult(storage))
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(() => autoSaveResult.error)
+  const autoSaveState = autoSaveResult.state
 
   const refreshSlots = () => {
     setSlots(getSaveSlots(storage))
-    setAutoSaveState(loadAutoSave(storage))
+    const nextAutoSaveResult = loadAutoSaveResult(storage)
+    setAutoSaveResult(nextAutoSaveResult)
+    if (nextAutoSaveResult.error) setLoadError(nextAutoSaveResult.error)
   }
 
   const handleSave = (slotNumber: number) => {
     if (!currentState) return
     const name = `Save ${slotNumber} - Turn ${currentState.turnNumber}`
     saveToSlot(currentState, slotNumber, name, storage)
+    setLoadError(null)
     refreshSlots()
   }
 
   const handleLoad = (slotNumber: number) => {
-    const state = loadFromSlot(slotNumber, storage)
-    if (state) onLoad(state)
+    const result = loadFromSlotResult(slotNumber, storage)
+    setLoadError(result.error)
+    if (result.state) onLoad(result.state)
   }
 
   const handleLoadAutoSave = () => {
-    if (autoSaveState) onLoad(autoSaveState)
+    const result = loadAutoSaveResult(storage)
+    setLoadError(result.error)
+    if (result.state) onLoad(result.state)
   }
 
   const handleDelete = (slotNumber: number) => {
@@ -75,6 +84,7 @@ export function useSaveLoadDialog({
   return {
     slots,
     autoSaveState,
+    loadError,
     confirmDelete,
     handleSave,
     handleLoad,

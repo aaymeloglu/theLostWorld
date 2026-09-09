@@ -8,6 +8,7 @@ import {
 import { getEventCard, getExperienceCard } from '../engine/cards'
 import type { GameState, PlayerState } from '../engine/gameState'
 import { TOOLS, type ToolId } from '../engine/tools'
+import { getAllyUses } from '../engine/allies'
 import { isWeaponSelected, toggleWeapon } from './weaponToggleLogic'
 import styles from './ExpeditionCombatPanel.module.css'
 
@@ -60,7 +61,7 @@ function WeaponDeclaration({
               data-selected={isWeaponSelected(selected, choice)}
               onClick={() => toggle(choice)}
             >
-              {ally}
+              {ally} ({getAllyUses(player, ally)} uses)
             </button>
           )
         })}
