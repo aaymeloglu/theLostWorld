@@ -923,7 +923,8 @@ export function canPlayEventCard(
     case 'adventureMoveBonus':
       return (
         state.turnPhase === 'adventure' &&
-        player.currentAdventure === card.effect.adventureId
+        player.currentAdventure === card.effect.adventureId &&
+        player.adventureMoveRequirement !== 'experienceCard'
       )
     case 'conditionalGainVP':
       return (
@@ -979,6 +980,7 @@ export function canPlayEventCardNow(
   return (
     !state.gameOver &&
     !state.pendingEventResolution &&
+    !state.pendingAdventureResolution &&
     getInteractionPlayerIndex(state) === playerIndex &&
     EVENT_CARD_PLAY_PHASES.includes(state.turnPhase) &&
     canPlayEventCard(state, playerIndex, cardId)
@@ -996,6 +998,9 @@ function assertPlayableEventCard(
 
   switch (card.effect.type) {
     case 'adventureMoveBonus':
+      if (state.players[playerIndex].adventureMoveRequirement === 'experienceCard') {
+        throw new Error('An Experience Card must be played before Expert Geologist can be used')
+      }
       throw new Error('Card can only be played in the Lava Pit adventure')
     case 'conditionalGainVP':
       throw new Error('Card requires completed adventures A and K in a Lakeshore hex')

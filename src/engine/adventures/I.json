@@ -98,11 +98,11 @@
       "description": "The day is waning fast. Play an Experience Card on next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "Two explorers stand silhouetted against the low sun on a ridge."
     },

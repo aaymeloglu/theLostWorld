@@ -1,0 +1,83 @@
+import type { GameState } from '../engine/gameState'
+import type { PendingAdventureResolutionAction } from '../engine/adventures'
+import { getAdventure } from '../engine/adventureData'
+import { getExperienceCard } from '../engine/cards'
+import { TOOLS, type ToolId } from '../engine/tools'
+import styles from './AdventureResolutionPanel.module.css'
+
+interface AdventureResolutionPanelProps {
+  gameState: GameState
+  onResolve: (action: PendingAdventureResolutionAction) => void
+}
+
+export function AdventureResolutionPanel({
+  gameState,
+  onResolve,
+}: AdventureResolutionPanelProps) {
+  const resolution = gameState.pendingAdventureResolution
+  if (!resolution) return null
+
+  const player = gameState.players[resolution.playerIndex]
+  const adventure = getAdventure(resolution.adventureId)
+  const frame = adventure.frames[resolution.frameNumber - 1]
+
+  return (
+    <div className={styles.backdrop} role="presentation">
+      <section
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="adventure-resolution-title"
+      >
+        <span className={styles.eyebrow}>
+          Adventure {adventure.id} · Frame {resolution.frameNumber}
+        </span>
+        <h2 id="adventure-resolution-title">Choose how to proceed</h2>
+        <p className={styles.rules}>{frame.description}</p>
+
+        {resolution.kind === 'loseAdventureItem' ? (
+          <div className={styles.choices}>
+            {resolution.itemTypes.includes('tool') && player.tools.map((toolId, index) => (
+              <button key={`tool-${toolId}-${index}`} onClick={() => onResolve({
+                type: 'resolveAdventureItemLoss',
+                itemType: 'tool',
+                itemId: toolId,
+                itemIndex: index,
+              })}>
+                Lose {TOOLS[toolId as ToolId]?.name ?? toolId}
+              </button>
+            ))}
+            {resolution.itemTypes.includes('experienceCard') && player.experienceCards.map((cardId, index) => (
+              <button key={`card-${cardId}-${index}`} onClick={() => onResolve({
+                type: 'resolveAdventureItemLoss',
+                itemType: 'experienceCard',
+                itemId: cardId,
+                itemIndex: index,
+              })}>
+                Lose {getExperienceCard(cardId).name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.choices}>
+            {player.experienceCards.map((cardId, index) => (
+              <button key={`${cardId}-${index}`} onClick={() => onResolve({
+                type: 'resolveAdventureCardOrCamp',
+                choice: 'playExperienceCard',
+                cardId,
+              })}>
+                Play {getExperienceCard(cardId).name} ({getExperienceCard(cardId).movementValue})
+              </button>
+            ))}
+            <button onClick={() => onResolve({
+              type: 'resolveAdventureCardOrCamp',
+              choice: 'returnToCamp',
+            })}>
+              Return to Camp
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

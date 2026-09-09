@@ -149,11 +149,11 @@
       "description": "The herd has been spooked. Play an Experience Card next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "requireExperienceCard"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "requireExperienceCard"
       },
       "artDescription": "Several Iguanodons dash across open ground, their bodies stretched in a panicked stampede."
     },

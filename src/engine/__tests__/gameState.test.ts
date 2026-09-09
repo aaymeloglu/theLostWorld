@@ -53,6 +53,7 @@ describe('createInitialGameState', () => {
       expect(p.escapeItems).toEqual([])
       expect(p.protectedFromAttacksIn).toEqual([])
       expect(p.nextAdventureMoveBonus).toBeNull()
+      expect(p.adventureMoveRequirement).toBeNull()
       expect(p.lostTurn).toBe(false)
       expect(p.currentAdventure).toBeNull()
       expect(p.currentAdventureFrame).toBe(0)
@@ -167,6 +168,7 @@ describe('createInitialGameState', () => {
     expect(state.currentDiceRoll).toBeNull()
     expect(state.chaseState).toBeNull()
     expect(state.pendingEventResolution).toBeNull()
+    expect(state.pendingAdventureResolution).toBeNull()
   })
 
   it('starts with empty game log', () => {

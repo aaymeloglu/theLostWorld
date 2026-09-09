@@ -5,6 +5,7 @@ import {
   completeAdventure,
   exitAdventure,
   getAvailableAdventureId,
+  resolvePendingAdventure,
 } from '../adventures'
 import { playEventCard } from '../cards'
 import { advanceTurn } from '../turnMachine'
@@ -424,10 +425,15 @@ describe('advanceAdventure', () => {
     })
     state.players[0].currentAdventureFrame = 10
 
-    const result = advanceAdventure(state, 0, 1, () => 0.5)
+    const pending = advanceAdventure(state, 0, 1, () => 0.5)
+    const result = resolvePendingAdventure(pending.state, {
+      type: 'resolveAdventureItemLoss',
+      itemType: 'tool',
+      itemId: 'camera',
+    })
 
-    expect(result.state.players[0].tools).not.toContain('camera')
-    expect(result.state.players[0].victoryPoints).toBe(6)
+    expect(result.players[0].tools).not.toContain('camera')
+    expect(result.players[0].victoryPoints).toBe(6)
   })
 
   it('returns the expedition to Camp after completing I13', () => {
@@ -612,19 +618,24 @@ describe('advanceAdventure', () => {
 
   it('only applies conditional experience-card loss when the required tool is missing', () => {
     const withoutMachete = startedAdventure('M', {
-      experienceCards: ['exp1'],
+      experienceCards: ['exp_01'],
     }, {
       experienceDeck: [],
     })
     const withoutMacheteAtFrame8 = structuredClone(withoutMachete)
     withoutMacheteAtFrame8.players[0].currentAdventureFrame = 8
 
-    const withoutMacheteResult = advanceAdventure(withoutMacheteAtFrame8, 0, 1)
-    expect(withoutMacheteResult.state.players[0].experienceCards).toEqual([])
+    const withoutMachetePending = advanceAdventure(withoutMacheteAtFrame8, 0, 1)
+    const withoutMacheteResult = resolvePendingAdventure(withoutMachetePending.state, {
+      type: 'resolveAdventureItemLoss',
+      itemType: 'experienceCard',
+      itemId: 'exp_01',
+    })
+    expect(withoutMacheteResult.players[0].experienceCards).toEqual([])
 
     const withMachete = startedAdventure('M', {
       tools: ['machete'],
-      experienceCards: ['exp1'],
+      experienceCards: ['exp_01'],
     }, {
       experienceDeck: [],
     })
@@ -632,7 +643,7 @@ describe('advanceAdventure', () => {
     withMacheteAtFrame8.players[0].currentAdventureFrame = 8
 
     const withMacheteResult = advanceAdventure(withMacheteAtFrame8, 0, 1)
-    expect(withMacheteResult.state.players[0].experienceCards).toEqual(['exp1'])
+    expect(withMacheteResult.state.players[0].experienceCards).toEqual(['exp_01'])
   })
 })
 
@@ -1034,10 +1045,15 @@ describe('adventure loss-path fallbacks (#63/#64)', () => {
     })
     state.turnPhase = 'adventure'
 
-    const result = advanceAdventure(state, 0, 1)
+    const pending = advanceAdventure(state, 0, 1)
+    const result = resolvePendingAdventure(pending.state, {
+      type: 'resolveAdventureItemLoss',
+      itemType: 'tool',
+      itemId: 'rifle',
+    })
 
-    expect(result.state.players[0].tools).toEqual(['canoe'])
-    expect(result.state.players[0].rifleAmmo).toEqual([])
+    expect(result.players[0].tools).toEqual(['canoe'])
+    expect(result.players[0].rifleAmmo).toEqual([])
   })
 
   it('caps the hand at 5 on an adventure frame draw (#65)', () => {

@@ -18,5 +18,7 @@ export function exitCurrentAdventureInPlace(
   player.experienceCards = []
   player.currentAdventure = null
   player.currentAdventureFrame = 0
+  player.adventureMoveRequirement = null
+  state.pendingAdventureResolution = null
   return true
 }

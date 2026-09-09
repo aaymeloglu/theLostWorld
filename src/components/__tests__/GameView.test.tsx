@@ -192,6 +192,80 @@ describe('GameView reveal banner', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('requires an Experience Card in the Adventure controls when the frame orders it', () => {
+    const adventureState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    adventureState.turnPhase = 'adventure'
+    adventureState.players[0].pawnHexId = 'landmark-apatosaurus-swamp'
+    adventureState.players[0].pawnInCamp = false
+    adventureState.players[0].currentAdventure = 'A'
+    adventureState.players[0].currentAdventureFrame = 3
+    adventureState.players[0].adventureMoveRequirement = 'experienceCard'
+    adventureState.players[0].experienceCards = ['exp_05']
+
+    render(
+      <GameView
+        gameState={adventureState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={() => {}}
+        {...combatNoops}
+      />,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'You must play an Experience Card for your next move.',
+    )
+    expect(screen.queryByRole('button', { name: 'Roll Adventure Die' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Swamp Traverse (2)' })).toBeInTheDocument()
+  })
+
+  it('surfaces an Adventure item choice and dispatches the selected loss', () => {
+    const onDispatch = vi.fn()
+    const adventureState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    adventureState.turnPhase = 'resolveAdventure'
+    adventureState.players[0].pawnHexId = 'landmark-lava-pit'
+    adventureState.players[0].pawnInCamp = false
+    adventureState.players[0].currentAdventure = 'G'
+    adventureState.players[0].currentAdventureFrame = 3
+    adventureState.players[0].tools = ['camera']
+    adventureState.pendingAdventureResolution = {
+      kind: 'loseAdventureItem',
+      adventureId: 'G',
+      frameNumber: 3,
+      playerIndex: 0,
+      itemTypes: ['tool', 'experienceCard'],
+      resumePhase: 'adventure',
+    }
+
+    render(
+      <GameView
+        gameState={adventureState}
+        validTrackMoves={[]}
+        validHexMoves={[]}
+        revealEvent={null}
+        onRollDice={() => {}}
+        onRollAdventureDie={() => {}}
+        onDispatch={onDispatch}
+        {...combatNoops}
+      />,
+    )
+
+    expect(screen.getByRole('dialog', { name: 'Choose how to proceed' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lose Camera' }))
+    expect(onDispatch).toHaveBeenCalledWith({
+      type: 'resolveAdventureChoice',
+      action: {
+        type: 'resolveAdventureItemLoss',
+        itemType: 'tool',
+        itemId: 'camera',
+        itemIndex: 0,
+      },
+    })
+  })
+
   it('renders only the final scores and menu control after the game is won', () => {
     const onBackToMenu = vi.fn()
     const finishedState = createInitialGameState({

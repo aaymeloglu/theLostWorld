@@ -131,11 +131,11 @@
       "description": "Left equipment in camp... Play an Experience Card or return to camp.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "playExperienceCardOrReturnToCamp"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "playExperienceCardOrReturnToCamp"
       },
       "artDescription": "Close-up of a worried explorer in a hat, framed against blank space."
     },

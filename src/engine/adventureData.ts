@@ -31,7 +31,10 @@ export type FrameAction =
   | { type: 'battle'; creatureId: string }
   | { type: 'loseItem'; itemType: 'tool' | 'experienceCard' | 'vp' }
   | { type: 'exit' }
-  | { type: 'moveBackward'; frames: number }
+  | { type: 'moveBackward' }
+  | { type: 'requireExperienceCard' }
+  | { type: 'chooseLoseItem'; itemTypes: Array<'tool' | 'experienceCard'> }
+  | { type: 'playExperienceCardOrReturnToCamp' }
   | { type: 'moveForward'; frames: number }
   | { type: 'loseRandomVP' }
   | { type: 'gainAlly'; allyType: string }
@@ -46,7 +49,10 @@ export type AdventureEffect =
   | { type: 'loseItem'; itemType: 'tool' | 'experienceCard' | 'vp' }
   | { type: 'loseAmmo'; amount: number }
   | { type: 'exitAdventure' }
-  | { type: 'moveBackward'; frames: number }
+  | { type: 'moveBackward' }
+  | { type: 'requireExperienceCard' }
+  | { type: 'chooseLoseItem'; itemTypes: Array<'tool' | 'experienceCard'> }
+  | { type: 'playExperienceCardOrReturnToCamp' }
   | { type: 'moveForward'; frames: number }
   | { type: 'loseRandomVP' }
   | { type: 'gainAlly'; ally: string }

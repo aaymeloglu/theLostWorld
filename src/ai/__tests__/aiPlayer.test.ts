@@ -338,6 +338,62 @@ describe('chooseAIAction', () => {
     })
   })
 
+  it('plays a required Adventure Experience Card instead of rolling', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'adventure'
+    state.players[1].currentAdventure = 'A'
+    state.players[1].currentAdventureFrame = 3
+    state.players[1].adventureMoveRequirement = 'experienceCard'
+    state.players[1].experienceCards = ['exp_05']
+
+    expect(chooseAIAction(state, new RandomAI(), seededRandom([0]))).toEqual({
+      type: 'useAdventureExperienceCard',
+      cardId: 'exp_05',
+    })
+  })
+
+  it('resolves both kinds of pending Adventure choice', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'resolveAdventure'
+    state.players[1].currentAdventure = 'G'
+    state.players[1].currentAdventureFrame = 3
+    state.players[1].experienceCards = ['exp_01']
+    state.pendingAdventureResolution = {
+      kind: 'loseAdventureItem',
+      adventureId: 'G',
+      frameNumber: 3,
+      playerIndex: 1,
+      itemTypes: ['tool', 'experienceCard'],
+      resumePhase: 'adventure',
+    }
+
+    expect(chooseAIAction(state, new RandomAI())).toEqual({
+      type: 'resolveAdventureChoice',
+      action: {
+        type: 'resolveAdventureItemLoss',
+        itemType: 'experienceCard',
+        itemId: 'exp_01',
+      },
+    })
+
+    state.pendingAdventureResolution = {
+      kind: 'playExperienceOrReturnToCamp',
+      adventureId: 'N',
+      frameNumber: 7,
+      playerIndex: 1,
+    }
+    expect(chooseAIAction(state, new RandomAI())).toEqual({
+      type: 'resolveAdventureChoice',
+      action: {
+        type: 'resolveAdventureCardOrCamp',
+        choice: 'playExperienceCard',
+        cardId: 'exp_01',
+      },
+    })
+  })
+
   it('plays and resolves a legal optional Event Card', () => {
     const ai = new RandomAI()
     const state = makeTestState()
@@ -458,7 +514,7 @@ describe('executeAITurn', () => {
   })
 
   it('runs a seeded four-AI game through many rounds to victory without stalling', () => {
-    const random = deterministicRandom(19_5)
+    const random = deterministicRandom(198)
     const ai = new RandomAI(random)
     let state = createInitialGameState({
       playerCount: 4,

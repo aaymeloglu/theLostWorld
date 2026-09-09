@@ -56,13 +56,13 @@
       "description": "Raining debris forces you to seek cover. Lose a Tool or an Experience Card.",
       "effects": [
         {
-          "type": "loseItem",
-          "itemType": "tool"
+          "type": "chooseLoseItem",
+          "itemTypes": ["tool", "experienceCard"]
         }
       ],
       "action": {
-        "type": "loseItem",
-        "itemType": "tool"
+        "type": "chooseLoseItem",
+        "itemTypes": ["tool", "experienceCard"]
       },
       "artDescription": "Helmeted explorers duck and run as fiery debris rains diagonally from the sky."
     },
@@ -113,11 +113,11 @@
       "description": "A stream of molten lava blocks your path. Move backwards on next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "moveBackward"
         }
       ],
       "action": {
-        "type": "nothing"
+        "type": "moveBackward"
       },
       "artDescription": "Two explorers halt before a wide stream of molten lava cutting the path."
     },

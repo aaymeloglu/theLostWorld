@@ -121,8 +121,11 @@ function kindFromEffects(effects: AdventureEffect[]): BadgeKind {
       return 'event'
     case 'loseItem':
     case 'loseAmmo':
+    case 'chooseLoseItem':
       return 'loss'
     case 'moveBackward':
+    case 'requireExperienceCard':
+    case 'playExperienceCardOrReturnToCamp':
       return 'move'
     case 'gainAlly':
       return 'ally'
@@ -170,7 +173,13 @@ function summarizeEffect(effect: AdventureEffect): string | null {
     case 'loseAmmo':
       return `Lose ${effect.amount} Ammo`
     case 'moveBackward':
-      return `Back ${effect.frames}`
+      return 'Next Move Backward'
+    case 'requireExperienceCard':
+      return 'Play EXP Next Move'
+    case 'chooseLoseItem':
+      return 'Lose Tool or EXP'
+    case 'playExperienceCardOrReturnToCamp':
+      return 'Play EXP or Camp'
     case 'gainAlly':
       return `Ally: ${capitalize(effect.ally)}`
     case 'filming':

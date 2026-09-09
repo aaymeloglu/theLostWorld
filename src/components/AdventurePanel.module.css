@@ -140,6 +140,15 @@
   color: var(--color-dark-brown);
 }
 
+.requirement {
+  margin: 0;
+  padding: 9px 12px;
+  color: var(--color-danger-red);
+  font-weight: 700;
+  background: rgba(137, 35, 28, 0.08);
+  border-left: 3px solid var(--color-danger-red);
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
