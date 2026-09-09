@@ -4,14 +4,14 @@
   "landmarkId": "landmark-apatosaurus-swamp",
   "totalFrames": 16,
   "usefulTools": [
-    "pole",
-    "eggCrate",
-    "canoe"
+    "fishTank",
+    "canoe",
+    "lariat"
   ],
   "experienceCardBonus": {
-    "pole": 1,
-    "eggCrate": 1,
-    "canoe": 1
+    "fishTank": 1,
+    "canoe": 1,
+    "lariat": 1
   },
   "frames": [
     {
@@ -133,7 +133,14 @@
       "description": "A lake bars your way. Move ahead 2 Frames with Canoe; otherwise move backwards next move.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "conditionalTool",
+          "requiredTool": "canoe",
+          "ifPresent": [
+            {
+              "type": "moveForward",
+              "frames": 2
+            }
+          ]
         }
       ],
       "action": {
@@ -195,6 +202,10 @@
         {
           "type": "gainVP",
           "amount": 1
+        },
+        {
+          "type": "filming",
+          "vpAmount": 1
         }
       ],
       "action": {

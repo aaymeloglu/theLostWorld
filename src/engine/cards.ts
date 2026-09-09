@@ -434,7 +434,7 @@ export type PendingEventResolutionAction =
     type: 'resolveInterveneInAllyBattle'
     chosenSide: 'indians' | 'apemen'
     outcome: 'win' | 'lose' | 'tie'
-    aidMethod?: 'rifle' | 'gasBomb'
+    aidMethod?: 'rifle'
     rifleIndex?: number
     lostToolId?: ToolId
   }
@@ -477,6 +477,15 @@ export type PendingEventResolutionAction =
     type: 'resolveForcedExpeditionMovement'
     targetHex: string
   }
+  | {
+    type: 'resolveChooseAdventureMove'
+    frames: number
+  }
+  | {
+    type: 'resolveRescueIndianPrince'
+    outcome: 'win' | 'lose' | 'tie'
+    tradedToolId?: ToolId
+  }
 
 export function resolvePendingEvent(
   state: GameState,
@@ -491,8 +500,8 @@ export function resolvePendingEvent(
   const player = newState.players[resolution.playerIndex]
   const resumePhase = newState.pendingEventResumePhase ?? 'endTurn'
 
-  const finishResolution = (): GameState => {
-    if (!newState.eventDiscard.includes(resolution.cardId)) {
+  const finishResolution = (discard = true): GameState => {
+    if (discard && !newState.eventDiscard.includes(resolution.cardId)) {
       newState.eventDiscard.push(resolution.cardId)
     }
     newState.pendingEventResolution = null
@@ -597,14 +606,13 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
+      const aidMethod = (action as { aidMethod?: string }).aidMethod
+      if (aidMethod && aidMethod !== 'rifle') {
+        throw new Error('Only Rifle ammunition may be used to intervene in this battle')
+      }
+
       if (action.aidMethod === 'rifle') {
         consumeRifleAmmo(player, action.rifleIndex ?? 0)
-      } else if (action.aidMethod === 'gasBomb') {
-        const gasBombIdx = player.tools.indexOf('gasBomb')
-        if (gasBombIdx === -1) {
-          throw new Error('Player does not have a Gas Bomb')
-        }
-        player.tools.splice(gasBombIdx, 1)
       }
 
       const opposingAlly = action.chosenSide === 'indians' ? 'apemenAlly' : 'indianAlly'
@@ -616,12 +624,10 @@ export function resolvePendingEvent(
         const gainedAlly = action.chosenSide === 'indians' ? 'indianAlly' : 'apemenAlly'
         grantAlly(player, gainedAlly)
       } else {
-        if (action.lostToolId) {
-          const lostToolIdx = player.tools.indexOf(action.lostToolId)
-          if (lostToolIdx !== -1) {
-            player.tools.splice(lostToolIdx, 1)
-          }
+        if (!action.lostToolId && player.tools.length > 0) {
+          throw new Error('A Tool must be lost after losing or tying the battle')
         }
+        removeToolOrVP(player, action.lostToolId)
         sendPlayerToCamp(newState, resolution.playerIndex, true)
         newState.turnPhase = 'endTurn'
       }
@@ -678,8 +684,6 @@ export function resolvePendingEvent(
         }
         const [toolId] = target.tools.splice(toolIdx, 1)
         player.tools.push(toolId)
-      } else {
-        throw new Error('A stolen item must be supplied')
       }
 
       const stolenVP = Math.min(action.vpRoll, target.victoryPoints)
@@ -689,6 +693,31 @@ export function resolvePendingEvent(
 
       return finishResolution()
     }
+
+    case 'rescueIndianPrince': {
+      if (action.type !== 'resolveRescueIndianPrince') {
+        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+      }
+
+      if (player.allies.includes('apemenAlly')) {
+        if (!action.tradedToolId || !player.tools.includes(action.tradedToolId)) {
+          throw new Error('A Tool must be traded to rescue the Indian prince')
+        }
+        removeToolOrVP(player, action.tradedToolId)
+      } else if (action.outcome !== 'win') {
+        player.eventCards.push(resolution.cardId)
+        return finishResolution(false)
+      }
+
+      grantAlly(player, 'indianAlly')
+      if (!player.escapeItems.includes(resolution.cardId)) {
+        player.escapeItems.push(resolution.cardId)
+      }
+      return finishResolution(false)
+    }
+
+    case 'chooseAdventureMove':
+      throw new Error('Adventure movement choices are resolved by the turn machine')
 
     case 'forcedExpeditionMovement': {
       if (action.type !== 'resolveForcedExpeditionMovement') {
@@ -878,7 +907,7 @@ export function canPlayEventCard(
   const player = state.players[playerIndex]
   const card = getEventCard(cardId)
 
-  if (card.isImmediate || !player.eventCards.includes(cardId)) {
+  if (player.capturedByApemen || card.isImmediate || !player.eventCards.includes(cardId)) {
     return false
   }
 
@@ -886,7 +915,10 @@ export function canPlayEventCard(
     case 'summonDefenderCreature':
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
     case 'adventureMoveBonus':
-      return player.currentAdventure === card.effect.adventureId
+      return (
+        state.turnPhase === 'adventure' &&
+        player.currentAdventure === card.effect.adventureId
+      )
     case 'conditionalGainVP':
       return (
         card.effect.requiredAdventureIds.every((adventureId) =>
@@ -960,7 +992,7 @@ function assertPlayableEventCard(
     case 'adventureMoveBonus':
       throw new Error('Card can only be played in the Lava Pit adventure')
     case 'conditionalGainVP':
-      throw new Error('Card requires completed adventures N and K in a Lakeshore hex')
+      throw new Error('Card requires completed adventures A and K in a Lakeshore hex')
     case 'summonDefenderCreature':
       throw new Error('Card can only be played at the matching primeval struggle landmark')
     case 'conditionalGainVPWithTool':
@@ -976,7 +1008,7 @@ function assertPlayableEventCard(
     case 'activateEscapeItem': {
       const requiredHexName = {
         'hazard-plant': 'Carnivorous Plant Patch',
-        'landmark-b': 'Apetown',
+        'landmark-apetown': 'Apetown',
         indianCaves: 'Indian Caves',
       }[card.effect.requiredHex] ?? card.effect.requiredHex
       throw new Error(`Card can only be played in ${requiredHexName}`)
@@ -1056,6 +1088,32 @@ export function playEventCard(
   }
   assertPlayableEventCard(state, playerIndex, card)
   player.eventCards.splice(cardIdx, 1)
+
+  if (card.effect.type === 'adventureMoveBonus') {
+    newState.pendingEventResolution = {
+      kind: 'chooseAdventureMove',
+      cardId: 'evt_08',
+      playerIndex,
+      maxFrames: card.effect.maxFrames,
+    }
+    newState.pendingEventResumePhase = state.turnPhase
+    newState.turnPhase = 'resolveEvent'
+    newState.eventDiscard.push(card.id)
+    newState.gameLog.push(`${player.name} plays ${card.name} — choose the movement distance.`)
+    return newState
+  }
+
+  if (card.id === 'evt_22') {
+    newState.pendingEventResolution = {
+      kind: 'rescueIndianPrince',
+      cardId: 'evt_22',
+      playerIndex,
+    }
+    newState.pendingEventResumePhase = state.turnPhase
+    newState.turnPhase = 'resolveEvent'
+    newState.gameLog.push(`${player.name} plays ${card.name} — resolve the rescue attempt.`)
+    return newState
+  }
 
   if (
     card.effect.type === 'summonDefenderCreature' ||
@@ -1206,7 +1264,8 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
     case 'capturedByApemen':
       if (!player.allies.includes('apemenAlly')) {
         player.capturedByApemen = true
-        const apetownHex = findRevealedHexForTile(state, 'landmark-b')
+        exitCurrentAdventureInPlace(state, playerIndex)
+        const apetownHex = findRevealedHexForTile(state, 'landmark-apetown')
         if (apetownHex) {
           player.pawnHexId = apetownHex
           player.pawnInCamp = false

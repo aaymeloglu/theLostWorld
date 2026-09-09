@@ -4,12 +4,14 @@
   "landmarkId": "landmark-phorusrhacos-nest",
   "totalFrames": 15,
   "usefulTools": [
-    "eggCrate",
-    "machete"
+    "net",
+    "binoculars",
+    "rifle"
   ],
   "experienceCardBonus": {
-    "eggCrate": 1,
-    "machete": 1
+    "net": 1,
+    "binoculars": 1,
+    "rifle": 1
   },
   "frames": [
     {

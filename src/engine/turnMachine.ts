@@ -102,6 +102,25 @@ function validateAction(phase: TurnPhase, action: TurnAction): void {
   }
 }
 
+function isSevenOrDoubles(dice: readonly number[]): boolean {
+  for (let first = 0; first < dice.length; first++) {
+    for (let second = first + 1; second < dice.length; second++) {
+      if (dice[first] === dice[second] || dice[first] + dice[second] === 7) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function releaseCapturedPlayers(state: GameState, reason: string): void {
+  for (const capturedPlayer of state.players) {
+    if (!capturedPlayer.capturedByApemen) continue
+    capturedPlayer.capturedByApemen = false
+    state.gameLog.push(`${capturedPlayer.name} escapes the Apemen after ${reason}.`)
+  }
+}
+
 // --- Core turn advancement ---
 
 export function advanceTurn(
@@ -117,16 +136,32 @@ export function advanceTurn(
   }
   validateAction(state.turnPhase, action)
 
+  const actingPlayer = state.players[state.currentPlayerIndex]
+  if (
+    actingPlayer.capturedByApemen &&
+    state.turnPhase === 'rollDice' &&
+    action.type !== 'rollDice'
+  ) {
+    throw new Error('A captured expedition must roll the movement dice to attempt escape')
+  }
+
   const next = structuredClone(state)
   const player = next.players[next.currentPlayerIndex]
 
   switch (action.type) {
     case 'rollDice': {
       next.currentDiceRoll = action.diceRoll
-      next.turnPhase = 'moveOnTrack'
       next.gameLog.push(
         `${player.name} rolls ${action.diceRoll[0]} + ${action.diceRoll[1]} = ${action.diceRoll[0] + action.diceRoll[1]}.`,
       )
+      const escaped = isSevenOrDoubles(action.diceRoll)
+      if (escaped) {
+        releaseCapturedPlayers(next, 'a movement roll of 7 or doubles')
+      }
+      next.turnPhase = player.capturedByApemen ? 'endTurn' : 'moveOnTrack'
+      if (player.capturedByApemen) {
+        next.gameLog.push(`${player.name} remains captured and may take no other action this turn.`)
+      }
       break
     }
 
@@ -220,6 +255,9 @@ export function advanceTurn(
         action.expeditionDieRolls,
       )
       const afterCombat = result.state
+      if (isSevenOrDoubles(action.expeditionDieRolls)) {
+        releaseCapturedPlayers(afterCombat, 'a battle roll of 7 or doubles')
+      }
       afterCombat.combatSubPhase = 'result'
       afterCombat.lastCombatResult = {
         outcome: result.outcome,
@@ -234,7 +272,17 @@ export function advanceTurn(
     }
 
     case 'revealCreatureStrength': {
-      return revealCreatureStrength(state, action.dieRoll)
+      const afterReveal = revealCreatureStrength(state, action.dieRoll)
+      const attackedPlayer = afterReveal.pendingCreatureAttack
+        ? afterReveal.players[afterReveal.pendingCreatureAttack.playerIndex]
+        : null
+      if (attackedPlayer?.capturedByApemen) {
+        attackedPlayer.capturedByApemen = false
+        afterReveal.gameLog.push(
+          `${attackedPlayer.name} escapes the Apemen when a creature attacks.`,
+        )
+      }
+      return afterReveal
     }
 
     case 'continueCombat': {
@@ -318,6 +366,12 @@ export function advanceTurn(
         action.defenderDice,
       )
       const resolvedState = resolution.state
+      if (
+        isSevenOrDoubles(action.attackerDice) ||
+        isSevenOrDoubles(action.defenderDice)
+      ) {
+        releaseCapturedPlayers(resolvedState, 'a battle roll of 7 or doubles')
+      }
       const pending = resolvedState.pendingExpeditionCombat!
       const winnerIndex = resolution.outcome === 'attackerWins'
         ? combat.attackerIndex
@@ -387,6 +441,32 @@ export function advanceTurn(
     }
 
     case 'resolveEvent': {
+      const resolution = state.pendingEventResolution
+      if (resolution?.kind === 'chooseAdventureMove') {
+        if (action.action.type !== 'resolveChooseAdventureMove') {
+          throw new Error(`Action ${action.action.type} does not match pending event ${resolution.cardId}`)
+        }
+        if (
+          !Number.isInteger(action.action.frames) ||
+          action.action.frames < 1 ||
+          action.action.frames > resolution.maxFrames
+        ) {
+          throw new Error(`Adventure movement must be from 1 to ${resolution.maxFrames} frames`)
+        }
+        const resumed = structuredClone(state)
+        resumed.pendingEventResolution = null
+        resumed.pendingEventResumePhase = null
+        resumed.turnPhase = 'adventure'
+        resumed.gameLog.push(
+          `${resumed.players[resolution.playerIndex].name} uses Expert Geologist to move ${action.action.frames} adventure frames.`,
+        )
+        return advanceAdventure(
+          resumed,
+          resolution.playerIndex,
+          action.action.frames,
+          random,
+        ).state
+      }
       return resolvePendingEvent(state, action.action)
     }
 

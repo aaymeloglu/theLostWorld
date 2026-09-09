@@ -4,12 +4,12 @@
   "landmarkId": "landmark-tree-fern-grove",
   "totalFrames": 16,
   "usefulTools": [
-    "shovel",
-    "machete"
+    "specimenCage",
+    "hose"
   ],
   "experienceCardBonus": {
-    "shovel": 1,
-    "machete": 2
+    "specimenCage": 2,
+    "hose": 1
   },
   "frames": [
     {

@@ -7,6 +7,7 @@ import {
   getAvailableAdventureId,
 } from '../adventures'
 import { playEventCard } from '../cards'
+import { advanceTurn } from '../turnMachine'
 import {
   ADVENTURES,
   getAdventure,
@@ -72,6 +73,15 @@ describe('getAvailableAdventureId', () => {
     state.players[0].mustEndTurnInWater = true
 
     expect(getAvailableAdventureId(state, 0)).toBeNull()
+  })
+
+  it('does not offer or start an adventure while captured by Apemen', () => {
+    let state = makeTestState()
+    state = placePlayerAtAdventure(state, 0, 'A')
+    state.players[0].capturedByApemen = true
+
+    expect(getAvailableAdventureId(state, 0)).toBeNull()
+    expect(() => startAdventure(state, 0, 'A')).toThrow('cannot start an adventure')
   })
 })
 
@@ -179,6 +189,31 @@ describe('Adventure Data', () => {
     expect(REPEATABLE_ESCAPE_ADVENTURES.has('D')).toBe(true)
     expect(REPEATABLE_ESCAPE_ADVENTURES.has('I')).toBe(true)
     expect(REPEATABLE_ESCAPE_ADVENTURES.has('A')).toBe(false)
+  })
+
+  it('matches the verified useful-tool bonuses for every landmark', () => {
+    const expected = {
+      A: { fishTank: 1, canoe: 1, lariat: 1 },
+      B: { shovel: 1, net: 1, machete: 1, lariat: 1 },
+      C: { fishTank: 2, binoculars: 1 },
+      D: { hose: 1, protectiveClothing: 1 },
+      E: { canoe: 1, fishTank: 1 },
+      F: { flashlight: 3, indianCavesMap: 1 },
+      G: { hook: 1, pick: 1 },
+      H: { net: 1, binoculars: 1, rifle: 1 },
+      I: { machete: 1, eggCrate: 1, net: 1, lariat: 1 },
+      J: { specimenCage: 1, binoculars: 1, rifle: 1 },
+      K: { binoculars: 2, rifle: 2, shovel: 1 },
+      L: { shovel: 1, specimenCage: 1 },
+      M: { specimenCage: 2, hose: 1 },
+      N: { shovel: 1, specimenCage: 1 },
+      O: { rifle: 1, machete: 1, eggCrate: 1, hose: 1 },
+    }
+
+    for (const [adventureId, bonuses] of Object.entries(expected)) {
+      expect(ADVENTURES[adventureId].experienceCardBonus).toEqual(bonuses)
+      expect(ADVENTURES[adventureId].usefulTools).toEqual(Object.keys(bonuses))
+    }
   })
 })
 
@@ -332,16 +367,79 @@ describe('advanceAdventure', () => {
     expect(result.state.players[0].experienceCards.length).toBeGreaterThanOrEqual(1)
   })
 
-  it('consumes the evt_08 move bonus on the next Lava Pit move', () => {
-    let state = startedAdventure('O', {
+  it('lets evt_08 choose a one-to-six frame Lava Pit move', () => {
+    let state = startedAdventure('G', {
       eventCards: ['evt_08'],
     })
 
     state = playEventCard(state, 0, 'evt_08')
-    const result = advanceAdventure(state, 0, 6)
+    const result = advanceTurn(state, {
+      type: 'resolveEvent',
+      action: { type: 'resolveChooseAdventureMove', frames: 6 },
+    })
 
-    expect(result.state.players[0].currentAdventureFrame).toBe(6)
-    expect(result.state.players[0].nextAdventureMoveBonus).toBeNull()
+    expect(result.players[0].currentAdventureFrame).toBe(6)
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.turnPhase).toBe('adventure')
+  })
+
+  it('rejects an evt_08 choice outside the printed one-to-six range', () => {
+    let state = startedAdventure('G', { eventCards: ['evt_08'] })
+    state = playEventCard(state, 0, 'evt_08')
+
+    expect(() => advanceTurn(state, {
+      type: 'resolveEvent',
+      action: { type: 'resolveChooseAdventureMove', frames: 7 },
+    })).toThrow('1 to 6')
+  })
+
+  it('moves two extra frames from A7 when the expedition has a Canoe', () => {
+    const withCanoe = startedAdventure('A', { tools: ['canoe'] })
+    withCanoe.players[0].currentAdventureFrame = 6
+
+    const moved = advanceAdventure(withCanoe, 0, 1)
+
+    expect(moved.state.players[0].currentAdventureFrame).toBe(9)
+    expect(moved.state.gameLog).toContainEqual(expect.stringContaining('moves ahead 2'))
+
+    const withoutCanoe = startedAdventure('A')
+    withoutCanoe.players[0].currentAdventureFrame = 6
+    expect(advanceAdventure(withoutCanoe, 0, 1).state.players[0].currentAdventureFrame).toBe(7)
+  })
+
+  it('awards the extra filming VP at A10 only when carrying a Camera', () => {
+    const withCamera = startedAdventure('A', { tools: ['camera'], victoryPoints: 0 })
+    withCamera.players[0].currentAdventureFrame = 9
+    expect(advanceAdventure(withCamera, 0, 1).state.players[0].victoryPoints).toBe(2)
+
+    const withoutCamera = startedAdventure('A', { victoryPoints: 0 })
+    withoutCamera.players[0].currentAdventureFrame = 9
+    expect(advanceAdventure(withoutCamera, 0, 1).state.players[0].victoryPoints).toBe(1)
+  })
+
+  it('loses a Tool and a die roll of VP at I11', () => {
+    const state = startedAdventure('I', {
+      tools: ['camera'],
+      victoryPoints: 10,
+    })
+    state.players[0].currentAdventureFrame = 10
+
+    const result = advanceAdventure(state, 0, 1, () => 0.5)
+
+    expect(result.state.players[0].tools).not.toContain('camera')
+    expect(result.state.players[0].victoryPoints).toBe(6)
+  })
+
+  it('returns the expedition to Camp after completing I13', () => {
+    const state = startedAdventure('I')
+    state.players[0].currentAdventureFrame = 12
+
+    const atFinish = advanceAdventure(state, 0, 1).state
+    const completed = completeAdventure(atFinish, 0, () => 0)
+
+    expect(completed.players[0].currentAdventure).toBeNull()
+    expect(completed.players[0].pawnHexId).toBe('camp')
+    expect(completed.players[0].pawnInCamp).toBe(true)
   })
 
   it('resolves battle frame action — sets combat phase', () => {

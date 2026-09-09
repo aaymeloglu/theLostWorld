@@ -144,6 +144,17 @@ export type PendingEventResolution =
     cardId: 'evt_30'
     playerIndex: number
   }
+  | {
+    kind: 'chooseAdventureMove'
+    cardId: 'evt_08'
+    playerIndex: number
+    maxFrames: number
+  }
+  | {
+    kind: 'rescueIndianPrince'
+    cardId: 'evt_22'
+    playerIndex: number
+  }
 
 // --- Game State ---
 

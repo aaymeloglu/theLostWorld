@@ -4,12 +4,16 @@
   "landmarkId": "pinnacle",
   "totalFrames": 14,
   "usefulTools": [
-    "lariat",
-    "rope"
+    "machete",
+    "eggCrate",
+    "net",
+    "lariat"
   ],
   "experienceCardBonus": {
-    "lariat": 2,
-    "rope": 1
+    "machete": 1,
+    "eggCrate": 1,
+    "net": 1,
+    "lariat": 1
   },
   "frames": [
     {
@@ -208,6 +212,9 @@
         {
           "type": "loseItem",
           "itemType": "tool"
+        },
+        {
+          "type": "loseRandomVP"
         }
       ],
       "action": {
@@ -255,6 +262,7 @@
         "type": "nothing"
       },
       "isComplete": true,
+      "returnToCampOnComplete": true,
       "artDescription": "Three explorers march as silhouettes through the forest at night."
     },
     {

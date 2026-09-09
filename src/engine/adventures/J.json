@@ -5,13 +5,13 @@
   "totalFrames": 15,
   "usefulTools": [
     "specimenCage",
-    "net",
-    "protectiveClothing"
+    "binoculars",
+    "rifle"
   ],
   "experienceCardBonus": {
-    "specimenCage": 3,
-    "net": 1,
-    "protectiveClothing": 1
+    "specimenCage": 1,
+    "binoculars": 1,
+    "rifle": 1
   },
   "frames": [
     {

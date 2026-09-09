@@ -33,6 +33,67 @@ describe('advanceTurn', () => {
     expect(next.turnPhase).toBe('moveOnTrack')
   })
 
+  it('ends a captured expedition turn after a failed escape roll', () => {
+    const state = twoPlayerState()
+    state.players[0].capturedByApemen = true
+
+    const next = advanceTurn(state, { type: 'rollDice', diceRoll: [1, 2] })
+
+    expect(next.players[0].capturedByApemen).toBe(true)
+    expect(next.turnPhase).toBe('endTurn')
+  })
+
+  it('releases every captured expedition on a movement roll of 7 or doubles', () => {
+    const state = twoPlayerState()
+    state.players[0].capturedByApemen = true
+    state.players[1].capturedByApemen = true
+
+    const next = advanceTurn(state, { type: 'rollDice', diceRoll: [3, 4] })
+
+    expect(next.players.every((player) => !player.capturedByApemen)).toBe(true)
+    expect(next.turnPhase).toBe('moveOnTrack')
+  })
+
+  it('does not let a captured expedition take an Adventure instead of rolling', () => {
+    const state = twoPlayerState()
+    state.players[0].capturedByApemen = true
+
+    expect(() => advanceTurn(state, { type: 'skipToAdventure' })).toThrow(
+      'must roll the movement dice',
+    )
+  })
+
+  it('automatically releases a captured expedition when a creature attacks', () => {
+    const state = twoPlayerState()
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'creatureRoll'
+    state.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: 1 }
+    state.players[1].capturedByApemen = true
+
+    const next = advanceTurn(state, { type: 'revealCreatureStrength', dieRoll: 3 })
+
+    expect(next.players[1].capturedByApemen).toBe(false)
+  })
+
+  it('releases captured expeditions after a qualifying multi-die battle roll', () => {
+    const state = twoPlayerState()
+    state.turnPhase = 'combat'
+    state.combatSubPhase = 'weaponSelect'
+    state.combatCreatureDieRoll = 1
+    state.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: 0 }
+    state.players[0].tools = ['rifle']
+    state.players[0].rifleAmmo = [5]
+    state.players[1].capturedByApemen = true
+
+    const next = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [{ type: 'rifle', rifleIndex: 0 }],
+      expeditionDieRolls: [3, 4],
+    })
+
+    expect(next.players[1].capturedByApemen).toBe(false)
+  })
+
   // --- moveOnTrack ---
 
   it('moveOnTrack updates player position and advances to resolveTrackAction', () => {
