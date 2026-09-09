@@ -26,6 +26,14 @@ export type TurnPhase =
   | 'resolveEvent'       // An immediate Event Card is awaiting required input
   | 'endTurn'            // Cleanup, advance to next player
 
+export type GameOutcome =
+  | 'victory'
+  | 'solitaireEscapeTie'
+  | 'solitaireTurnLimitDefeat'
+  | 'solitaireVolcanoDefeat'
+  | 'solitaireExpeditionKilled'
+  | null
+
 // --- Player State ---
 
 export type PlayerColor = 'red' | 'blue' | 'green' | 'yellow'
@@ -187,6 +195,7 @@ export interface GameState {
   pendingEventResumePhase: TurnPhase | null
   gameOver: boolean
   winnerId: number | null
+  gameOutcome: GameOutcome
   solitaire: boolean
   maxTurns: number               // 40 for solitaire, Infinity for normal
   extraTurn: number               // pending extra turns for the current player
@@ -337,6 +346,7 @@ export function createInitialGameState(
     pendingEventResumePhase: null,
     gameOver: false,
     winnerId: null,
+    gameOutcome: null,
     solitaire,
     maxTurns: solitaire ? 40 : Number.MAX_SAFE_INTEGER,
     extraTurn: 0,

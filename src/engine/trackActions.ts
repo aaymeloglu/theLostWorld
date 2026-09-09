@@ -62,6 +62,9 @@ export function resolveTrackAction(
     }
 
     case 'moveCreature': {
+      // In solitaire the Creature Chart movement performed immediately after
+      // Movement Track movement replaces the normal Move-a-Creature instruction.
+      if (next.solitaire) break
       if (action && action.type === 'moveCreature') {
         const { creatureId, targetHex } = action
         const currentHex = next.creaturePositions[creatureId]

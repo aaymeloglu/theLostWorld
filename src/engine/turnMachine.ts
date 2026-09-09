@@ -38,12 +38,23 @@ import type { RandomSource } from './utils'
 import { getInteractionPlayerIndex } from './interaction'
 import { calculateTrackMovement } from './movement'
 import type { ExperienceSpecialPlay } from './combatTypes'
+import { getSquare } from './board'
+import {
+  applySolitaireCreatureMovement,
+  checkSolitaireDefeat,
+  checkVolcanoDestruction,
+  getForcedCreatureChoice,
+} from './solitaire'
 
 // --- TurnAction discriminated union ---
 
 export type TurnAction =
   | { type: 'rollDice'; diceRoll: [number, number]; experienceSpecial?: ExperienceSpecialPlay }
-  | { type: 'moveOnTrack'; targetSquare: number }
+  | {
+    type: 'moveOnTrack'
+    targetSquare: number
+    solitaireCreatureChoice?: 'indians' | 'apemen'
+  }
   | { type: 'resolveTrackAction'; choice?: TrackActionChoice }
   | { type: 'moveOnPlateau'; targetHex: string }
   | { type: 'skipToAdventure' }
@@ -176,6 +187,16 @@ export function advanceTurn(
       next.gameLog.push(
         `${player.name} rolls ${movementDice[0]} + ${movementDice[1]} = ${movementDice[0] + movementDice[1]}.`,
       )
+      if (
+        next.solitaire &&
+        checkVolcanoDestruction(next, movementDice[0] + movementDice[1])
+      ) {
+        next.gameOver = true
+        next.winnerId = null
+        next.gameOutcome = 'solitaireVolcanoDefeat'
+        next.gameLog.push('The volcano erupts and destroys the Lost World plateau.')
+        return next
+      }
       const escaped = isSevenOrDoubles(movementDice)
       if (escaped) {
         releaseCapturedPlayers(next, 'a movement roll of 7 or doubles')
@@ -201,6 +222,27 @@ export function advanceTurn(
       player.movementTrackPosition = movement.destination
       player.movementTrackDirection = movement.direction
       player.cornersUnlocked.push(...movement.passedCorners)
+
+      if (next.solitaire) {
+        const chartResultNeedsChoice = diceSum === 10 && getForcedCreatureChoice(next) === null
+        if (chartResultNeedsChoice && !action.solitaireCreatureChoice) {
+          throw new Error('Choose whether the Indians or Apemen move for a solitaire roll of 10')
+        }
+        const afterCreatureMovement = applySolitaireCreatureMovement(
+          next,
+          diceSum,
+          getSquare(movement.destination).type === 'moveCreature',
+          undefined,
+          undefined,
+          action.solitaireCreatureChoice,
+          random,
+        )
+        if (afterCreatureMovement.turnPhase !== 'combat') {
+          afterCreatureMovement.turnPhase = 'resolveTrackAction'
+        }
+        return afterCreatureMovement
+      }
+
       next.turnPhase = 'resolveTrackAction'
       break
     }
@@ -576,6 +618,14 @@ export function advanceTurn(
         break
       }
       advanceToNextPlayer(next)
+      if (next.solitaire && checkSolitaireDefeat(next)) {
+        next.gameOver = true
+        next.winnerId = null
+        next.gameOutcome = 'solitaireTurnLimitDefeat'
+        next.gameLog.push(
+          `${next.maxTurns} turns have elapsed. The expedition is lost with the plateau.`,
+        )
+      }
       break
     }
   }

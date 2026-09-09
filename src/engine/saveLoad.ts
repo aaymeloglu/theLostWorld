@@ -17,10 +17,10 @@ import { toAllyType } from './allies'
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
 export const MAX_SLOTS = 5
-// Version 2 uses the corrected physical plateau coordinates and Tool marker IDs.
-// Earlier versioned saves cannot be mapped safely because revealed tiles and
-// pawns may refer to hexes that no longer exist.
-export const SAVE_SCHEMA_VERSION = 2
+// Version 3 records the terminal game outcome used by solitaire loss/tie UI.
+// Version 2 uses the corrected physical plateau coordinates and Tool marker IDs
+// and can be upgraded safely; earlier versions cannot be mapped to that board.
+export const SAVE_SCHEMA_VERSION = 3
 
 export interface SaveSlotInfo {
   slotNumber: number
@@ -175,6 +175,11 @@ export function isValidGameState(value: unknown): value is GameState {
     && isNullablePhase(value.pendingEventResumePhase)
     && typeof value.gameOver === 'boolean'
     && (value.winnerId === null || typeof value.winnerId === 'number')
+    && (value.gameOutcome === null || value.gameOutcome === 'victory'
+      || value.gameOutcome === 'solitaireEscapeTie'
+      || value.gameOutcome === 'solitaireTurnLimitDefeat'
+      || value.gameOutcome === 'solitaireVolcanoDefeat'
+      || value.gameOutcome === 'solitaireExpeditionKilled')
     && typeof value.solitaire === 'boolean'
     && typeof value.maxTurns === 'number'
     && typeof value.extraTurn === 'number'
@@ -227,7 +232,7 @@ function migrateLegacyState(value: unknown): GameState | null {
 }
 
 function decodeState(value: unknown, version: number | null): LoadGameResult {
-  if (version !== null && version !== SAVE_SCHEMA_VERSION) {
+  if (version !== null && version !== SAVE_SCHEMA_VERSION && version !== 2) {
     return {
       state: null,
       error: version > SAVE_SCHEMA_VERSION
@@ -236,7 +241,16 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
     }
   }
 
-  const state = version === null ? migrateLegacyState(value) : value
+  const state = version === null
+    ? migrateLegacyState(value)
+    : version === 2 && isRecord(value)
+      ? {
+        ...value,
+        gameOutcome: value.gameOver === true && typeof value.winnerId === 'number'
+          ? 'victory'
+          : null,
+      }
+      : value
   if (!isValidGameState(state)) {
     return { state: null, error: 'This save is corrupt or incompatible.' }
   }

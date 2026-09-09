@@ -42,6 +42,7 @@ import {
   canEscapeFromAdventure,
   isEscapeAdventure,
 } from '../engine/victory'
+import { getForcedCreatureChoice } from '../engine/solitaire'
 
 // ---------------------------------------------------------------------------
 // AIDecision interface
@@ -270,7 +271,13 @@ export function chooseAIAction(
       const diceSum = state.currentDiceRoll[0] + state.currentDiceRoll[1]
       const validMoves = getValidTrackMoves(state, playerIndex, diceSum)
       return validMoves.length > 0
-        ? { type: 'moveOnTrack', targetSquare: ai.chooseTrackMove(state, validMoves) }
+        ? {
+          type: 'moveOnTrack',
+          targetSquare: ai.chooseTrackMove(state, validMoves),
+          ...(state.solitaire && diceSum === 10 && !getForcedCreatureChoice(state)
+            ? { solitaireCreatureChoice: rollSingleDie(random) <= 3 ? 'indians' : 'apemen' }
+            : {}),
+        }
         : null
     }
     case 'resolveTrackAction':

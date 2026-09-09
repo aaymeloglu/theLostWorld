@@ -140,6 +140,7 @@ describe('createInitialGameState', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     expect(state.gameOver).toBe(false)
     expect(state.winnerId).toBeNull()
+    expect(state.gameOutcome).toBeNull()
   })
 
   it('starts with shuffled card decks', () => {

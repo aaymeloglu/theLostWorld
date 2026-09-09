@@ -5,7 +5,7 @@
 
 import type { GameState } from './gameState'
 import { getTileById, type UnexploredTile } from './tiles'
-import { removeToolOrVP } from './losses'
+import { removeToolOrEndSolitaire } from './losses'
 import { CREATURES } from './creatures'
 import type { CreatureId } from './creatures'
 import { expandToolMarker, type ToolId } from './tools'
@@ -50,7 +50,7 @@ export function revealTile(state: GameState, hexId: string): GameState {
       newState = applyLandmark(newState, hexId, tile, currentPlayer)
       break
     case 'hazard':
-      newState = applyHazard(newState, hexId, tile, currentPlayer)
+      newState = applyHazard(newState, hexId, tile, state.currentPlayerIndex)
       break
     case 'discovery':
       newState = applyDiscovery(newState, hexId, tile, currentPlayer)
@@ -99,13 +99,13 @@ function applyHazard(
   state: GameState,
   hexId: string,
   tile: UnexploredTile,
-  player: GameState['players'][number],
+  playerIndex: number,
 ): GameState {
   // Hazard tiles stay face-up as a warning
   state.revealedHexes[hexId] = tile.id
   delete state.unexploredTileAssignments[hexId]
 
-  applyHazardEffectToPlayer(tile, player)
+  applyHazardEffectToPlayer(tile, state, playerIndex)
 
   state.gameLog.push(`Expedition stumbles into ${tile.name}!`)
 
@@ -133,8 +133,7 @@ export function applyHazardReentry(state: GameState, hexId: string): GameState {
     gameLog: [...state.gameLog],
   }
 
-  const currentPlayer = newState.players[state.currentPlayerIndex]
-  applyHazardEffectToPlayer(tile, currentPlayer)
+  applyHazardEffectToPlayer(tile, newState, state.currentPlayerIndex)
   newState.gameLog.push(`Expedition stumbles into ${tile.name}!`)
 
   return newState
@@ -142,18 +141,20 @@ export function applyHazardReentry(state: GameState, hexId: string): GameState {
 
 function applyHazardEffectToPlayer(
   tile: UnexploredTile,
-  player: GameState['players'][number],
+  state: GameState,
+  playerIndex: number,
 ): void {
+  const player = state.players[playerIndex]
   switch (tile.hazardEffect) {
     case 'loseTurn':
       player.lostTurn = true
       break
     case 'loseTool':
-      removeToolOrVP(player)
+      removeToolOrEndSolitaire(state, playerIndex)
       break
     case 'loseTurnAndTool':
       player.lostTurn = true
-      removeToolOrVP(player)
+      removeToolOrEndSolitaire(state, playerIndex)
       break
   }
 }

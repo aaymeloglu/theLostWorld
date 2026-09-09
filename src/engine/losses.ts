@@ -7,12 +7,13 @@
  * UI concern (Phase 19); the engine removes a deterministic item for now.
  */
 
-import type { PlayerState } from './gameState'
+import type { GameState, PlayerState } from './gameState'
 
 export type ToolLossResult =
   | { kind: 'tool'; toolId: string }
   | { kind: 'vp' }
   | { kind: 'none' }
+  | { kind: 'killed' }
 
 /**
  * Remove a Tool from a player. If `toolId` is given, that tool is removed;
@@ -39,6 +40,28 @@ export function removeToolOrVP(player: PlayerState, toolId?: string): ToolLossRe
     return { kind: 'vp' }
   }
   return { kind: 'none' }
+}
+
+/**
+ * Apply a Tool-loss instruction with the solitaire death rule. Callers should
+ * use this state-aware form whenever the rules explicitly order a Tool loss.
+ */
+export function removeToolOrEndSolitaire(
+  state: GameState,
+  playerIndex: number,
+  toolId?: string,
+): ToolLossResult {
+  const player = state.players[playerIndex]
+  if (state.solitaire && player.tools.length === 0) {
+    state.gameOver = true
+    state.winnerId = null
+    state.gameOutcome = 'solitaireExpeditionKilled'
+    state.gameLog.push(
+      `${player.name} has no Tool to lose. The expedition is killed.`,
+    )
+    return { kind: 'killed' }
+  }
+  return removeToolOrVP(player, toolId)
 }
 
 /**
