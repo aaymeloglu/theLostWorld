@@ -33,6 +33,7 @@ import { canPlayEventCardNow, getExperienceCard } from '../engine/cards'
 import { canDeclareExpeditionAttack, isCreatureAtHome } from '../engine/combat'
 import { EventResolutionPanel } from './EventResolutionPanel'
 import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
+import { getInteractionPlayerIndex } from '../engine/interaction'
 import styles from './GameView.module.css'
 
 interface GameViewProps {
@@ -103,8 +104,7 @@ export function GameView({
   const combatPlayer = gameState.pendingCreatureAttack
     ? gameState.players[gameState.pendingCreatureAttack.playerIndex] ?? currentPlayer
     : currentPlayer
-  const interactionPlayerIndex = gameState.pendingCreatureAttack?.playerIndex
-    ?? gameState.currentPlayerIndex
+  const interactionPlayerIndex = getInteractionPlayerIndex(gameState)
   const moveCreatureFinalHex = moveCreatureSelection?.targetHex ?? moveCreatureSelection?.fromHex
   const moveCreatureAttackTargets = moveCreatureFinalHex
     ? gameState.players
@@ -435,7 +435,6 @@ function formatPhase(phase: string): string {
     moveOnTrack: 'Move on Track',
     resolveTrackAction: 'Resolve Action',
     moveOnPlateau: 'Move on Plateau',
-    resolveEncounter: 'Encounter',
     combat: 'Combat',
     chase: 'Chase',
     adventure: 'Adventure',

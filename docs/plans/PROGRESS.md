@@ -70,6 +70,7 @@ Tracks completion status against the implementation plans:
 ## Phase 12: AI Players
 - [x] Task 12.1-12.2: RandomAI (legal random choices for core decision points)
 - [ ] Task 12.3: AI turn integration — `executeAITurn` has zero production callers; AI players stall waiting for human input; AI adventure play dead-ends (→ Task 19.5)
+- Pre-19.5 backend hardening: AI decisions are planned as individual `TurnAction`s, interaction ownership is shared across UI/engine/AI, and controller dice/combat/chase transitions dispatch through the turn machine. Complex AI phase coverage and production scheduling remain Task 19.5.
 
 ## Phase 13: Solitaire Variant
 - [ ] Task 13.1: Solitaire rules (40 turns, volcano, tool-loss death) — turn counter advances, but the solitaire module still has zero callers (→ Task 19.6)

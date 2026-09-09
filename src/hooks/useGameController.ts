@@ -12,12 +12,9 @@ import { HEX_MAP } from '../engine/hexMap'
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
-import { CREATURES, type CreatureId } from '../engine/creatures'
 import {
-  calculateCreatureStrength,
   getChaseEndReason,
   getExpeditionCombatDiceCount,
-  isCreatureAtHome,
   type WeaponChoice,
 } from '../engine/combat'
 import { rollSingleDie } from '../engine/dice'
@@ -130,6 +127,17 @@ export function useGameController(): GameController {
             }, 2800)
           }
         }
+
+        if (action.type === 'advanceChase' && prev.chaseState && !next.chaseState) {
+          const reason = getChaseEndReason(
+            prev.chaseState.expeditionPosition,
+            action.expeditionDieRoll,
+          ) ?? 'camp'
+          setChaseResult({
+            reason,
+            creatureId: prev.chaseState.pursuingCreatureId,
+          })
+        }
         autoSave(next)
         return next
       } catch (e) {
@@ -140,160 +148,59 @@ export function useGameController(): GameController {
   }, [])
 
   const rollDice = useCallback(() => {
-    setGameState((prev) => {
-      if (!prev || prev.gameOver || prev.turnPhase !== 'rollDice') return prev
-      const diceRoll = rollDiceEngine()
-      try {
-        const next = advanceTurn(prev, { type: 'rollDice', diceRoll })
-        const player = next.players[next.currentPlayerIndex]
-        next.gameLog = [
-          ...next.gameLog,
-          `${player.name} rolls ${diceRoll[0]} + ${diceRoll[1]} = ${diceRoll[0] + diceRoll[1]}.`,
-        ]
-        autoSave(next)
-        return next
-      } catch (e) {
-        console.error('Roll failed:', e)
-        return prev
-      }
-    })
-  }, [])
+    dispatch({ type: 'rollDice', diceRoll: rollDiceEngine() })
+  }, [dispatch])
 
   const rollAdventureDie = useCallback(() => {
-    setGameState((prev) => {
-      if (!prev || prev.gameOver || prev.turnPhase !== 'adventure') return prev
-      const dieRoll = rollSingleDie()
-      try {
-        const next = advanceTurn(prev, { type: 'rollAdventureDie', dieRoll })
-        const player = next.players[next.currentPlayerIndex]
-        next.gameLog = [
-          ...next.gameLog,
-          `${player.name} rolls ${dieRoll} on the adventure die.`,
-        ]
-        autoSave(next)
-        return next
-      } catch (e) {
-        console.error('Adventure roll failed:', e)
-        return prev
-      }
-    })
-  }, [])
+    dispatch({ type: 'rollAdventureDie', dieRoll: rollSingleDie() })
+  }, [dispatch])
 
   const rollCombatCreatureDie = useCallback(() => {
-    setGameState((prev) => {
-      if (!prev || prev.gameOver || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'creatureRoll') return prev
-      const attack = prev.pendingCreatureAttack
-      if (!attack) return prev
-      const next = structuredClone(prev)
-      const dieRoll = rollSingleDie()
-      next.combatCreatureDieRoll = dieRoll
-      next.combatSubPhase = 'weaponSelect'
-      const creature = CREATURES[attack.creatureId as CreatureId]
-      const isHome = isCreatureAtHome(next, attack.creatureId)
-      const baseStrength = calculateCreatureStrength(creature, 0, isHome)
-      const totalStrength = calculateCreatureStrength(creature, dieRoll, isHome)
-      next.gameLog = [
-        ...next.gameLog,
-        `${creature.name} rolls ${dieRoll} (strength: ${baseStrength}${isHome ? ' at home' : ''} + ${dieRoll} = ${totalStrength}).`,
-      ]
-      autoSave(next)
-      return next
-    })
-  }, [])
+    dispatch({ type: 'revealCreatureStrength', dieRoll: rollSingleDie() })
+  }, [dispatch])
 
   const fightCombat = useCallback((weaponChoices: WeaponChoice[]) => {
-    setGameState((prev) => {
-      if (!prev || prev.gameOver || prev.turnPhase !== 'combat' || prev.combatSubPhase !== 'weaponSelect') return prev
-      let rifleCount = 0
-      const validCount = weaponChoices.filter((w) => {
-        if (w.type === 'rifle') {
-          if (rifleCount >= 2) return false
-          rifleCount++
-        }
-        return true
-      }).length
-      const totalDice = 1 + validCount
-      const expeditionDieRolls = Array.from({ length: totalDice }, () => rollSingleDie())
-      try {
-        const next = advanceTurn(prev, {
-          type: 'resolveCombat',
-          weaponChoices,
-          expeditionDieRolls,
-        })
-        autoSave(next)
-        return next
-      } catch (e) {
-        console.error('Combat resolution failed:', e)
-        return prev
-      }
+    const expeditionDieRolls = Array.from({
+      length: getExpeditionCombatDiceCount(weaponChoices),
+    }, () => rollSingleDie())
+    dispatch({
+      type: 'resolveCombat',
+      weaponChoices,
+      expeditionDieRolls,
     })
-  }, [])
+  }, [dispatch])
 
   const fightExpeditionCombat = useCallback((defenderWeapons: WeaponChoice[]) => {
-    setGameState((prev) => {
-      const combat = prev?.pendingExpeditionCombat
-      if (
-        !prev ||
-        prev.gameOver ||
-        prev.turnPhase !== 'combat' ||
-        combat?.subPhase !== 'defenderWeapons'
-      ) return prev
+    const combat = gameState?.pendingExpeditionCombat
+    if (combat?.subPhase !== 'defenderWeapons') return
 
-      const attackerDice = Array.from(
-        { length: getExpeditionCombatDiceCount(combat.attackerWeapons) },
-        () => rollSingleDie(),
-      )
-      const defenderDice = Array.from(
-        { length: getExpeditionCombatDiceCount(defenderWeapons) },
-        () => rollSingleDie(),
-      )
-      try {
-        const next = advanceTurn(prev, {
-          type: 'resolveExpeditionCombat',
-          defenderWeapons,
-          attackerDice,
-          defenderDice,
-        })
-        autoSave(next)
-        return next
-      } catch (e) {
-        console.error('Expedition combat resolution failed:', e)
-        return prev
-      }
+    const attackerDice = Array.from(
+      { length: getExpeditionCombatDiceCount(combat.attackerWeapons) },
+      () => rollSingleDie(),
+    )
+    const defenderDice = Array.from(
+      { length: getExpeditionCombatDiceCount(defenderWeapons) },
+      () => rollSingleDie(),
+    )
+    dispatch({
+      type: 'resolveExpeditionCombat',
+      defenderWeapons,
+      attackerDice,
+      defenderDice,
     })
-  }, [])
+  }, [dispatch, gameState])
 
   const continueCombat = useCallback(() => {
     dispatch({ type: 'continueCombat' })
   }, [dispatch])
 
   const rollChaseDice = useCallback(() => {
-    setGameState((prev) => {
-      if (!prev || prev.gameOver || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
-      const expeditionDieRoll = rollSingleDie()
-      const creatureDieRoll = rollSingleDie()
-      const prevChase = prev.chaseState
-      try {
-        const next = advanceTurn(prev, {
-          type: 'advanceChase',
-          expeditionDieRoll,
-          creatureDieRoll,
-        })
-        const chaseLog = [`Expedition rolls ${expeditionDieRoll}, creature rolls ${creatureDieRoll}.`]
-        if (!next.chaseState) {
-          const reason = getChaseEndReason(prevChase.expeditionPosition, expeditionDieRoll) ?? 'camp'
-          chaseLog.push('Chase ends! Expedition returns to camp.')
-          setChaseResult({ reason, creatureId: prevChase.pursuingCreatureId })
-        }
-        next.gameLog = [...next.gameLog, ...chaseLog]
-        autoSave(next)
-        return next
-      } catch (e) {
-        console.error('Chase advance failed:', e)
-        return prev
-      }
+    dispatch({
+      type: 'advanceChase',
+      expeditionDieRoll: rollSingleDie(),
+      creatureDieRoll: rollSingleDie(),
     })
-  }, [])
+  }, [dispatch])
 
   const autoResolveChase = useCallback(() => {
     setGameState((prev) => {

@@ -22,6 +22,7 @@ import {
   assertValidExpeditionWeapons,
   canDeclareExpeditionAttack,
   getExpeditionCombatLootOptions,
+  revealCreatureStrength,
   resolveCombat as resolveCombatEngine,
   resolveExpeditionCombat as resolveExpeditionCombatEngine,
   takeExpeditionCombatLoot,
@@ -33,6 +34,7 @@ import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getHex, isWaterHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
 import type { RandomSource } from './utils'
+import { getInteractionPlayerIndex } from './interaction'
 
 // --- TurnAction discriminated union ---
 
@@ -41,10 +43,10 @@ export type TurnAction =
   | { type: 'moveOnTrack'; targetSquare: number }
   | { type: 'resolveTrackAction'; choice?: TrackActionChoice }
   | { type: 'moveOnPlateau'; targetHex: string }
-  | { type: 'resolveEncounter'; choice?: string }
   | { type: 'skipToAdventure' }
   | { type: 'rollAdventureDie'; dieRoll: number }
   | { type: 'useAdventureExperienceCard'; cardId: string }
+  | { type: 'revealCreatureStrength'; dieRoll: number }
   | { type: 'resolveCombat'; weaponChoices: WeaponChoice[]; expeditionDieRolls: number[] }
   | { type: 'advanceChase'; expeditionDieRoll: number; creatureDieRoll: number }
   | { type: 'continueCombat' }
@@ -71,10 +73,10 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   moveOnTrack: ['moveOnTrack'],
   resolveTrackAction: ['resolveTrackAction'],
   moveOnPlateau: ['moveOnPlateau'],
-  resolveEncounter: ['resolveEncounter'],
   skipToAdventure: ['rollDice'],
   rollAdventureDie: ['adventure'],
   useAdventureExperienceCard: ['adventure'],
+  revealCreatureStrength: ['combat'],
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
   continueCombat: ['combat'],
@@ -121,6 +123,9 @@ export function advanceTurn(
     case 'rollDice': {
       next.currentDiceRoll = action.diceRoll
       next.turnPhase = 'moveOnTrack'
+      next.gameLog.push(
+        `${player.name} rolls ${action.diceRoll[0]} + ${action.diceRoll[1]} = ${action.diceRoll[0] + action.diceRoll[1]}.`,
+      )
       break
     }
 
@@ -147,12 +152,6 @@ export function advanceTurn(
       return afterArrival
     }
 
-    case 'resolveEncounter': {
-      // Placeholder for future implementation
-      next.turnPhase = 'endTurn'
-      break
-    }
-
     case 'skipToAdventure': {
       const adventureId = getAvailableAdventureId(state, next.currentPlayerIndex)
       if (!adventureId) {
@@ -172,6 +171,9 @@ export function advanceTurn(
         next.currentPlayerIndex,
         action.dieRoll,
         random,
+      )
+      result.state.gameLog.push(
+        `${player.name} rolls ${action.dieRoll} on the adventure die.`,
       )
       return result.state
     }
@@ -216,6 +218,10 @@ export function advanceTurn(
       // Preserve pendingCreatureAttack so we know the creature for result display
       afterCombat.pendingCreatureAttack = attack
       return afterCombat
+    }
+
+    case 'revealCreatureStrength': {
+      return revealCreatureStrength(state, action.dieRoll)
     }
 
     case 'continueCombat': {
@@ -373,20 +379,22 @@ export function advanceTurn(
 
     case 'playEventCard': {
       const playerIndex = action.playerIndex ?? next.currentPlayerIndex
-      const isInteractionPlayer =
-        playerIndex === next.currentPlayerIndex ||
-        (
-          next.turnPhase === 'combat' &&
-          next.pendingCreatureAttack?.playerIndex === playerIndex
-        )
-      if (!isInteractionPlayer) {
+      if (getInteractionPlayerIndex(next) !== playerIndex) {
         throw new Error('Only the current interaction player may play an Event Card')
       }
       return playEventCard(state, playerIndex, action.cardId)
     }
 
     case 'advanceChase': {
-      return advanceChaseEngine(state, action.expeditionDieRoll, action.creatureDieRoll)
+      const afterChase = advanceChaseEngine(
+        state,
+        action.expeditionDieRoll,
+        action.creatureDieRoll,
+      )
+      afterChase.gameLog.push(
+        `Expedition rolls ${action.expeditionDieRoll}, creature rolls ${action.creatureDieRoll}.`,
+      )
+      return afterChase
     }
 
     case 'endAdventure': {

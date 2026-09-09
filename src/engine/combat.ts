@@ -14,15 +14,13 @@ import type { GameState, PlayerState } from './gameState'
 import tileData from './tiles.json'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { TOOLS, type ToolId } from './tools'
+import type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
+
+export type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-export type WeaponChoice =
-  | { type: 'rifle'; rifleIndex: number }
-  | { type: 'gasBomb' }
-  | { type: 'ally'; allyIndex: number }
 
 export interface CombatResult {
   state: GameState
@@ -39,11 +37,6 @@ export interface ExpeditionCombatResult {
   attackerStrength: number
   defenderStrength: number
 }
-
-export type ExpeditionCombatLootChoice =
-  | { type: 'experienceCard'; itemId: string }
-  | { type: 'nonWeaponTool'; itemId: string }
-  | { type: 'escapeEventCard'; itemId: string }
 
 export function canDeclareExpeditionAttack(
   state: GameState,
@@ -203,6 +196,36 @@ export function getExpeditionCombatDiceCount(weaponChoices: WeaponChoice[]): num
     weaponDice++
   }
   return 1 + weaponDice
+}
+
+/** Reveal and record the creature's strength before the expedition picks weapons. */
+export function revealCreatureStrength(state: GameState, dieRoll: number): GameState {
+  if (dieRoll < 1 || dieRoll > 6) {
+    throw new Error(`Creature die roll must be between 1 and 6, got ${dieRoll}`)
+  }
+  const attack = state.pendingCreatureAttack
+  if (
+    state.turnPhase !== 'combat' ||
+    state.combatSubPhase !== 'creatureRoll' ||
+    !attack
+  ) {
+    throw new Error('Creature combat is not awaiting a strength roll')
+  }
+
+  const next = structuredClone(state)
+  const creature = CREATURES[attack.creatureId as CreatureId]
+  if (!creature) {
+    throw new Error(`Unknown attacking creature: ${attack.creatureId}`)
+  }
+  const isHome = isCreatureAtHome(next, attack.creatureId)
+  const baseStrength = calculateCreatureStrength(creature, 0, isHome)
+  const totalStrength = calculateCreatureStrength(creature, dieRoll, isHome)
+  next.combatCreatureDieRoll = dieRoll
+  next.combatSubPhase = 'weaponSelect'
+  next.gameLog.push(
+    `${creature.name} rolls ${dieRoll} (strength: ${baseStrength}${isHome ? ' at home' : ''} + ${dieRoll} = ${totalStrength}).`,
+  )
+  return next
 }
 
 // ---------------------------------------------------------------------------

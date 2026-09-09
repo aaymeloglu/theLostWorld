@@ -4,21 +4,23 @@
  * Provides:
  * - AIDecision interface for pluggable AI strategies
  * - RandomAI implementation (random valid choices with minor heuristics)
- * - executeAITurn: runs a full turn for the current AI player
- * - isCurrentPlayerAI: helper to check if current player is AI-controlled
+ * - chooseAIAction: plans one state-machine action for an AI interaction
+ * - executeAITurn: executes supported actions until the turn ends or needs a handoff
+ * - AI ownership helpers for the turn owner and current interaction owner
  */
 
 import type { GameState } from '../engine/gameState'
 import type { WeaponChoice } from '../engine/combat'
 import type { TrackActionChoice } from '../engine/trackActions'
-import { resolveTrackAction } from '../engine/trackActions'
-import { advanceTurn } from '../engine/turnMachine'
+import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice } from '../engine/dice'
 import { getValidTrackMoves } from '../engine/movement'
 import { getValidHexMoves, getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
-import { getHex } from '../engine/hexMap'
 import { getValidCreatureMoveTargets } from '../engine/creatureMovement'
+import { getAvailableAdventureId } from '../engine/adventures'
+import type { RandomSource } from '../engine/utils'
+import { getInteractionPlayerIndex } from '../engine/interaction'
 
 // ---------------------------------------------------------------------------
 // AIDecision interface
@@ -151,66 +153,75 @@ export function isCurrentPlayerAI(state: GameState): boolean {
   return state.players[state.currentPlayerIndex].isAI
 }
 
-/**
- * Execute a complete turn for the current AI player.
- *
- * Runs through: rollDice -> moveOnTrack -> resolveTrackAction -> moveOnPlateau -> endTurn
- * Uses the AI decision interface for all choices.
- *
- * Returns the fully updated state after the AI's complete turn.
- */
-export function executeAITurn(state: GameState, ai: AIDecision): GameState {
-  let current = state
+/** Check if the player responsible for the next decision is AI-controlled. */
+export function isInteractionPlayerAI(state: GameState): boolean {
+  return state.players[getInteractionPlayerIndex(state)]?.isAI ?? false
+}
 
-  // 1. Check if the player might skip to adventure
-  const player = current.players[current.currentPlayerIndex]
-  const hex = getHex(player.pawnHexId)
-  if (hex?.hasAdventureStar && !player.pawnInCamp) {
-    const choice = ai.chooseAdventureOrMove(current, current.currentPlayerIndex)
-    if (choice === 'adventure') {
-      // Check if adventure not already completed
-      if (hex.adventureChartId && !player.completedAdventures.includes(hex.adventureChartId)) {
-        current = advanceTurn(current, { type: 'skipToAdventure' })
-        // Adventure resolution would happen here in a full implementation
-        // For now, return state in adventure phase
-        return current
+/** Plan exactly one state-machine action for the currently supported AI phases. */
+export function chooseAIAction(
+  state: GameState,
+  ai: AIDecision,
+  random: RandomSource = Math.random,
+): TurnAction | null {
+  const playerIndex = getInteractionPlayerIndex(state)
+  const player = state.players[playerIndex]
+
+  switch (state.turnPhase) {
+    case 'rollDice': {
+      if (
+        getAvailableAdventureId(state, playerIndex) &&
+        ai.chooseAdventureOrMove(state, playerIndex) === 'adventure'
+      ) {
+        return { type: 'skipToAdventure' }
       }
+      return { type: 'rollDice', diceRoll: rollDice(random) }
     }
-  }
-
-  // 2. Roll dice
-  const diceRoll = rollDice()
-  current = advanceTurn(current, { type: 'rollDice', diceRoll })
-
-  // 3. Move on track
-  const diceSum = diceRoll[0] + diceRoll[1]
-  const validMoves = getValidTrackMoves(current, current.currentPlayerIndex, diceSum)
-  if (validMoves.length > 0) {
-    const targetSquare = ai.chooseTrackMove(current, validMoves)
-    current = advanceTurn(current, { type: 'moveOnTrack', targetSquare })
-  }
-
-  // 4. Resolve track action
-  if (current.turnPhase === 'resolveTrackAction') {
-    const actionChoice = ai.chooseTrackActionTarget(current, current.currentPlayerIndex)
-    current = resolveTrackAction(current, actionChoice)
-  }
-
-  // 5. Move on plateau
-  if (current.turnPhase === 'moveOnPlateau') {
-    const currentPlayer = current.players[current.currentPlayerIndex]
-    const square = getSquare(currentPlayer.movementTrackPosition)
-    const validHexes = getValidHexMoves(current, current.currentPlayerIndex, square.movementAllowance)
-
-    if (validHexes.length > 0) {
-      const targetHex = ai.chooseHexMove(current, validHexes)
-      current = advanceTurn(current, { type: 'moveOnPlateau', targetHex })
+    case 'moveOnTrack': {
+      if (!state.currentDiceRoll) return null
+      const diceSum = state.currentDiceRoll[0] + state.currentDiceRoll[1]
+      const validMoves = getValidTrackMoves(state, playerIndex, diceSum)
+      return validMoves.length > 0
+        ? { type: 'moveOnTrack', targetSquare: ai.chooseTrackMove(state, validMoves) }
+        : null
     }
+    case 'resolveTrackAction':
+      return {
+        type: 'resolveTrackAction',
+        choice: ai.chooseTrackActionTarget(state, playerIndex),
+      }
+    case 'moveOnPlateau': {
+      const square = getSquare(player.movementTrackPosition)
+      const validHexes = getValidHexMoves(
+        state,
+        playerIndex,
+        square.movementAllowance,
+      )
+      return validHexes.length > 0
+        ? { type: 'moveOnPlateau', targetHex: ai.chooseHexMove(state, validHexes) }
+        : null
+    }
+    case 'endTurn':
+      return { type: 'endTurn' }
+    default:
+      return null
   }
+}
 
-  // 6. End turn
-  if (current.turnPhase === 'endTurn') {
-    current = advanceTurn(current, { type: 'endTurn' })
+/** Execute supported AI actions until the turn ends or a decision is not implemented. */
+export function executeAITurn(
+  state: GameState,
+  ai: AIDecision,
+  random: RandomSource = Math.random,
+): GameState {
+  let current = state
+  const maxSteps = 16
+
+  for (let step = 0; step < maxSteps; step++) {
+    const action = chooseAIAction(current, ai, random)
+    if (!action) break
+    current = advanceTurn(current, action, random)
+    if (action.type === 'endTurn') break
   }
 
   return current

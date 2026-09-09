@@ -15,6 +15,41 @@ function combatReadyState() {
   return state
 }
 
+describe('revealCreatureStrength action', () => {
+  it('records the creature roll and advances to weapon selection', () => {
+    const state = combatReadyState()
+    state.combatSubPhase = 'creatureRoll'
+    state.combatCreatureDieRoll = null
+
+    const next = advanceTurn(state, {
+      type: 'revealCreatureStrength',
+      dieRoll: 4,
+    })
+
+    expect(next.combatCreatureDieRoll).toBe(4)
+    expect(next.combatSubPhase).toBe('weaponSelect')
+    expect(next.gameLog.at(-1)).toMatch(/Pterodactyl.*4/i)
+  })
+
+  it('rejects an invalid die roll', () => {
+    const state = combatReadyState()
+    state.combatSubPhase = 'creatureRoll'
+    state.combatCreatureDieRoll = null
+
+    expect(() =>
+      advanceTurn(state, { type: 'revealCreatureStrength', dieRoll: 7 }),
+    ).toThrow(/between 1 and 6/i)
+  })
+
+  it('rejects a roll outside the creature-roll sub-phase', () => {
+    const state = combatReadyState()
+
+    expect(() =>
+      advanceTurn(state, { type: 'revealCreatureStrength', dieRoll: 4 }),
+    ).toThrow(/awaiting a strength roll/i)
+  })
+})
+
 describe('resolveCombat action', () => {
   it('resolves combat and transitions to result sub-phase', () => {
     const state = combatReadyState()

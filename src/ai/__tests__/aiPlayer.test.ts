@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { RandomAI, isCurrentPlayerAI, executeAITurn } from '../aiPlayer'
+import {
+  RandomAI,
+  chooseAIAction,
+  executeAITurn,
+  isCurrentPlayerAI,
+  isInteractionPlayerAI,
+} from '../aiPlayer'
 import { createInitialGameState, type GameState, type PlayerState } from '../../engine/gameState'
 import { getNeighbors } from '../../engine/hexMap'
 import { getValidCreatureMoveTargets } from '../../engine/creatureMovement'
@@ -216,6 +222,59 @@ describe('isCurrentPlayerAI', () => {
   })
 })
 
+describe('isInteractionPlayerAI', () => {
+  it('uses the decision owner rather than the nominal turn owner', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 0
+    state.turnPhase = 'combat'
+    state.pendingCreatureAttack = {
+      creatureId: 'pterodactyl',
+      playerIndex: 1,
+    }
+
+    expect(isCurrentPlayerAI(state)).toBe(false)
+    expect(isInteractionPlayerAI(state)).toBe(true)
+  })
+})
+
+describe('chooseAIAction', () => {
+  it('creates a deterministic dice action with injected randomness', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    const ai = new RandomAI(seededRandom([0.9]))
+
+    const action = chooseAIAction(state, ai, seededRandom([0, 0.999]))
+
+    expect(action).toEqual({ type: 'rollDice', diceRoll: [1, 6] })
+  })
+
+  it('plans track resolution as an engine action', () => {
+    const state = makeTestState({ turnPhase: 'resolveTrackAction' })
+    state.currentPlayerIndex = 1
+    state.players[1].movementTrackPosition = 3
+    const ai = new RandomAI()
+
+    expect(chooseAIAction(state, ai)).toEqual({
+      type: 'resolveTrackAction',
+      choice: { type: 'event' },
+    })
+  })
+
+  it('does not attempt an unavailable adventure', () => {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.players[1].pawnHexId = 'pinnacle'
+    state.players[1].pawnInCamp = false
+    state.players[1].mustEndTurnInWater = true
+    const ai = new RandomAI(seededRandom([0]))
+
+    expect(chooseAIAction(state, ai, seededRandom([0, 0]))).toEqual({
+      type: 'rollDice',
+      diceRoll: [1, 1],
+    })
+  })
+})
+
 // ---------------------------------------------------------------------------
 // executeAITurn
 // ---------------------------------------------------------------------------
@@ -228,7 +287,7 @@ describe('executeAITurn', () => {
     state.currentPlayerIndex = 1
     state.turnPhase = 'rollDice'
 
-    const result = executeAITurn(state, ai)
+    const result = executeAITurn(state, ai, seededRandom([0.5]))
 
     // Turn should have advanced: either endTurn was processed (next player)
     // or we ended in a valid state
@@ -248,7 +307,7 @@ describe('executeAITurn', () => {
 
     const originalPlayerPos = state.players[1].movementTrackPosition
 
-    executeAITurn(state, ai)
+    executeAITurn(state, ai, seededRandom([0.5]))
 
     // Original state should be unchanged
     expect(state.players[1].movementTrackPosition).toBe(originalPlayerPos)
@@ -261,7 +320,7 @@ describe('executeAITurn', () => {
     state.currentPlayerIndex = 1
     state.turnPhase = 'rollDice'
 
-    const result = executeAITurn(state, ai)
+    const result = executeAITurn(state, ai, seededRandom([0.5]))
 
     // After a full turn, the AI's track position should have changed
     // (unless it was an adventure skip, which is unlikely with random > 0.3)
