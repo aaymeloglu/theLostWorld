@@ -100,6 +100,10 @@ export function resolveTrackAction(
           }
 
           next.pendingCreatureAttack = { creatureId, playerIndex: defenderIndex }
+          if (defender.capturedByApemen) {
+            defender.capturedByApemen = false
+            next.gameLog.push(`${defender.name} escapes the Apemen when ${creatureId} attacks.`)
+          }
           next.hasDeclaredAttackThisTurn = true
           next.combatResumePhase = 'moveOnPlateau'
           next.combatSubPhase = 'creatureRoll'
@@ -180,7 +184,7 @@ export function resolveTrackAction(
   }
 
   if (!next.pendingEventResolution && !next.pendingCreatureAttack) {
-    next.turnPhase = 'moveOnPlateau'
+    next.turnPhase = next.players[playerIndex].capturedByApemen ? 'endTurn' : 'moveOnPlateau'
   }
   return next
 }

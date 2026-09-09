@@ -4,12 +4,14 @@
   "landmarkId": "rockyTract",
   "totalFrames": 16,
   "usefulTools": [
-    "pick",
-    "binoculars"
+    "binoculars",
+    "rifle",
+    "shovel"
   ],
   "experienceCardBonus": {
-    "pick": 1,
-    "binoculars": 2
+    "binoculars": 2,
+    "rifle": 2,
+    "shovel": 1
   },
   "frames": [
     {

@@ -24,6 +24,7 @@ import {
   isEscapeAdventure,
 } from './victory'
 import { grantAlly, toAllyType } from './allies'
+import { rollSingleDie } from './dice'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -65,7 +66,11 @@ export function getAvailableAdventureId(
   playerIndex: number,
 ): string | null {
   const player = state.players[playerIndex]
-  if (!player || (player.mustEndTurnInWater && !isWaterHex(player.pawnHexId))) {
+  if (
+    !player ||
+    player.capturedByApemen ||
+    (player.mustEndTurnInWater && !isWaterHex(player.pawnHexId))
+  ) {
     return null
   }
 
@@ -138,6 +143,10 @@ export function startAdventure(
   }
 
   const player = state.players[playerIndex]
+
+  if (player.capturedByApemen) {
+    throw new Error('A captured expedition cannot start an adventure')
+  }
 
   if (player.mustEndTurnInWater && !isWaterHex(player.pawnHexId)) {
     throw new Error('Player must end a turn in water before starting an adventure')
@@ -272,6 +281,7 @@ function resolveFrameAction(
   let startedCombat = false
   let shouldExit = Boolean(frame.isExit)
   let shouldComplete = Boolean(frame.isComplete)
+  let forcedMovement = 0
   const effects = resolveConditionalEffects(frame.effects, player)
 
   for (const effect of effects) {
@@ -362,6 +372,20 @@ function resolveFrameAction(
         )
         break
 
+      case 'moveForward':
+        forcedMovement += effect.frames
+        state.gameLog.push(
+          `${player.name} moves ahead ${effect.frames} adventure frames`,
+        )
+        break
+
+      case 'loseRandomVP': {
+        const vpLoss = rollSingleDie(random)
+        player.victoryPoints = Math.max(0, player.victoryPoints - vpLoss)
+        state.gameLog.push(`${player.name} rolls ${vpLoss} and loses ${vpLoss} VP`)
+        break
+      }
+
       case 'gainAlly':
         {
           const allyType = toAllyType(effect.ally)
@@ -429,6 +453,10 @@ function resolveFrameAction(
       exitedAdventure: false,
       startedCombat,
     }
+  }
+
+  if (forcedMovement > 0 && !startedCombat) {
+    return advanceAdventure(state, playerIndex, forcedMovement, random)
   }
 
   // Check for exit or completion — pause at the frame for player acknowledgement.
@@ -543,6 +571,10 @@ export function completeAdventure(
   // Clear adventure state
   player.currentAdventure = null
   player.currentAdventureFrame = 0
+  if (completedFrame?.returnToCampOnComplete) {
+    player.pawnHexId = 'camp'
+    player.pawnInCamp = true
+  }
   newState.turnPhase = 'endTurn'
 
   // Defensively clear any combat sub-state so a resolved final-frame battle

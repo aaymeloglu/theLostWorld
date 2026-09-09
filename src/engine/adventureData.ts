@@ -32,6 +32,8 @@ export type FrameAction =
   | { type: 'loseItem'; itemType: 'tool' | 'experienceCard' | 'vp' }
   | { type: 'exit' }
   | { type: 'moveBackward'; frames: number }
+  | { type: 'moveForward'; frames: number }
+  | { type: 'loseRandomVP' }
   | { type: 'gainAlly'; allyType: string }
   | { type: 'filming'; vpAmount: number }
 
@@ -45,6 +47,8 @@ export type AdventureEffect =
   | { type: 'loseAmmo'; amount: number }
   | { type: 'exitAdventure' }
   | { type: 'moveBackward'; frames: number }
+  | { type: 'moveForward'; frames: number }
+  | { type: 'loseRandomVP' }
   | { type: 'gainAlly'; ally: string }
   | { type: 'filming'; vpAmount: number }
   | { type: 'completeAdventure' }
@@ -66,6 +70,7 @@ export interface AdventureFrame {
   isExit?: boolean
   isComplete?: boolean
   isEscapeFrame?: boolean
+  returnToCampOnComplete?: boolean
 }
 
 export interface AdventureChart {
@@ -191,6 +196,7 @@ function normalizeFrame(
       frame.isComplete ??
       frame.effects.some((effect) => effect.type === 'completeAdventure'),
     isEscapeFrame: frame.isEscapeFrame,
+    returnToCampOnComplete: frame.returnToCampOnComplete,
   }
 }
 

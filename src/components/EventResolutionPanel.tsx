@@ -196,16 +196,65 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
         return (
           <div className={styles.choices}>
             {outcomePicker}
-            {(['indians', 'apemen'] as const).map((chosenSide) => (
-              <button key={chosenSide} onClick={() => onResolve({
-                type: 'resolveInterveneInAllyBattle',
-                chosenSide,
-                outcome,
-                lostToolId: outcome === 'win' ? undefined : player.tools[0] as ToolId | undefined,
+            {(['indians', 'apemen'] as const).flatMap((chosenSide) => {
+              const losses = outcome === 'win' || player.tools.length === 0
+                ? [undefined]
+                : player.tools
+              return losses.map((lostToolId, index) => (
+                <button key={`${chosenSide}-${lostToolId ?? 'vp'}-${index}`} onClick={() => onResolve({
+                  type: 'resolveInterveneInAllyBattle',
+                  chosenSide,
+                  outcome,
+                  lostToolId: lostToolId as ToolId | undefined,
+                })}>
+                  Resolve for {chosenSide === 'indians' ? 'Indians' : 'Apemen'}
+                  {outcome !== 'win' && ` — lose ${lostToolId ? TOOLS[lostToolId as ToolId]?.name ?? lostToolId : '1 VP'}`}
+                </button>
+              ))
+            })}
+          </div>
+        )
+
+      case 'chooseAdventureMove':
+        return (
+          <div className={styles.dieChoices}>
+            {Array.from({ length: resolution.maxFrames }, (_, index) => index + 1).map((frames) => (
+              <button key={frames} onClick={() => onResolve({
+                type: 'resolveChooseAdventureMove',
+                frames,
               })}>
-                Resolve for {chosenSide === 'indians' ? 'Indians' : 'Apemen'}
+                {frames}
               </button>
             ))}
+          </div>
+        )
+
+      case 'rescueIndianPrince':
+        if (player.allies.includes('apemenAlly')) {
+          return (
+            <div className={styles.choices}>
+              {player.tools.length === 0 && <p>A Tool is required to make the trade.</p>}
+              {player.tools.map((toolId, index) => (
+                <button key={`${toolId ?? 'vp'}-${index}`} onClick={() => onResolve({
+                  type: 'resolveRescueIndianPrince',
+                  outcome: 'win',
+                  tradedToolId: toolId as ToolId,
+                })}>
+                  Trade {TOOLS[toolId as ToolId]?.name ?? toolId}
+                </button>
+              ))}
+            </div>
+          )
+        }
+        return (
+          <div className={styles.choices}>
+            {outcomePicker}
+            <button onClick={() => onResolve({
+              type: 'resolveRescueIndianPrince',
+              outcome,
+            })}>
+              Resolve Apemen battle
+            </button>
           </div>
         )
 
@@ -273,6 +322,13 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
               </select>
             </label>
             {targets.flatMap((target) => [
+              <button key={`${target.id}-vp-only`} onClick={() => onResolve({
+                type: 'resolveStealFromExpedition',
+                targetPlayerIndex: gameState.players.indexOf(target),
+                vpRoll,
+              })}>
+                Take only VP from {target.name}
+              </button>,
               ...target.tools.filter((toolId) => toolId !== 'rifle' && toolId !== 'gasBomb').map((toolId, index) => (
                 <button key={`${target.id}-tool-${toolId}-${index}`} onClick={() => onResolve({
                   type: 'resolveStealFromExpedition',

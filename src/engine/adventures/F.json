@@ -5,13 +5,11 @@
   "totalFrames": 16,
   "usefulTools": [
     "flashlight",
-    "indianCavesMap",
-    "gifts"
+    "indianCavesMap"
   ],
   "experienceCardBonus": {
-    "flashlight": 1,
-    "indianCavesMap": 2,
-    "gifts": 3
+    "flashlight": 3,
+    "indianCavesMap": 1
   },
   "frames": [
     {

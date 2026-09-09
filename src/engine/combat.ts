@@ -51,6 +51,7 @@ export function canDeclareExpeditionAttack(
     defender &&
     attackerIndex !== defenderIndex &&
     !state.hasDeclaredAttackThisTurn &&
+    !attacker.capturedByApemen &&
     !attacker.pawnInCamp &&
     !defender.pawnInCamp &&
     attacker.pawnHexId !== 'camp' &&

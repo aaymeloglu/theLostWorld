@@ -275,6 +275,17 @@ describe('Event', () => {
     expect(next.turnPhase).toBe('moveOnPlateau')
   })
 
+  it('ends plateau actions when evt_20 captures the expedition', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('event')
+    state.eventDeck = ['evt_20']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].capturedByApemen).toBe(true)
+    expect(next.turnPhase).toBe('endTurn')
+  })
+
   it('creates pending resolution for immediate event cards that require a follow-up choice', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('event')
