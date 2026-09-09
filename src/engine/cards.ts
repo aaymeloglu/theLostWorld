@@ -15,6 +15,7 @@ import { TOOLS, type ToolId } from './tools'
 import { removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
+import { grantAlly, removeAlly } from './allies'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -613,9 +614,7 @@ export function resolvePendingEvent(
 
       if (action.outcome === 'win') {
         const gainedAlly = action.chosenSide === 'indians' ? 'indianAlly' : 'apemenAlly'
-        if (!player.allies.includes(gainedAlly) && !player.blockedAllies.includes(gainedAlly)) {
-          player.allies.push(gainedAlly)
-        }
+        grantAlly(player, gainedAlly)
       } else {
         if (action.lostToolId) {
           const lostToolIdx = player.tools.indexOf(action.lostToolId)
@@ -635,7 +634,7 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
-      player.allies = player.allies.filter((ally) => ally !== 'indianAlly')
+      removeAlly(player, 'indianAlly')
       if (!player.blockedAllies.includes('indianAlly')) {
         player.blockedAllies.push('indianAlly')
       }
@@ -725,9 +724,7 @@ export function resolvePendingEvent(
       }
 
       if (action.outcome === 'win') {
-        if (!player.allies.includes('indianAlly') && !player.blockedAllies.includes('indianAlly')) {
-          player.allies.push('indianAlly')
-        }
+        grantAlly(player, 'indianAlly')
         return finishResolution()
       }
 
@@ -1101,9 +1098,7 @@ export function playEventCard(
     // Escape item cards are kept by the player as escape items
     player.escapeItems.push(cardId)
     if ('grantsAllyType' in card.effect && card.effect.grantsAllyType === 'indianAlly') {
-      if (!player.allies.includes('indianAlly') && !player.blockedAllies.includes('indianAlly')) {
-        player.allies.push('indianAlly')
-      }
+      grantAlly(player, 'indianAlly')
     }
     newState.gameLog.push(`${player.name} reveals ${card.name} — escape item acquired!`)
   } else {
@@ -1131,16 +1126,11 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       player.victoryPoints = Math.max(0, player.victoryPoints - card.effect.amount)
       break
     case 'gainAlly':
-      if (
-        !player.allies.includes(card.effect.allyType) &&
-        !player.blockedAllies.includes(card.effect.allyType)
-      ) {
-        player.allies.push(card.effect.allyType)
-      }
+      grantAlly(player, card.effect.allyType)
       break
     case 'loseAlly':
       if (player.allies.length > 0) {
-        player.allies.pop()
+        removeAlly(player, player.allies[player.allies.length - 1])
       }
       break
     case 'loseTurn':

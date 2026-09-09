@@ -949,6 +949,7 @@ describe('playEventCard', () => {
     const result = playEventCard(state, 0, 'evt_22')
 
     expect(result.players[0].allies).toContain('indianAlly')
+    expect(result.players[0].allyUses.indianAlly).toBe(3)
     expect(result.players[0].escapeItems).toContain('evt_22')
   })
 
@@ -1222,6 +1223,7 @@ describe('resolvePendingEvent', () => {
     })
 
     expect(result.players[0].allies).not.toContain('indianAlly')
+    expect(result.players[0].allyUses.indianAlly).toBe(0)
     expect(result.players[0].blockedAllies).toContain('indianAlly')
     expect(result.pendingCreatureAttack).toEqual({
       creatureId: 'indians',
@@ -1248,6 +1250,7 @@ describe('resolvePendingEvent', () => {
     })
 
     expect(result.players[0].allies).toContain('indianAlly')
+    expect(result.players[0].allyUses.indianAlly).toBe(3)
     expect(result.players[0].rifleAmmo).toEqual([4])
     expect(result.pendingEventResolution).toBeNull()
     expect(result.eventDiscard).toContain('evt_26')

@@ -72,6 +72,22 @@ describe('useSaveLoadDialog', () => {
     expect(loaded).toBe(false)
   })
 
+  it('surfaces an incompatible slot instead of loading it', () => {
+    const storage = makeStorage()
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const { result } = renderHook(() =>
+      useSaveLoadDialog({ storage, currentState: state, onLoad: () => {} }),
+    )
+    act(() => { result.current.handleSave(1) })
+    const saved = JSON.parse(storage.dump()['lost-world-save-1'])
+    saved.version = 999
+    storage.setItem('lost-world-save-1', JSON.stringify(saved))
+
+    act(() => { result.current.handleLoad(1) })
+
+    expect(result.current.loadError).toMatch(/newer version/i)
+  })
+
   it('delete requires a two-click confirm for the same slot', () => {
     const storage = makeStorage()
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })

@@ -103,10 +103,23 @@ describe('calculateExpeditionStrength', () => {
 
   it('adds ally die rolls', () => {
     const state = makeTestState()
-    const player = { ...state.players[0], allies: ['indianAlly'] }
+    const player: PlayerState = { ...state.players[0], allies: ['indianAlly'] }
     const weapons: WeaponChoice[] = [{ type: 'ally', allyIndex: 0 }]
     // expedition(3) + ally(5) = 8
     expect(calculateExpeditionStrength(player, [3, 5], weapons)).toBe(8)
+  })
+
+  it('counts at most one Allies weapon', () => {
+    const state = makeTestState()
+    const player: PlayerState = {
+      ...state.players[0],
+      allies: ['indianAlly', 'apemenAlly'],
+    }
+    const weapons: WeaponChoice[] = [
+      { type: 'ally', allyIndex: 0 },
+      { type: 'ally', allyIndex: 1 },
+    ]
+    expect(calculateExpeditionStrength(player, [3, 5, 6], weapons)).toBe(8)
   })
 })
 
@@ -265,12 +278,9 @@ describe('resolveCombat', () => {
       { type: 'rifle', rifleIndex: 1 },
       { type: 'rifle', rifleIndex: 2 },
     ]
-    const result = resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6, 6, 6])
-
-    // Only first 2 rifles should have ammo decremented
-    expect(result.state.players[0].rifleAmmo[0]).toBe(4)
-    expect(result.state.players[0].rifleAmmo[1]).toBe(4)
-    expect(result.state.players[0].rifleAmmo[2]).toBe(5) // unchanged
+    expect(() =>
+      resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6, 6, 6]),
+    ).toThrow(/at most two rifles/i)
   })
 })
 
@@ -747,16 +757,17 @@ describe('Chase Track', () => {
 // ---------------------------------------------------------------------------
 
 describe('Ally usage in combat', () => {
-  it('removes ally from player after use in combat', () => {
+  it('removes an ally only after its third combat use', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, {
       pawnHexId: 'indianCaves',
       pawnInCamp: false,
     })
     state.players[0].allies = ['indianAlly']
+    state.players[0].allyUses.indianAlly = 3
     state.creaturePositions['pterodactyl'] = 'indianCaves'
 
-    const result = resolveCombat(
+    const first = resolveCombat(
       state,
       'pterodactyl',
       0,
@@ -764,16 +775,30 @@ describe('Ally usage in combat', () => {
       1,
       [6, 6],
     )
-    expect(result.state.players[0].allies).not.toContain('indianAlly')
+    expect(first.state.players[0].allies).toContain('indianAlly')
+    expect(first.state.players[0].allyUses.indianAlly).toBe(2)
+
+    const second = resolveCombat(
+      first.state, 'pterodactyl', 0, [{ type: 'ally', allyIndex: 0 }], 1, [6, 6],
+    )
+    expect(second.state.players[0].allies).toContain('indianAlly')
+    expect(second.state.players[0].allyUses.indianAlly).toBe(1)
+
+    const third = resolveCombat(
+      second.state, 'pterodactyl', 0, [{ type: 'ally', allyIndex: 0 }], 1, [6, 6],
+    )
+    expect(third.state.players[0].allies).not.toContain('indianAlly')
+    expect(third.state.players[0].allyUses.indianAlly).toBe(0)
   })
 
-  it('removes only the specified ally when player has multiple allies', () => {
+  it('spends a use only from the specified ally', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, {
       pawnHexId: 'indianCaves',
       pawnInCamp: false,
     })
     state.players[0].allies = ['indianAlly', 'apemenAlly']
+    state.players[0].allyUses = { indianAlly: 3, apemenAlly: 3 }
     state.creaturePositions['pterodactyl'] = 'indianCaves'
 
     const result = resolveCombat(
@@ -785,28 +810,23 @@ describe('Ally usage in combat', () => {
       [6, 6],
     )
     expect(result.state.players[0].allies).toContain('indianAlly')
-    expect(result.state.players[0].allies).not.toContain('apemenAlly')
+    expect(result.state.players[0].allies).toContain('apemenAlly')
+    expect(result.state.players[0].allyUses.indianAlly).toBe(3)
+    expect(result.state.players[0].allyUses.apemenAlly).toBe(2)
   })
 
-  // Issue #53: consumeWeapons must not lose later choices when earlier ones splice.
-  it('consumes both allies when two are selected in one battle', () => {
+  it('rejects selecting two Allies weapons in one battle', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, { pawnHexId: 'indianCaves', pawnInCamp: false })
     state.players[0].allies = ['indianAlly', 'apemenAlly']
+    state.players[0].allyUses = { indianAlly: 3, apemenAlly: 3 }
     state.creaturePositions['pterodactyl'] = 'indianCaves'
 
-    const result = resolveCombat(
-      state,
-      'pterodactyl',
-      0,
-      [
-        { type: 'ally', allyIndex: 0 },
-        { type: 'ally', allyIndex: 1 },
-      ],
-      1,
-      [6, 6, 6],
-    )
-    expect(result.state.players[0].allies).toEqual([])
+    expect(() => resolveCombat(
+      state, 'pterodactyl', 0,
+      [{ type: 'ally', allyIndex: 0 }, { type: 'ally', allyIndex: 1 }],
+      1, [6, 6, 6],
+    )).toThrow(/at most one allies weapon/i)
   })
 })
 

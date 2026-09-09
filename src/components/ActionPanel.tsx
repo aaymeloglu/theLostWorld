@@ -6,7 +6,12 @@ import { useState } from 'react'
 import type { TurnPhase, PlayerState } from '../engine/gameState'
 import type { MovementTrackSquareType } from '../engine/board'
 import { CREATURES, type CreatureId, type Creature } from '../engine/creatures'
-import { calculateCreatureStrength, type WeaponChoice } from '../engine/combat'
+import {
+  calculateCreatureStrength,
+  getExpeditionCombatDiceCount,
+  type WeaponChoice,
+} from '../engine/combat'
+import { getAllyUses } from '../engine/allies'
 import type { ClimbTreePeek, MoveCreatureSelection } from './gameViewLogic'
 import {
   toggleWeapon,
@@ -74,7 +79,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
   }
 
   const hasGasBomb = currentPlayer.tools.includes('gasBomb')
-  const totalDice = 1 + selectedWeapons.length
+  const totalDice = getExpeditionCombatDiceCount(selectedWeapons)
   const isGasBombSelected = hasGasBombSelected(selectedWeapons)
 
   return (
@@ -114,7 +119,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
               data-selected={isWeaponSelected(selectedWeapons, { type: 'ally', allyIndex: i })}
               onClick={() => toggle({ type: 'ally', allyIndex: i })}
             >
-              {ally}
+              {ally} ({getAllyUses(currentPlayer, ally)} uses)
             </button>
           ))}
         </div>

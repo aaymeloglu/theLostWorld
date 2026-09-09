@@ -35,6 +35,7 @@ import { getHex, isWaterHex } from './hexMap'
 import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from './trackActions'
 import type { RandomSource } from './utils'
 import { getInteractionPlayerIndex } from './interaction'
+import { calculateTrackMovement } from './movement'
 
 // --- TurnAction discriminated union ---
 
@@ -130,7 +131,19 @@ export function advanceTurn(
     }
 
     case 'moveOnTrack': {
-      player.movementTrackPosition = action.targetSquare
+      if (!state.currentDiceRoll) {
+        throw new Error('Cannot move on the track without a dice roll')
+      }
+      const diceSum = state.currentDiceRoll[0] + state.currentDiceRoll[1]
+      const movement = calculateTrackMovement(state, state.currentPlayerIndex, diceSum)
+      if (action.targetSquare !== movement.destination) {
+        throw new Error(
+          `Invalid track destination ${action.targetSquare}; expected ${movement.destination}`,
+        )
+      }
+      player.movementTrackPosition = movement.destination
+      player.movementTrackDirection = movement.direction
+      player.cornersUnlocked.push(...movement.passedCorners)
       next.turnPhase = 'resolveTrackAction'
       break
     }

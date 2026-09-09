@@ -15,7 +15,7 @@
  * - The Start square is always a reversal point after the opening departure.
  */
 
-import type { GameState } from './gameState'
+import type { GameState, TrackDirection } from './gameState'
 import { getSquare, getTrackLength } from './board'
 
 /**
@@ -55,56 +55,81 @@ function isInitialDepartureFromStart(state: GameState, playerIndex: number): boo
  * Simulate stepping along the track, handling corner reversal logic.
  * Returns the path of squares traversed (not including the starting square).
  */
-function simulatePath(
+export interface TrackMovementResult {
+  path: number[]
+  destination: number
+  direction: TrackDirection
+  passedCorners: number[]
+}
+
+/**
+ * Simulate a complete move, including the direction and newly passed corners
+ * that must be persisted by the turn machine.
+ */
+export function calculateTrackMovement(
   state: GameState,
   playerIndex: number,
   diceSum: number,
-): number[] {
+): TrackMovementResult {
   const player = state.players[playerIndex]
   const trackLength = getTrackLength()
   let current = player.movementTrackPosition
-  let forward = true
+  let direction = player.movementTrackDirection
   const path: number[] = []
+  const passedCorners = new Set(player.cornersUnlocked)
+
+  const canPass = (cornerIndex: number): boolean => {
+    const corner = getSquare(cornerIndex)
+    return !corner.isStart
+      && !passedCorners.has(cornerIndex)
+      && player.victoryPoints >= corner.vpRequired
+  }
 
   // If the player is already standing on a corner they can't pass,
   // they must reverse immediately (they landed here on a previous turn).
   // Exception: the Start square's VP gate only applies when wrapping around
   // the board, not when departing it at game start.
   const currentSquare = getSquare(current)
-  if (
-    currentSquare.isCorner &&
-    !canPassCorner(state, playerIndex, current)
-    && !isInitialDepartureFromStart(state, playerIndex)
-  ) {
-    forward = false
+  if (currentSquare.isStart && isInitialDepartureFromStart(state, playerIndex)) {
+    direction = 1
+  } else if (currentSquare.isCorner && direction === 1 && !canPass(current)) {
+    direction = -1
   }
 
   for (let step = 0; step < diceSum; step++) {
-    // Compute next square in current direction
-    const next = forward
+    // Leaving a passable corner in the forward direction is the moment it has
+    // actually been passed. Merely landing on it is not enough.
+    const square = getSquare(current)
+    if (square.isCorner && direction === 1 && canPass(current)) {
+      passedCorners.add(current)
+    }
+
+    const next = direction === 1
       ? (current + 1) % trackLength
       : (current - 1 + trackLength) % trackLength
 
     const nextSquare = getSquare(next)
 
-    if (nextSquare.isCorner && forward) {
-      // We are about to step onto a corner square while moving forward.
-      // The corner counts as one square entered.
-      path.push(next)
-      current = next
+    path.push(next)
+    current = next
 
-      if (!canPassCorner(state, playerIndex, next)) {
-        // Blocked at corner — reverse direction
-        forward = false
+    if (nextSquare.isCorner) {
+      // Corners may only be passed in the forward progression around the
+      // board. Approaching one while moving backward always causes a bounce.
+      if (direction === -1 || !canPass(next)) {
+        direction = direction === 1 ? -1 : 1
       }
-      // If we can pass, we continue forward through the corner on subsequent steps.
-    } else {
-      path.push(next)
-      current = next
     }
   }
 
-  return path
+  return {
+    path,
+    destination: current,
+    direction,
+    passedCorners: [...passedCorners].filter(
+      (cornerIndex) => !player.cornersUnlocked.includes(cornerIndex),
+    ),
+  }
 }
 
 /**
@@ -119,7 +144,7 @@ export function getValidTrackMoves(
   playerIndex: number,
   diceSum: number,
 ): number[] {
-  const path = simulatePath(state, playerIndex, diceSum)
+  const path = calculateTrackMovement(state, playerIndex, diceSum).path
   if (path.length === 0) return []
   return [path[path.length - 1]]
 }
@@ -134,5 +159,5 @@ export function calculateMovementPath(
   playerIndex: number,
   diceSum: number,
 ): number[] {
-  return simulatePath(state, playerIndex, diceSum)
+  return calculateTrackMovement(state, playerIndex, diceSum).path
 }

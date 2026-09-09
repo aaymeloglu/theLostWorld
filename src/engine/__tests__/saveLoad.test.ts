@@ -9,6 +9,9 @@ import {
   hasSaveData,
   AUTOSAVE_KEY,
   SAVE_SLOT_PREFIX,
+  SAVE_SCHEMA_VERSION,
+  loadAutoSaveResult,
+  loadFromSlotResult,
   type StorageBackend,
 } from '../saveLoad'
 import { createInitialGameState, type GameState } from '../gameState'
@@ -53,8 +56,9 @@ describe('Save/Load Engine', () => {
       const stored = storage.getItem(AUTOSAVE_KEY)
       expect(stored).not.toBeNull()
       const parsed = JSON.parse(stored!)
-      expect(parsed.turnNumber).toBe(state.turnNumber)
-      expect(parsed.players).toHaveLength(2)
+      expect(parsed.version).toBe(SAVE_SCHEMA_VERSION)
+      expect(parsed.state.turnNumber).toBe(state.turnNumber)
+      expect(parsed.state.players).toHaveLength(2)
     })
   })
 
@@ -79,6 +83,34 @@ describe('Save/Load Engine', () => {
       const loaded = loadAutoSave(storage)
       expect(loaded).toBeNull()
     })
+
+    it('migrates an unversioned save with missing player fields', () => {
+      const legacy = JSON.parse(JSON.stringify(makeTestState({ turnNumber: 9 })))
+      legacy.players[0].allies = ['indians']
+      delete legacy.players[0].allyUses
+      delete legacy.players[0].movementTrackDirection
+      delete legacy.players[0].protectedFromAttacksIn
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify(legacy))
+
+      const result = loadAutoSaveResult(storage)
+
+      expect(result.error).toBeNull()
+      expect(result.state?.turnNumber).toBe(9)
+      expect(result.state?.players[0].protectedFromAttacksIn).toEqual([])
+      expect(result.state?.players[0].movementTrackDirection).toBe(1)
+      expect(result.state?.players[0].allies).toEqual(['indianAlly'])
+      expect(result.state?.players[0].allyUses.indianAlly).toBe(3)
+    })
+
+    it('rejects a save from a newer schema with a useful error', () => {
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify({
+        version: SAVE_SCHEMA_VERSION + 1,
+        state: makeTestState(),
+      }))
+      const result = loadAutoSaveResult(storage)
+      expect(result.state).toBeNull()
+      expect(result.error).toMatch(/newer version/i)
+    })
   })
 
   describe('saveToSlot', () => {
@@ -95,6 +127,7 @@ describe('Save/Load Engine', () => {
       expect(parsed.info.currentPlayer).toBe('Alice')
       expect(parsed.info.victoryPoints).toEqual([0, 0])
       expect(parsed.info.timestamp).toBeGreaterThan(0)
+      expect(parsed.version).toBe(SAVE_SCHEMA_VERSION)
       expect(parsed.state.turnNumber).toBe(5)
     })
 
@@ -123,6 +156,17 @@ describe('Save/Load Engine', () => {
     it('returns null for corrupt data', () => {
       storage.setItem(SAVE_SLOT_PREFIX + '1', 'not json')
       expect(loadFromSlot(1, storage)).toBeNull()
+    })
+
+    it('reports why an incompatible slot cannot be loaded', () => {
+      saveToSlot(makeTestState(), 1, 'Future Save', storage)
+      const data = JSON.parse(storage.getItem(SAVE_SLOT_PREFIX + '1')!)
+      data.version = SAVE_SCHEMA_VERSION + 1
+      storage.setItem(SAVE_SLOT_PREFIX + '1', JSON.stringify(data))
+
+      const result = loadFromSlotResult(1, storage)
+      expect(result.state).toBeNull()
+      expect(result.error).toMatch(/newer version/i)
     })
   })
 

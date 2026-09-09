@@ -137,6 +137,22 @@ describe('useGameController flow scenarios', () => {
     expect(result.current.revealEvent?.title).toBe('Lost Map')
   })
 
+  it('surfaces an engine error to the player instead of failing silently', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { result } = renderHook(() => useGameController())
+    act(() => result.current.startGame({ playerCount: 2, aiPlayers: [] }))
+    act(() => result.current.dispatch({ type: 'rollDice', diceRoll: [1, 1] }))
+
+    act(() => result.current.dispatch({ type: 'moveOnTrack', targetSquare: 12 }))
+
+    expect(result.current.gameState?.players[0].movementTrackPosition).toBe(0)
+    expect(result.current.revealEvent).toMatchObject({
+      title: 'Action failed',
+      variant: 'event-bad',
+    })
+    expect(result.current.revealEvent?.description).toMatch(/invalid track destination/i)
+  })
+
   it('stops dispatching turn actions after an escape victory', () => {
     const { result } = renderHook(() => useGameController())
 

@@ -21,6 +21,13 @@ export function toggleWeapon(
 ): WeaponChoice[] {
   const existing = selected.findIndex(w => sameChoice(w, choice))
   if (existing >= 0) return selected.filter((_, i) => i !== existing)
+
+  if (choice.type === 'ally') {
+    return [...selected.filter((weapon) => weapon.type !== 'ally'), choice]
+  }
+  if (choice.type === 'rifle' && selected.filter((weapon) => weapon.type === 'rifle').length >= 2) {
+    return selected
+  }
   return [...selected, choice]
 }
 

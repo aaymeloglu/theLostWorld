@@ -28,6 +28,7 @@ export function SaveLoadDialog({
   const {
     slots,
     autoSaveState,
+    loadError,
     confirmDelete,
     handleSave,
     handleLoad,
@@ -46,6 +47,10 @@ export function SaveLoadDialog({
         </div>
 
         <div className={styles.divider} />
+
+        {loadError && (
+          <p className={styles.loadError} role="alert">{loadError}</p>
+        )}
 
         {mode === 'load' && (
           <div className={styles.autoSaveSection}>
