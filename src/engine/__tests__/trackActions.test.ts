@@ -371,6 +371,17 @@ describe('Find a Tool', () => {
     expect(next.players[0].rifleAmmo).toEqual([5])
   })
 
+  it('adds both logical tools when drawing a combined marker', () => {
+    const state = makeTestState()
+    state.players[0].movementTrackPosition = squareIndexOfType('findTool')
+    state.toolPile = ['foodStores']
+
+    const next = resolveTrackAction(state)
+
+    expect(next.players[0].tools).toEqual(['foodStores', 'flashlight'])
+    expect(next.cardNotification?.name).toBe('Food Stores & Flashlight')
+  })
+
   it('is skipped when pawn is in Camp', () => {
     const state = makeTestState()
     state.players[0].movementTrackPosition = squareIndexOfType('findTool')

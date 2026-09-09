@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createInitialGameState, type GameState } from '../gameState'
+import { TOOL_MARKER_IDS } from '../tools'
 
 describe('createInitialGameState', () => {
   it('creates correct number of players for 2-player game', () => {
@@ -79,9 +80,13 @@ describe('createInitialGameState', () => {
     expect(state.creaturePositions['ankylosaurus']).toBe('rockyTract')
   })
 
-  it('tool pile has 21 items', () => {
+  it('tool pile contains each of the 18 physical markers exactly once', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
-    expect(state.toolPile).toHaveLength(21)
+    expect(new Set(state.toolPile)).toEqual(new Set(TOOL_MARKER_IDS))
+    expect(state.toolPile).not.toContain('rope')
+    expect(state.toolPile).not.toContain('tarpaulin')
+    expect(state.toolPile).not.toContain('flashlight')
+    expect(state.toolPile).not.toContain('protectiveClothing')
   })
 
   it('starts with turnPhase rollDice', () => {

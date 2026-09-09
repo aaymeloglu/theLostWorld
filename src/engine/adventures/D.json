@@ -4,12 +4,10 @@
   "landmarkId": "landmark-geyser",
   "totalFrames": 15,
   "usefulTools": [
-    "hose",
-    "protectiveClothing"
+    "hose"
   ],
   "experienceCardBonus": {
-    "hose": 1,
-    "protectiveClothing": 1
+    "hose": 3
   },
   "frames": [
     {

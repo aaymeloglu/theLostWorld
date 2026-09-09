@@ -11,7 +11,7 @@ import type { GameState, PendingEventResolution, TurnPhase } from './gameState'
 import eventCardsData from './eventCards.json'
 import { initializeChase } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
-import { TOOLS, type ToolId } from './tools'
+import { expandToolMarker, SELECTABLE_TOOLS, type ToolId } from './tools'
 import { removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
@@ -856,11 +856,11 @@ function sendPlayerToCamp(
 }
 
 function addToolToPlayer(player: GameState['players'][number], toolId: ToolId): void {
-  if (!(toolId in TOOLS)) {
+  if (!SELECTABLE_TOOLS.includes(toolId) && toolId !== 'gasBomb') {
     throw new Error(`Unknown tool ${toolId}`)
   }
 
-  player.tools.push(toolId)
+  player.tools.push(...expandToolMarker(toolId))
   if (toolId === 'rifle') {
     player.rifleAmmo.push(5)
   }

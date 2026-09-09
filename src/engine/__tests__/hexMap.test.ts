@@ -39,17 +39,13 @@ describe('Hex Map', () => {
       }
     })
 
-    it('camp is at the bottom of the plateau (-2,4)', () => {
+    it('places landmarks at their physical-board coordinates', () => {
       const camp = getHexesByLandmarkId('camp')
-      expect(camp.coord.q).toBe(-2)
-      expect(camp.coord.r).toBe(4)
-    })
-
-    it('Watering Place is adjacent to Central Lake', () => {
-      const wp = getHexesByLandmarkId('wateringPlace')
-      const lake = getHexesByLandmarkId('centralLake')
-      const dist = hexDistance(wp.id, lake.id)
-      expect(dist).toBe(1)
+      expect(camp.coord).toEqual({ q: -1, r: 3 })
+      expect(getHexesByLandmarkId('wateringPlace').coord).toEqual({ q: -2, r: 2 })
+      expect(getHexesByLandmarkId('indianCaves').coord).toEqual({ q: -2, r: -3 })
+      expect(getHexesByLandmarkId('rockyTract').coord).toEqual({ q: 4, r: -3 })
+      expect(getHexesByLandmarkId('pinnacle').coord).toEqual({ q: 0, r: 3 })
     })
 
     it('Central Lake is at the center (0,0)', () => {
@@ -145,6 +141,18 @@ describe('Hex Map', () => {
       expect(unexplored).toHaveLength(30)
     })
 
+    it('matches the 30 star positions on the physical board', () => {
+      expect(new Set(getUnexploredSiteHexIds())).toEqual(new Set([
+        'hex_-1_-3', 'hex_1_-3', 'hex_3_-3', 'hex_5_-3',
+        'hex_-2_-2', 'hex_0_-2', 'hex_2_-2', 'hex_4_-2',
+        'hex_-4_-1', 'hex_-2_-1', 'hex_-1_-1', 'hex_1_-1', 'hex_2_-1', 'hex_4_-1', 'hex_5_-1',
+        'hex_-4_0', 'hex_-3_0', 'hex_-1_0', 'hex_3_0',
+        'hex_-5_1', 'hex_-2_1', 'hex_0_1', 'hex_1_1',
+        'hex_-5_2', 'hex_-3_2', 'hex_-1_2', 'hex_2_2',
+        'hex_-4_3', 'hex_-3_3', 'hex_1_3',
+      ]))
+    })
+
     it('unexplored sites are not landmarks', () => {
       const unexplored = getUnexploredSiteHexIds()
       for (const id of unexplored) {
@@ -164,10 +172,22 @@ describe('Hex Map', () => {
   })
 
   describe('map size', () => {
-    it('has between 60 and 70 hexes total', () => {
-      const totalHexes = Object.keys(HEX_MAP).length
-      expect(totalHexes).toBeGreaterThanOrEqual(60)
-      expect(totalHexes).toBeLessThanOrEqual(70)
+    it('has the exact 60-hex physical-board footprint', () => {
+      expect(Object.keys(HEX_MAP)).toHaveLength(60)
+
+      const rowCounts = Object.values(HEX_MAP).reduce<Record<number, number>>((counts, hex) => {
+        counts[hex.coord.r] = (counts[hex.coord.r] ?? 0) + 1
+        return counts
+      }, {})
+      expect(rowCounts).toEqual({
+        '-3': 8,
+        '-2': 9,
+        '-1': 10,
+        '0': 9,
+        '1': 9,
+        '2': 8,
+        '3': 7,
+      })
     })
   })
 

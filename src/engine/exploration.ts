@@ -8,6 +8,7 @@ import { getTileById, type UnexploredTile } from './tiles'
 import { removeToolOrVP } from './losses'
 import { CREATURES } from './creatures'
 import type { CreatureId } from './creatures'
+import { expandToolMarker, type ToolId } from './tools'
 
 /**
  * Reveals the face-down tile at the given hex and applies its effects.
@@ -183,12 +184,13 @@ function applyDiscovery(
       // Draw top 3 tools from toolPile
       const drawCount = Math.min(3, state.toolPile.length)
       const drawn = state.toolPile.splice(0, drawCount)
-      for (const toolId of drawn) {
+      for (const rawToolId of drawn) {
+        const toolId = rawToolId as ToolId
         if (toolId === 'rifle') {
-          player.tools.push(toolId)
+          player.tools.push(...expandToolMarker(toolId))
           player.rifleAmmo.push(5)
         } else {
-          player.tools.push(toolId)
+          player.tools.push(...expandToolMarker(toolId))
         }
       }
       state.gameLog.push(`Expedition discovers ${tile.name}!`)

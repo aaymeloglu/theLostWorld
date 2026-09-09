@@ -7,7 +7,7 @@ import {
 } from '../engine/cards'
 import { CREATURES } from '../engine/creatures'
 import { getTileById } from '../engine/tiles'
-import { TOOLS, type ToolId } from '../engine/tools'
+import { getToolMarkerName, SELECTABLE_TOOLS, TOOLS, type ToolId } from '../engine/tools'
 import styles from './EventResolutionPanel.module.css'
 
 interface EventResolutionPanelProps {
@@ -298,12 +298,12 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
       case 'gainChosenToolAtHex':
         return (
           <div className={styles.choiceGrid}>
-            {Object.values(TOOLS).map((tool) => (
-              <button key={tool.id} onClick={() => onResolve({
+            {SELECTABLE_TOOLS.map((toolId) => (
+              <button key={toolId} onClick={() => onResolve({
                 type: 'resolveGainChosenToolAtHex',
-                toolId: tool.id,
+                toolId,
               })}>
-                {tool.name}
+                {getToolMarkerName(toolId)}
               </button>
             ))}
           </div>

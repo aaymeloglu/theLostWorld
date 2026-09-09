@@ -111,6 +111,16 @@ describe('Save/Load Engine', () => {
       expect(result.state).toBeNull()
       expect(result.error).toMatch(/newer version/i)
     })
+
+    it('rejects version 1 saves whose board coordinates are no longer compatible', () => {
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify({
+        version: 1,
+        state: makeTestState(),
+      }))
+      const result = loadAutoSaveResult(storage)
+      expect(result.state).toBeNull()
+      expect(result.error).toMatch(/unsupported format/i)
+    })
   })
 
   describe('saveToSlot', () => {

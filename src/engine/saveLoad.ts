@@ -17,7 +17,10 @@ import { toAllyType } from './allies'
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
 export const MAX_SLOTS = 5
-export const SAVE_SCHEMA_VERSION = 1
+// Version 2 uses the corrected physical plateau coordinates and Tool marker IDs.
+// Earlier versioned saves cannot be mapped safely because revealed tiles and
+// pawns may refer to hexes that no longer exist.
+export const SAVE_SCHEMA_VERSION = 2
 
 export interface SaveSlotInfo {
   slotNumber: number

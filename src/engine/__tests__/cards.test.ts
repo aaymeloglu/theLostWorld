@@ -1233,6 +1233,23 @@ describe('resolvePendingEvent', () => {
     expect(result.eventDiscard).toContain('evt_07')
   })
 
+  it('resolves evt_07 combined-marker choices as both logical tools', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_07'],
+      pawnHexId: 'pinnacle',
+      pawnInCamp: false,
+    })
+
+    const pending = playEventCard(state, 0, 'evt_07')
+    const result = resolvePendingEvent(pending, {
+      type: 'resolveGainChosenToolAtHex',
+      toolId: 'hose',
+    })
+
+    expect(result.players[0].tools).toEqual(['hose', 'protectiveClothing'])
+  })
+
   it('resolves evt_01 by avoiding the next attack when the summoned defender wins', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-triceratops-hatchery')
