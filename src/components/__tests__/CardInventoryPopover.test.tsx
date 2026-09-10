@@ -38,6 +38,36 @@ describe('CardInventoryPopover', () => {
     expect(screen.getByText('Reroll one die')).toBeTruthy()
   })
 
+  it('shows a larger card preview on hover and hides it when the pointer leaves', () => {
+    render(
+      <CardInventoryPopover experienceCardIds={['exp_01']} eventCardIds={[]} />,
+    )
+    const thumbnail = screen.getByRole('img', { name: 'Jungle Path card artwork' })
+
+    fireEvent.mouseEnter(thumbnail)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Larger preview of Jungle Path card artwork',
+    )
+
+    fireEvent.mouseLeave(thumbnail)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('also shows the larger card preview when the thumbnail receives keyboard focus', () => {
+    render(
+      <CardInventoryPopover experienceCardIds={[]} eventCardIds={['evt_01']} />,
+    )
+    const thumbnail = screen.getByRole('img', {
+      name: 'Primeval Struggle at the Hatchery card artwork',
+    })
+
+    fireEvent.focus(thumbnail)
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
+    fireEvent.blur(thumbnail)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
   it('plays an optional Event Card when its requirements are met', () => {
     const onPlayEventCard = vi.fn()
     render(
