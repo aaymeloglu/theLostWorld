@@ -87,6 +87,11 @@
   color: var(--color-white);
 }
 
+.weaponToggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .dicePreview {
   font-size: 13px;
   color: var(--color-gold);

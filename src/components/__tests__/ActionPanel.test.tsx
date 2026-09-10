@@ -58,6 +58,42 @@ describe('ActionPanel combat entry actions', () => {
     )
   })
 
+  it('locks the declared weapons once the expedition dice are rolled', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const player = state.players[0]
+    player.tools = ['rifle', 'rifle']
+    player.rifleAmmo = [5, 5]
+    const onFightCombat = vi.fn()
+
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="combat"
+        combatSubPhase="weaponSelect"
+        combatCreatureDieRoll={3}
+        pendingCreatureAttack={{ creatureId: 'pterodactyl', playerIndex: 0 }}
+        currentPlayer={player}
+        onFightCombat={onFightCombat}
+      />,
+    )
+
+    const rifles = screen.getAllByRole('button', { name: 'Rifle (5 clips)' })
+    fireEvent.click(rifles[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Roll 2 Dice' }))
+
+    expect(rifles[0]).toBeDisabled()
+    expect(rifles[1]).toBeDisabled()
+    fireEvent.click(rifles[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve Battle' }))
+
+    expect(onFightCombat).toHaveBeenCalledWith(
+      [{ type: 'rifle', rifleIndex: 0 }],
+      undefined,
+      expect.arrayContaining([expect.any(Number), expect.any(Number)]),
+    )
+    expect(onFightCombat.mock.calls[0][2]).toHaveLength(2)
+  })
+
   it('offers reroll Experience Cards with a choice of Movement die', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     state.players[0].experienceCards = ['exp_02']

@@ -138,6 +138,7 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
               key={`rifle-${rifleIndex}`}
               className={styles.weaponToggle}
               data-selected={isWeaponSelected(defenderWeapons, choice)}
+              disabled={rolls !== null}
               onClick={() => toggle(choice)}
             >
               Rifle ({ammo} clips)
@@ -151,6 +152,7 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
               key={`ally-${allyIndex}`}
               className={styles.weaponToggle}
               data-selected={isWeaponSelected(defenderWeapons, choice)}
+              disabled={rolls !== null}
               onClick={() => toggle(choice)}
             >
               {ally} ({getAllyUses(defender, ally)} uses)
@@ -161,6 +163,7 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
           <button
             className={styles.weaponToggle}
             data-selected={isWeaponSelected(defenderWeapons, { type: 'craftedBow' })}
+            disabled={rolls !== null}
             onClick={() => toggle({ type: 'craftedBow' })}
           >
             Bamboo Brake Bow ({defender.craftedBattleBonus.remainingUses} uses)
@@ -191,6 +194,7 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
             onSelect={setAttackerSpecial}
           />
           <span className={styles.dicePreview}>{defender.name} rolled: {rolls.defenderDice.join(', ')}</span>
+          <span className={styles.dicePreview}>Weapons are locked for this battle.</span>
           <ExperienceSpecialControls
             player={defender}
             diceCount={defenderDiceCount}

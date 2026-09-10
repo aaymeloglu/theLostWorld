@@ -147,6 +147,31 @@ describe('resolveCombat', () => {
     expect(result.expeditionStrength).toBeGreaterThan(result.creatureStrength)
   })
 
+  it('returns a defeated creature to its visible home Landmark', () => {
+    const state = makeTestState()
+    state.revealedHexes['hex_home'] = 'landmark-pterodactyl-rookery'
+    state.creaturePositions.pterodactyl = 'hex_battle'
+    state.players[0].pawnHexId = 'hex_battle'
+    state.players[0].pawnInCamp = false
+
+    const result = resolveCombat(state, 'pterodactyl', 0, [], 1, [6])
+
+    expect(result.outcome).toBe('win')
+    expect(result.state.creaturePositions.pterodactyl).toBe('hex_home')
+  })
+
+  it('returns a defeated creature off-board while its home is hidden', () => {
+    const state = makeTestState()
+    state.creaturePositions.pterodactyl = 'hex_battle'
+    state.players[0].pawnHexId = 'hex_battle'
+    state.players[0].pawnInCamp = false
+
+    const result = resolveCombat(state, 'pterodactyl', 0, [], 1, [6])
+
+    expect(result.outcome).toBe('win')
+    expect(result.state.creaturePositions.pterodactyl).toBe('')
+  })
+
   it('expedition loses when weaker — chase initiated', () => {
     let state = makeTestState()
     state = equipPlayer(state, 0, {
@@ -178,6 +203,7 @@ describe('resolveCombat', () => {
 
     expect(result.outcome).toBe('draw')
     expect(result.startChase).toBe(false)
+    expect(result.state.creaturePositions.pterodactyl).toBe('someHex')
   })
 
   it('gas bomb causes auto-win and is removed from inventory', () => {
@@ -300,6 +326,25 @@ describe('resolveCombat', () => {
     expect(() =>
       resolveCombat(state, 'pterodactyl', 0, weapons, 1, [6, 6, 6, 6]),
     ).toThrow(/at most two rifles/i)
+  })
+
+  it('requires exactly the dice declared before the battle roll', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, {
+      tools: ['rifle', 'rifle'],
+      rifleAmmo: [5, 5],
+      pawnHexId: 'someHex',
+      pawnInCamp: false,
+    })
+
+    expect(() => resolveCombat(
+      state,
+      'pterodactyl',
+      0,
+      [{ type: 'rifle', rifleIndex: 0 }],
+      1,
+      [6, 6, 6],
+    )).toThrow(/exactly 2 expedition dice/i)
   })
 })
 
