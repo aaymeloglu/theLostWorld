@@ -1,4 +1,5 @@
 import { getExperienceCard, getEventCard } from '../engine/cards'
+import { CardArtThumbnail } from './CardArtThumbnail'
 import styles from './CardInventoryPopover.module.css'
 
 interface CardInventoryPopoverProps {
@@ -35,11 +36,9 @@ export function CardInventoryPopover({
           if (card.specialAbility === 'reroll') abilities.push('Reroll one die')
           return (
             <div key={id} className={styles.cardItem}>
-              <img
-                className={styles.cardThumbnail}
+              <CardArtThumbnail
                 src={`/assets/cards/experience/${id}.webp`}
                 alt={`${card.name} card artwork`}
-                loading="lazy"
               />
               <div className={styles.cardCopy}>
                 <div className={styles.cardName}>
@@ -63,11 +62,9 @@ export function CardInventoryPopover({
           const isPlayable = canPlayEventCard?.(id) ?? false
           return (
             <div key={id} className={styles.cardItem}>
-              <img
-                className={styles.cardThumbnail}
+              <CardArtThumbnail
                 src={`/assets/cards/event/${id}.webp`}
                 alt={`${card.name} card artwork`}
-                loading="lazy"
               />
               <div className={styles.cardCopy}>
                 <div className={styles.eventCardHeader}>
