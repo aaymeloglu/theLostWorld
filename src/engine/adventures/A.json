@@ -4,14 +4,14 @@
   "landmarkId": "landmark-apatosaurus-swamp",
   "totalFrames": 16,
   "usefulTools": [
-    "fishTank",
-    "canoe",
-    "lariat"
+    "pole",
+    "eggCrate",
+    "canoe"
   ],
   "experienceCardBonus": {
-    "fishTank": 1,
-    "canoe": 1,
-    "lariat": 1
+    "pole": 1,
+    "eggCrate": 1,
+    "canoe": 1
   },
   "frames": [
     {

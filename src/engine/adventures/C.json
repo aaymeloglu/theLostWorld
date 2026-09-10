@@ -4,12 +4,12 @@
   "landmarkId": "centralLake",
   "totalFrames": 16,
   "usefulTools": [
-    "fishTank",
-    "binoculars"
+    "net",
+    "fishTank"
   ],
   "experienceCardBonus": {
-    "fishTank": 2,
-    "binoculars": 1
+    "net": 1,
+    "fishTank": 2
   },
   "frames": [
     {

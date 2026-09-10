@@ -194,21 +194,21 @@ describe('Adventure Data', () => {
 
   it('matches the verified useful-tool bonuses for every landmark', () => {
     const expected = {
-      A: { fishTank: 1, canoe: 1, lariat: 1 },
-      B: { shovel: 1, net: 1, machete: 1, lariat: 1 },
-      C: { fishTank: 2, binoculars: 1 },
+      A: { pole: 1, eggCrate: 1, canoe: 1 },
+      B: { foodStores: 2, lariat: 1 },
+      C: { net: 1, fishTank: 2 },
       D: { hose: 3 },
-      E: { canoe: 1, fishTank: 1 },
+      E: { lariat: 1, net: 2 },
       F: { gifts: 3, flashlight: 1 },
-      G: { hose: 1, pick: 2 },
-      H: { net: 1, binoculars: 1, rifle: 1 },
-      I: { machete: 1, eggCrate: 1, net: 1, lariat: 1 },
+      G: { pick: 2, protectiveClothing: 1 },
+      H: { machete: 1, eggCrate: 1 },
+      I: { lariat: 2 },
       J: { protectiveCage: 3 },
-      K: { binoculars: 2, rifle: 2, shovel: 1 },
-      L: { shovel: 1, specimenCage: 1 },
-      M: { specimenCage: 2, hose: 1 },
-      N: { shovel: 1, specimenCage: 1 },
-      O: { rifle: 1, machete: 1, eggCrate: 1, hose: 1 },
+      K: { binoculars: 2, pick: 1 },
+      L: { pole: 2, specimenCage: 1 },
+      M: { shovel: 1, machete: 2 },
+      N: { shovel: 1, specimenCage: 2 },
+      O: { shovel: 1, eggCrate: 1 },
     }
 
     for (const [adventureId, bonuses] of Object.entries(expected)) {

@@ -4,16 +4,10 @@
   "landmarkId": "pinnacle",
   "totalFrames": 14,
   "usefulTools": [
-    "machete",
-    "eggCrate",
-    "net",
     "lariat"
   ],
   "experienceCardBonus": {
-    "machete": 1,
-    "eggCrate": 1,
-    "net": 1,
-    "lariat": 1
+    "lariat": 2
   },
   "frames": [
     {

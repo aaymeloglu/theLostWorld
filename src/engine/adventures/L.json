@@ -4,11 +4,11 @@
   "landmarkId": "landmark-stegosaurus-meadow",
   "totalFrames": 15,
   "usefulTools": [
-    "shovel",
+    "pole",
     "specimenCage"
   ],
   "experienceCardBonus": {
-    "shovel": 1,
+    "pole": 2,
     "specimenCage": 1
   },
   "frames": [

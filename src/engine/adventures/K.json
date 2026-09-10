@@ -5,13 +5,11 @@
   "totalFrames": 16,
   "usefulTools": [
     "binoculars",
-    "rifle",
-    "shovel"
+    "pick"
   ],
   "experienceCardBonus": {
     "binoculars": 2,
-    "rifle": 2,
-    "shovel": 1
+    "pick": 1
   },
   "frames": [
     {
