@@ -342,6 +342,7 @@ describe('Event', () => {
     expect(next.cardNotification!.cardType).toBe('event')
     expect(next.cardNotification!.cardId).toBe('evt_05')
     expect(next.cardNotification!.immediate).toBe(true)
+    expect(next.cardNotification!.description).toContain('Return immediately to Camp')
   })
 })
 

@@ -10,6 +10,8 @@ import type { CornerExitDirection, MovementTrackSquare } from '../engine/board'
 import type { HexCoord } from '../engine/hexMap'
 import type { CreatureId } from '../engine/creatures'
 import { getCreatureIcon } from './creatureImages'
+import { drawImageCover } from './boardImages'
+import { getPawnImage } from './pawnImages'
 
 const TRACK_FILL_BY_TYPE: Record<MovementTrackSquare['type'], string> = {
   climbTree: '#c9794b',
@@ -113,6 +115,21 @@ export function drawHex(
   ctx.stroke()
 }
 
+/** Draw artwork clipped cleanly to a pointy-top hex. */
+export function drawHexImage(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  cx: number,
+  cy: number,
+  size: number,
+) {
+  ctx.save()
+  drawHexPath(ctx, cx, cy, size)
+  ctx.clip()
+  drawImageCover(ctx, image, cx - size, cy - size, size * 2, size * 2)
+  ctx.restore()
+}
+
 /**
  * Draw a text label centered in a hex.
  */
@@ -141,6 +158,14 @@ export function drawPlayerPawn(
   playerColor: string,
   pawnSize: number = 8,
 ) {
+  const image = getPawnImage(playerColor)
+  if (image) {
+    const height = pawnSize * 3
+    const width = height * (image.naturalWidth / image.naturalHeight)
+    ctx.drawImage(image, cx - width / 2, cy - height / 2, width, height)
+    return
+  }
+
   const color = PLAYER_COLOR_MAP[playerColor] ?? playerColor
   ctx.beginPath()
   ctx.moveTo(cx, cy - pawnSize)
@@ -576,10 +601,17 @@ export function drawTrackPlayerMarker(
   offset: number,
   markerSize: number = 6,
 ) {
-  const color = PLAYER_COLOR_MAP[playerColor] ?? playerColor
   const ox = (offset % 2) * markerSize * 1.5 - markerSize * 0.75
   const oy = Math.floor(offset / 2) * markerSize * 1.5 - markerSize * 0.75
+  const image = getPawnImage(playerColor)
+  if (image) {
+    const height = markerSize * 3.2
+    const width = height * (image.naturalWidth / image.naturalHeight)
+    ctx.drawImage(image, x + ox - width / 2, y + oy - height / 2, width, height)
+    return
+  }
 
+  const color = PLAYER_COLOR_MAP[playerColor] ?? playerColor
   ctx.beginPath()
   ctx.arc(x + ox, y + oy, markerSize, 0, Math.PI * 2)
   ctx.fillStyle = color

@@ -151,7 +151,7 @@ export function resolveTrackAction(
           cardType: 'event',
           cardId,
           name: card.name,
-          description: card.description,
+          description: card.rulesText ?? card.description,
           immediate: card.isImmediate,
         }
       }

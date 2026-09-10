@@ -18,6 +18,8 @@ import {
   hexToPixel,
   pixelToHex,
   drawHex,
+  drawHexImage,
+  getHexCorners,
   drawHexLabel,
   drawHexHighlight,
   drawPlayerPawn,
@@ -28,6 +30,9 @@ import {
   drawTrackPlayerMarker,
 } from './hexRenderer'
 import { preloadCreatureIcons, getCreaturePortraitUrl } from './creatureImages'
+import { drawImageCover, getBoardImage, preloadBoardImages } from './boardImages'
+import { getTileImage, preloadTileImages } from './tileImages'
+import { preloadPawnImages } from './pawnImages'
 
 interface BoardCanvasProps {
   gameState: GameState
@@ -151,21 +156,27 @@ export function BoardCanvas({
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const rafPending = useRef(false)
   const [iconsReady, setIconsReady] = useState(false)
+  const [boardArtReady, setBoardArtReady] = useState(false)
+  const [tileArtReady, setTileArtReady] = useState(false)
+  const [pawnArtReady, setPawnArtReady] = useState(false)
 
   // Preload creature icons on mount
   useEffect(() => {
     preloadCreatureIcons().then(() => setIconsReady(true))
+    preloadBoardImages().then(() => setBoardArtReady(true))
+    preloadTileImages().then(() => setTileArtReady(true))
+    preloadPawnImages().then(() => setPawnArtReady(true))
   }, [])
 
   // Memoized lookup tables — only recompute when underlying data changes
   const unexploredSet = useMemo(
     () => new Set(getHexesWithUnexploredTiles(gameState)),
-    [gameState.unexploredTileAssignments, gameState.revealedHexes],
+    [gameState],
   )
 
   const creaturesByHex = useMemo(
     () => getHexesWithCreatures(gameState),
-    [gameState.creaturePositions],
+    [gameState],
   )
 
   const playersByHex = useMemo(() => {
@@ -234,15 +245,27 @@ export function BoardCanvas({
       ctx.restore()
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gameState, validTrackMoves, validHexMoves, peekedHexId, iconsReady],
+    [gameState, validTrackMoves, validHexMoves, peekedHexId, iconsReady, boardArtReady, tileArtReady, pawnArtReady],
   )
 
   function drawMovementTrack(
     ctx: CanvasRenderingContext2D,
     layout: ReturnType<typeof getLayout>,
   ) {
-    ctx.fillStyle = COLORS.parchmentLight
-    ctx.fillRect(layout.trackLeft, layout.trackTop, layout.trackWidth, layout.trackHeight)
+    const trackImage = getBoardImage('track')
+    if (trackImage) {
+      drawImageCover(
+        ctx,
+        trackImage,
+        layout.trackLeft,
+        layout.trackTop,
+        layout.trackWidth,
+        layout.trackHeight,
+      )
+    } else {
+      ctx.fillStyle = COLORS.parchmentLight
+      ctx.fillRect(layout.trackLeft, layout.trackTop, layout.trackWidth, layout.trackHeight)
+    }
 
     ctx.strokeStyle = COLORS.gold
     ctx.lineWidth = 2
@@ -291,6 +314,41 @@ export function BoardCanvas({
     ctx: CanvasRenderingContext2D,
     layout: ReturnType<typeof getLayout>,
   ) {
+    const plateauImage = getBoardImage('plateau')
+    if (plateauImage) {
+      const centers = ALL_HEXES.map((hex) => hexToPixel(
+        hex.coord.q,
+        hex.coord.r,
+        HEX_SIZE,
+        layout.hexCenterX,
+        layout.hexCenterY,
+      ))
+      const minX = Math.min(...centers.map(([x]) => x)) - HEX_SIZE * Math.sqrt(3) / 2
+      const maxX = Math.max(...centers.map(([x]) => x)) + HEX_SIZE * Math.sqrt(3) / 2
+      const minY = Math.min(...centers.map(([, y]) => y)) - HEX_SIZE
+      const maxY = Math.max(...centers.map(([, y]) => y)) + HEX_SIZE
+      ctx.save()
+      ctx.beginPath()
+      for (const [px, py] of centers) {
+        const corners = getHexCorners(px, py, HEX_SIZE)
+        ctx.moveTo(corners[0][0], corners[0][1])
+        for (let i = 1; i < corners.length; i++) {
+          ctx.lineTo(corners[i][0], corners[i][1])
+        }
+        ctx.closePath()
+      }
+      ctx.clip()
+      drawImageCover(
+        ctx,
+        plateauImage,
+        minX,
+        minY,
+        maxX - minX,
+        maxY - minY,
+      )
+      ctx.restore()
+    }
+
     for (const hex of ALL_HEXES) {
       const [px, py] = hexToPixel(
         hex.coord.q,
@@ -306,6 +364,7 @@ export function BoardCanvas({
       let labelColor: string = COLORS.darkBrown
 
       const isPeeked = peekedHexId === hex.id
+      let tileImage: HTMLImageElement | null = null
 
       if (hex.isLandmark) {
         fillColor = hex.landmarkId === 'camp' ? COLORS.campBrown : COLORS.revealedGold
@@ -316,6 +375,7 @@ export function BoardCanvas({
         const tileId = gameState.unexploredTileAssignments[hex.id]
         if (tileId) {
           const tile = getTileById(tileId)
+          tileImage = getTileImage(tileId)
           if (tile.type === 'hazard') {
             fillColor = COLORS.hazardRed
             labelColor = COLORS.white
@@ -329,9 +389,11 @@ export function BoardCanvas({
         fillColor = COLORS.unexploredGreen
         label = '?'
         labelColor = COLORS.parchment
+        tileImage = getTileImage()
       } else if (gameState.revealedHexes[hex.id]) {
         // Revealed tile — check if it's a hazard
         const tileId = gameState.revealedHexes[hex.id]
+        tileImage = getTileImage(tileId)
         if (tileId.startsWith('hazard')) {
           fillColor = COLORS.hazardRed
           labelColor = COLORS.white
@@ -342,7 +404,18 @@ export function BoardCanvas({
         }
       }
 
-      drawHex(ctx, px, py, HEX_SIZE, fillColor, COLORS.darkBrown + '60', 1)
+      const campImage = hex.landmarkId === 'camp' ? getBoardImage('camp') : null
+      if (campImage) {
+        drawHexImage(ctx, campImage, px, py, HEX_SIZE)
+        drawHex(ctx, px, py, HEX_SIZE, COLORS.campBrown + '66', COLORS.darkBrown + '90', 1)
+      } else if (tileImage) {
+        drawHexImage(ctx, tileImage, px, py, HEX_SIZE)
+        drawHex(ctx, px, py, HEX_SIZE, fillColor + '33', COLORS.darkBrown + '90', 1)
+        if (!isPeeked) label = ''
+      } else {
+        const artAlpha = plateauImage ? '99' : ''
+        drawHex(ctx, px, py, HEX_SIZE, fillColor + artAlpha, COLORS.darkBrown + '60', 1)
+      }
 
       // Draw label — use small font for peeked tiles so name fits
       if (label) {
@@ -391,7 +464,7 @@ export function BoardCanvas({
             px + offsetX,
             py + offsetY,
             gameState.players[playerIdx].color,
-            6,
+            8,
           )
         }
       }

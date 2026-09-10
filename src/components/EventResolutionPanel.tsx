@@ -364,10 +364,17 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
       aria-labelledby="event-title"
     >
       <section className={styles.panel}>
-        <span className={styles.eyebrow}>Immediate Event Card</span>
-        <h2 id="event-title">{card.name}</h2>
-        <p className={styles.rules}>{card.rulesText ?? card.description}</p>
-        {renderChoices()}
+        <img
+          className={styles.cardArt}
+          src={`/assets/cards/event/${card.id}.webp`}
+          alt={`${card.name} card artwork`}
+        />
+        <div className={styles.eventBody}>
+          <span className={styles.eyebrow}>Immediate Event Card</span>
+          <h2 id="event-title">{card.name}</h2>
+          <p className={styles.rules}>{card.rulesText ?? card.description}</p>
+          {renderChoices()}
+        </div>
       </section>
     </div>
   )

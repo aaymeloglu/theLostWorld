@@ -27,7 +27,7 @@ Faithful web-based adaptation of Dinosaurs of the Lost World (Avalon Hill, 1987)
 ## Art Sourcing
 
 - **Primary**: Source original art from digital archives (BoardGameGeek, hobbyist scans)
-- **Gaps**: Track missing assets in `docs/art-needs.md` for generation via Nano Banana
+- **Gaps**: Track missing assets in `docs/art-needs.md` for generation via Codex/ChatGPT's built-in GPT Image workflow
 - **No physical copy available** — all sourcing is from existing digital materials
 
 ## Visual Design
@@ -69,7 +69,7 @@ Single serializable object containing:
 4. **Combat** — dinosaur combat, expedition-vs-expedition combat.
 5. **Players and AI** — player setup UI (1-4, human/AI toggle), simple AI, solitaire variant.
 6. **Save/load and polish** — save slots, journal-style UI theming, sound effects.
-7. **Art integration** — source original art throughout, generate missing assets via Nano Banana.
+7. **Art integration** — source original art throughout, generate missing assets via the built-in `imagegen` skill.
 
 ## Key Design Principles
 

@@ -189,9 +189,17 @@ function PlayerDetail({
               }
               return grouped.map((g, i) => (
                 <li key={`${g.id}-${i}`} className={styles.item}>
-                  {g.name}
-                  {g.count > 1 && <span className={styles.itemCount}> x{g.count}</span>}
-                  {g.ammoText}
+                  <img
+                    className={styles.toolIcon}
+                    src={`/assets/tools/${g.id}.webp`}
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span>
+                    {g.name}
+                    {g.count > 1 && <span className={styles.itemCount}> x{g.count}</span>}
+                    {g.ammoText}
+                  </span>
                 </li>
               ))
             })()}

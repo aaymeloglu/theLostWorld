@@ -20,13 +20,13 @@ Note: Avoid using "comic book panel" in the prompt — it triggers the model to 
 
 - **Aspect ratio:** 16:9 (landscape banner)
 - **Quality:** quality
-- **Tool:** mcp-image generate_image
+- **Tool:** Codex/ChatGPT built-in `imagegen` skill (GPT Image)
 
 ## File Organization
 
-- Path: `public/assets/adventures/{adventureId}-{frameNumber}.png`
+- Path: `public/assets/adventures/{adventureId}-{frameNumber}.webp`
 - Frame numbers zero-padded to 2 digits
-- Examples: `A-01.png`, `A-02.png`, `B-14.png`
+- Examples: `A-01.webp`, `A-02.webp`, `B-14.webp`
 
 ## Scope
 

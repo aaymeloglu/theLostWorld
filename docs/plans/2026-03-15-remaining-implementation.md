@@ -11,7 +11,7 @@
 
 **Architecture:** Existing pure TypeScript engine + React/Canvas UI. All game data lives in JSON files under `src/engine/`. Art assets go in `public/assets/`. Adventure text is extracted from VASSAL module images at `~/Downloads/DOTLW-VASSAL-Module/images/*.png`.
 
-**Tech Stack:** React 18, TypeScript 5, Vite, Vitest, HTML5 Canvas, localStorage, Nano Banana (MCP `generate_image` tool) for art generation.
+**Tech Stack:** React 18, TypeScript 5, Vite, Vitest, HTML5 Canvas, localStorage, Codex/ChatGPT built-in ImageGen (GPT Image) for art generation.
 
 ---
 
@@ -355,7 +355,7 @@ git commit -m "feat: add engine support for any new adventure action types"
 
 ## Phase 16: Core Art Assets
 
-All art generation uses the MCP `generate_image` tool (Nano Banana). Style reference: 1980s board game illustration, pulpy Victorian adventure, ink and watercolor. Prompts should follow the patterns established in `docs/art-prompts.md`.
+All new art generation uses the Codex/ChatGPT built-in `imagegen` skill (GPT Image), one call per distinct asset. Style reference: 1980s board game illustration, pulpy Victorian adventure, ink and watercolor. Prompts should follow the patterns established in `docs/art-prompts.md`. Stop for user review between large asset categories so included usage can be measured.
 
 ### Task 16.1: Board background art
 
@@ -365,9 +365,9 @@ Generate background artwork for the game board canvas:
 - Camp hex artwork
 
 **Files:**
-- Create: `public/assets/board/track-background.png`
-- Create: `public/assets/board/plateau-background.png`
-- Create: `public/assets/board/camp-hex.png`
+- Create: `public/assets/board/track-background.webp`
+- Create: `public/assets/board/plateau-background.webp`
+- Create: `public/assets/board/camp-hex.webp`
 - Modify: `src/canvas/BoardCanvas.tsx` (load and render backgrounds)
 - Update: `docs/art-prompts.md` (record prompts used)
 - Update: `docs/art-needs.md` (mark as generated)
@@ -386,8 +386,8 @@ Generate art for the 30 unexplored site tiles. Categories:
 - **Nothing Here faces** (10 tiles: empty jungle scenes, 2-3 variants reused)
 
 **Files:**
-- Create: `public/assets/tiles/tile-back.png`
-- Create: `public/assets/tiles/{tileName}.png` (one per unique face)
+- Create: `public/assets/tiles/tile-back.webp`
+- Create: `public/assets/tiles/{tileName}.webp` (one per unique face)
 - Modify: `src/canvas/hexRenderer.ts` (render tile art on hexes)
 - Update: `docs/art-prompts.md` and `docs/art-needs.md`
 
@@ -400,8 +400,8 @@ Commit: `"feat: add unexplored tile artwork"`
 Generate expedition pawn art for the 4 player colors (red, blue, green, yellow) plus a "fleeing" variant for the Chase Track.
 
 **Files:**
-- Create: `public/assets/pawns/{color}-pawn.png` (4 colors)
-- Create: `public/assets/pawns/chase-pawn.png`
+- Create: `public/assets/pawns/{color}-pawn.webp` (4 colors)
+- Create: `public/assets/pawns/chase-pawn.webp`
 - Modify: `src/canvas/BoardCanvas.tsx` (render pawn images instead of colored shapes)
 - Update: `docs/art-prompts.md` and `docs/art-needs.md`
 
@@ -419,8 +419,8 @@ Generate card face designs:
 Reference the card data in `src/engine/cards.ts` for card names and effects.
 
 **Files:**
-- Create: `public/assets/cards/experience/{cardId}.png` (26 cards + back)
-- Create: `public/assets/cards/event/{cardId}.png` (34 cards + back)
+- Create: `public/assets/cards/experience/{cardId}.webp` (26 cards + back)
+- Create: `public/assets/cards/event/{cardId}.webp` (34 cards + back)
 - Modify: `src/components/PlayerPanel.tsx` (show card art in hand display)
 - Update: `docs/art-prompts.md` and `docs/art-needs.md`
 
@@ -430,10 +430,10 @@ Commit: `"feat: add experience and event card artwork"`
 
 ### Task 16.5: Tool and weapon markers
 
-Generate art for 18 tools/weapons. Reference `src/engine/tools.ts` for the full list.
+Generate art for all 22 tools/weapons. Reference `src/engine/tools.ts` for the full list.
 
 **Files:**
-- Create: `public/assets/tools/{toolId}.png` (18 items)
+- Create: `public/assets/tools/{toolId}.webp` (22 items)
 - Modify: `src/components/PlayerPanel.tsx` (show tool art)
 - Update: `docs/art-prompts.md` and `docs/art-needs.md`
 
@@ -498,18 +498,18 @@ Commit: `"feat: UI polish pass with textures and flourishes"`
 
 ## Phase 18: Adventure Illustrations (Low Priority)
 
-Generate frame-by-frame illustrations for all 15 adventure charts using Nano Banana. This is ~225 images total and is the lowest priority phase.
+Generate frame-by-frame illustrations for all 15 adventure charts using built-in GPT Image. This is ~225 images total and is the lowest priority phase.
 
 ### Task 18.1: Generate adventure illustrations
 
 For each adventure (A through O):
 1. Read the adventure JSON for frame descriptions
-2. Generate an illustration for each frame using MCP `generate_image`
-3. Save to `public/assets/adventures/{chartId}/frame-{N}.png`
+2. Generate an illustration for each frame using the built-in `imagegen` skill
+3. Save to `public/assets/adventures/{chartId}/frame-{N}.webp`
 4. Style: 1980s comic book panel, black ink on warm paper, pulpy adventure illustration
 
 **Files:**
-- Create: `public/assets/adventures/{A..O}/frame-{1..16}.png` (~225 images)
+- Create: `public/assets/adventures/{A..O}/frame-{1..16}.webp` (~225 images)
 - Modify: `src/components/AdventurePanel.tsx` (display frame illustrations)
 - Modify: `src/components/AdventurePanel.module.css`
 - Update: `docs/art-prompts.md` and `docs/art-needs.md`

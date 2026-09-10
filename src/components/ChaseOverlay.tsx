@@ -96,7 +96,13 @@ export function ChaseOverlay({
             return (
               <div key={i} className={spaceClass}>
                 {label}
-                {hasExpedition && <div className={styles.expeditionToken} />}
+                {hasExpedition && (
+                  <img
+                    className={styles.expeditionToken}
+                    src="/assets/pawns/chase-pawn.webp"
+                    alt="Fleeing expedition"
+                  />
+                )}
                 {hasCreature && <div className={styles.creatureToken} />}
               </div>
             )

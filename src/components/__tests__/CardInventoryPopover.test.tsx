@@ -14,14 +14,20 @@ describe('CardInventoryPopover', () => {
     )
     expect(screen.getByText('Jungle Path — Move 1')).toBeTruthy()
     expect(screen.getByText('Add +3 to battle or chase')).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Jungle Path card artwork' }))
+      .toHaveAttribute('src', '/assets/cards/experience/exp_01.webp')
   })
 
-  it('renders event card names and descriptions', () => {
+  it('renders event card summaries with expandable full rules', () => {
     render(
       <CardInventoryPopover experienceCardIds={[]} eventCardIds={['evt_01']} />,
     )
     expect(screen.getByText(/Experience Cards/)).toBeTruthy()
     expect(screen.getByText(/Event Cards/)).toBeTruthy()
+    expect(screen.getByText('Full rules')).toBeTruthy()
+    expect(screen.getByText(/within four hexes/)).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Primeval Struggle at the Hatchery card artwork' }))
+      .toHaveAttribute('src', '/assets/cards/event/evt_01.webp')
   })
 
   it('renders reroll ability text for experience cards', () => {

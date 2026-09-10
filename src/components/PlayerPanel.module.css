@@ -78,9 +78,20 @@
 }
 
 .item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 14px;
   color: var(--color-dark-brown);
   padding: 2px 0;
+}
+
+.toolIcon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .itemCount {
