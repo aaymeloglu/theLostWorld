@@ -7,6 +7,7 @@
 
 .dialog {
   composes: card from '../styles/common.module.css';
+  composes: dialogFrame from '../styles/common.module.css';
   display: flex;
   flex-direction: column;
   gap: 16px;

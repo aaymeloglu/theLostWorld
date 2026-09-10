@@ -4,6 +4,7 @@
 
 .card {
   composes: card from '../styles/common.module.css';
+  composes: dialogFrame from '../styles/common.module.css';
   width: 600px;
   max-width: 90vw;
   padding: 24px;

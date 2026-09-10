@@ -102,7 +102,7 @@ Tracks completion status against the implementation plans:
 - [x] Victorian journal theme (fonts, colors, parchment palette)
 - [x] Task 17.1: Integrate board art into canvas
 - [x] Task 17.2: Card display polish (draw banners, held-card thumbnails/full rules, and Event resolution art)
-- [ ] Task 17.3: General UI refinements
+- [x] Task 17.3: General UI refinements (paper textures, ornamental dialogs, illustrated adventure frames, period dice, and reduced-motion-aware transitions)
 
 ## Phase 18: Adventure Illustrations (Low Priority)
 - [x] Task 18.1: Generate adventure frame illustrations (231 images)

@@ -4,6 +4,7 @@
 
 .card {
   composes: card from '../styles/common.module.css';
+  composes: ornateFrame from '../styles/common.module.css';
   padding: 60px 80px;
   max-width: 600px;
   width: 90%;

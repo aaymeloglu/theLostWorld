@@ -92,12 +92,18 @@ export function AdventurePanel({
 
       <div className={styles.body}>
         {artImageSrc && !imageError && (
-          <img
-            className={styles.artBanner}
-            src={artImageSrc}
-            alt=""
-            onError={() => setErrorSrc(artImageSrc)}
-          />
+          <figure className={styles.artFrame}>
+            <img
+              className={styles.artBanner}
+              src={artImageSrc}
+              alt=""
+              onError={() => setErrorSrc(artImageSrc)}
+            />
+            <figcaption className={styles.artCaption}>
+              <span>Field illustration</span>
+              <span>{`Plate ${frameNumber}`}</span>
+            </figcaption>
+          </figure>
         )}
         {pauseForCombat || pauseForChoice ? (
           <>

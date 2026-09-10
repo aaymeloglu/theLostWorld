@@ -11,14 +11,16 @@
 .diceRow {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 14px;
+  margin-bottom: 10px;
+  perspective: 300px;
 }
 
 .sum {
   font-family: var(--font-heading);
   font-size: 18px;
   color: var(--color-dark-brown);
+  letter-spacing: 0.5px;
 }
 
 .placeholder {
@@ -34,19 +36,23 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  width: 52px;
-  height: 52px;
-  background: var(--color-parchment-light);
-  border: 2px solid var(--color-dark-brown);
-  border-radius: 6px;
-  padding: 4px;
-  box-shadow: 2px 2px 6px var(--color-shadow);
-  transition: transform 0.4s;
+  width: 54px;
+  height: 54px;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.82), transparent 30%),
+    linear-gradient(145deg, #fff9e9, #e4c98f);
+  border: 1px solid #5b3810;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow:
+    3px 4px 7px rgba(45, 27, 0, 0.34),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.8),
+    inset -2px -2px 3px rgba(101, 67, 20, 0.18);
   box-sizing: border-box;
 }
 
 .dieRolling {
-  transform: rotate(360deg);
+  animation: ivoryTumble 560ms cubic-bezier(0.25, 0.65, 0.35, 1) both;
 }
 
 .cell {
@@ -59,6 +65,19 @@
 
 .pip {
   composes: cell;
-  background: radial-gradient(circle, var(--color-dark-brown) 35%, transparent 36%);
+  background: radial-gradient(circle, #321b06 0 30%, #6a4218 31% 37%, transparent 39%);
   border-radius: 50%;
+}
+
+@keyframes ivoryTumble {
+  0% { transform: rotateX(0) rotateZ(0) scale(0.92); }
+  35% { transform: rotateX(125deg) rotateZ(115deg) scale(1.08); }
+  72% { transform: rotateX(235deg) rotateZ(270deg) scale(0.98); }
+  100% { transform: rotateX(360deg) rotateZ(360deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dieRolling {
+    animation: none;
+  }
 }
