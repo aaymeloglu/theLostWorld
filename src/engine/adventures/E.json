@@ -4,12 +4,12 @@
   "landmarkId": "landmark-iguanodon-glade",
   "totalFrames": 15,
   "usefulTools": [
-    "canoe",
-    "fishTank"
+    "lariat",
+    "net"
   ],
   "experienceCardBonus": {
-    "canoe": 1,
-    "fishTank": 1
+    "lariat": 1,
+    "net": 2
   },
   "frames": [
     {

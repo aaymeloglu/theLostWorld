@@ -4,15 +4,11 @@
   "landmarkId": "landmark-apetown",
   "totalFrames": 16,
   "usefulTools": [
-    "shovel",
-    "net",
-    "machete",
+    "foodStores",
     "lariat"
   ],
   "experienceCardBonus": {
-    "shovel": 1,
-    "net": 1,
-    "machete": 1,
+    "foodStores": 2,
     "lariat": 1
   },
   "frames": [

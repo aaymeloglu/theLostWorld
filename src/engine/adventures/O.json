@@ -4,16 +4,12 @@
   "landmarkId": "landmark-tyrannosaurus-lair",
   "totalFrames": 16,
   "usefulTools": [
-    "rifle",
-    "machete",
-    "eggCrate",
-    "hose"
+    "shovel",
+    "eggCrate"
   ],
   "experienceCardBonus": {
-    "rifle": 1,
-    "machete": 1,
-    "eggCrate": 1,
-    "hose": 1
+    "shovel": 1,
+    "eggCrate": 1
   },
   "frames": [
     {
