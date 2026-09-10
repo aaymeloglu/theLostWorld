@@ -6,27 +6,22 @@ Track all visual assets needed for the game. Status: `needed` | `sourced` | `pla
 
 | Asset | Description | Status | Source/Notes |
 |-------|-------------|--------|-------------|
-| Board background | Full outer track + inner plateau | needed | High-res scan of original board |
-| Hex grid overlay | Inner plateau hex boundaries | needed | Can derive from board scan |
-| Movement Track squares | Individual square graphics | needed | Part of board scan |
-| Chase Track | Coiled track between board sections | needed | Part of board scan |
-| Camp hex | Starting camp location art | needed | |
-| Central Lake hex | Lake landmark art | needed | |
-| Indian Caves hex | Caves landmark art | needed | |
-| Rocky Tract hex | Rocky terrain landmark art | needed | |
-| Pinnacle hex | Mountain pinnacle art | needed | |
-| Marsh hex | Swamp/marsh landmark art | needed | |
-| Watering Place hex | Watering hole landmark art | needed | |
+| Board background | Full outer track + inner plateau | generated | Split into optimized track and plateau layers in `public/assets/board/` |
+| Hex grid overlay | Inner plateau hex boundaries | generated | Drawn crisply by Canvas over the generated plateau art |
+| Movement Track squares | Individual square graphics | generated | Canvas track remains legible over generated track art |
+| Chase Track | Coiled track between board sections | generated | Drawn by Canvas with generated chase pawn artwork |
+| Camp hex | Starting camp location art | generated | `public/assets/board/camp-hex.webp` |
+| Fixed landmark hexes | Central Lake, Indian Caves, Rocky Tract, Pinnacle, Marsh, Watering Place | generated | Integrated into plateau background and Canvas labels |
 
 ## Tile Assets (30 Unexplored Sites)
 
 | Asset | Status | Notes |
 |-------|--------|-------|
-| Tile back (generic unexplored) | needed | White star design |
-| 11 Landmark tile faces | needed | Each with red star + creature name |
-| 4 Hazard tile faces | needed | Bamboo Brake, Carnivorous Plant, Lava Pit, Pit Trap |
-| 5 Discovery tile faces | needed | Tarpaulin, Lost Map, Rope, Abandoned Camp, Shortcut |
-| ~10 Nothing Here tile faces | needed | Various "nothing found" designs |
+| Tile back (generic unexplored) | generated | White star design |
+| 11 Landmark tile faces | generated | Each has distinct landmark artwork |
+| Hazard tile faces | generated | Bamboo Brake, Carnivorous Plant, Lava Pit, Pit Trap |
+| 5 Discovery tile faces | generated | Tarpaulin, Lost Map, Rope, Abandoned Camp, Shortcut |
+| 10 Nothing Here tile faces | generated | Three visual variants reused across the ten tiles |
 
 ## Creature Art (14 creatures)
 
@@ -54,81 +49,86 @@ All creature portraits are vintage natural history illustrations. Files in `publ
 
 | Color | Figure | Status |
 |-------|--------|--------|
-| Red | Arrow-shaped expedition figure | needed |
-| Blue | Arrow-shaped expedition figure | needed |
-| Green | Arrow-shaped expedition figure | needed |
-| Yellow | Arrow-shaped expedition figure | needed |
-| Chase | Expedition-in-Flight figure | needed |
+| Red | Arrow-shaped expedition figure | generated | High-contrast GPT Image revision for 24px display |
+| Blue | Arrow-shaped expedition figure | generated | High-contrast GPT Image revision for 24px display |
+| Green | Arrow-shaped expedition figure | generated | High-contrast GPT Image revision for 24px display |
+| Yellow | Arrow-shaped expedition figure | generated | High-contrast GPT Image revision for 24px display |
+| Chase | Expedition-in-Flight figure | generated |
 
 ## Card Art
 
 | Card Type | Count | Status | Notes |
 |-----------|-------|--------|-------|
-| Experience Card backs | 1 | needed | |
-| Experience Card faces | 26 | needed | Each has unique ability text |
-| Event Card backs | 1 | needed | |
-| Event Card faces (black) | ~20 | needed | Player-choice cards |
-| Event Card faces (red) | ~14 | needed | Immediate-play cards |
+| Experience Card backs | 1 | generated | Optimized WebP in `public/assets/cards/experience/` |
+| Experience Card faces | 26 | generated | Unique scene, movement value, and ability treatment |
+| Event Card backs | 1 | generated | Optimized WebP in `public/assets/cards/event/` |
+| Event Card faces (black) | 20 | generated | Charcoal border; held/player-choice cards |
+| Event Card faces (red) | 14 | generated | Oxblood border; immediate-play cards |
 
-## Tool/Weapon Markers (18)
+Card illustrations use concise display copy. The authoritative `rulesText` remains rendered by the game when the card is drawn/resolved and in the held-card “Full rules” disclosure.
+
+## Tool/Weapon Markers (22)
 
 | Tool | Status | Notes |
 |------|--------|-------|
-| Binoculars | needed | |
-| Rope | needed | |
-| Canoe | needed | |
-| Egg Crate | needed | |
-| Fish Tank | needed | |
-| Food Stores | needed | (set with Flashlight) |
-| Gas Bomb | needed | |
-| Flashlight | needed | (set with Food Stores) |
-| Italian Caves Map | needed | |
-| Lariat | needed | |
-| Hook | needed | |
-| Protective Clothing | needed | (set with Horse) |
-| Machete | needed | |
-| Net | needed | |
-| Rifle | needed | |
-| Shovel | needed | |
-| Specimen Cage | needed | |
-| Tarpaulin | needed | |
-| Horse | needed | (set with Protective Clothing) |
+| Binoculars | generated | |
+| Pole | generated | |
+| Rope | generated | |
+| Canoe | generated | |
+| Egg Crate | generated | |
+| Fish Tank | generated | |
+| Food Stores | generated | Set with Flashlight |
+| Flashlight | generated | Set with Food Stores |
+| Gas Bomb | generated | Weapon |
+| Gifts | generated | |
+| Lariat | generated | |
+| Protective Clothing | generated | Set with Hose |
+| Hose | generated | Set with Protective Clothing |
+| Machete | generated | |
+| Net | generated | |
+| Rifle | generated | Weapon |
+| Shovel | generated | |
+| Specimen Cage | generated | |
+| Camera | generated | |
+| Pick | generated | |
+| Protective Cage | generated | |
+| Tarpaulin | generated | |
 
 ## Adventure Chart Art (15 charts, ~225 frames total)
 
 | Chart | Adventure Name | Frames | Status |
 |-------|---------------|--------|--------|
-| A | Central Lake (alt) | ~15 | needed |
-| B | Apemen | ~15 | needed |
-| C | Central Lake | ~15 | needed |
-| D | Geyser | ~15 | needed |
-| E | Iguanodon | ~15 | needed |
-| F | Indian Caves | ~15 | needed |
-| G | Specimen Meadow | ~15 | needed |
-| H | Pterodactyl | ~15 | needed |
-| I | Pinnacle | ~15 | needed |
-| J | (Unknown) | ~15 | needed |
-| K | Rocky Tract | ~15 | needed |
-| L | Stegosaurus Meadow | ~15 | needed |
-| M | Tyrannosaurus | ~15 | needed |
-| N | Triceratops Hatchery | ~15 | needed |
-| O | (15th chart) | ~15 | needed |
+| A | Central Lake (alt) | 16 | generated |
+| B | Apemen | 16 | generated |
+| C | Central Lake | 16 | generated |
+| D | Geyser | 15 | generated |
+| E | Iguanodon | 15 | generated |
+| F | Indian Caves | 16 | generated |
+| G | Specimen Meadow | 14 | generated |
+| H | Pterodactyl | 15 | generated |
+| I | Pinnacle | 14 | generated |
+| J | (Unknown) | 15 | generated |
+| K | Rocky Tract | 16 | generated |
+| L | Stegosaurus Meadow | 15 | generated |
+| M | Tyrannosaurus | 16 | generated |
+| N | Triceratops Hatchery | 16 | generated |
+| O | (15th chart) | 16 | generated |
 
 ## UI Chrome
 
 | Asset | Status | Notes |
 |-------|--------|-------|
-| Aged paper background texture | needed | Victorian journal aesthetic |
-| Border flourishes | needed | Hand-drawn style |
-| Dice graphics (1-6 faces) | needed | |
-| Button styles | needed | Period-appropriate |
-| Font: display serif | needed | e.g., IM Fell English (free) |
-| Font: body text | needed | Readable period serif |
-| Player panel background | needed | |
-| Card tray/holder graphic | needed | |
-| Victory banner | needed | For win screen |
+| Aged paper background texture | generated | Lightweight CSS parchment gradients; no raster needed |
+| Border flourishes | generated | CSS borders and double rules |
+| Dice graphics (1-6 faces) | generated | Responsive CSS-rendered pips |
+| Button styles | generated | Period-appropriate CSS component styles |
+| Font: display serif | sourced | IM Fell English with Georgia fallback |
+| Font: body text | sourced | Crimson Text with Georgia fallback |
+| Player panel background | generated | CSS parchment panel treatment |
+| Card tray/holder graphic | generated | CSS popover with real card thumbnails |
+| Victory banner | generated | Responsive CSS/React game-over card |
 
-## Generation Queue (for Nano Banana)
+## Generation Queue (GPT Image via built-in ImageGen)
 
 Assets that cannot be sourced from archives go here for AI generation.
 See [`docs/art-prompts.md`](art-prompts.md) for full prompt templates.
@@ -137,3 +137,7 @@ See [`docs/art-prompts.md`](art-prompts.md) for full prompt templates.
 |-------|----------------|--------|
 | 14 creature icons | Bold black silhouettes on beige | generated |
 | 14 creature portraits | Vintage natural history illustrations | generated |
+| Board, tile, and expedition art | 1980s Lost World board-game print style | generated |
+| 26 Experience faces + back | Ochre and jungle-green card design | generated |
+| 34 Event faces + back | Charcoal held / oxblood immediate card design | generated |
+| 22 equipment markers | Circular parchment inventory tokens | generated |

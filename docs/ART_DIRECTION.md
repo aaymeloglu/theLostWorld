@@ -33,11 +33,12 @@ UI accent colors (player tokens) live in `src/styles/theme.ts` (`PLAYER_COLOR_MA
 | Creature icons (hex markers) | Bold black silhouette on warm beige, no detail | 1:1 PNG, ~16px display | Generated (Gemini/Nano Banana) |
 | Creature portraits (tooltips) | Sepia pencil/ink, full-bleed, naturalist plate style minus the labels | 3:4 PNG, ~64×85px display | Generated |
 | Adventure panel banners | Bold ink + muted watercolor wash, action scene | 16:9 PNG, full-width banner | Generated |
-| Board / tiles / tools / cards | Not yet sourced — see [`art-needs.md`](art-needs.md) | — | High-res scans of original board preferred where possible |
+| Board / tiles / tools / cards | Ink-and-watercolor game components — see [`art-needs.md`](art-needs.md) | Optimized WebP | Generated with GPT Image; original scans preferred where available |
 
 ## Sources In Use
 
-- **Gemini (Nano Banana) via `mcp__mcp-image__generate_image`** — all current production art
+- **Codex/ChatGPT built-in `imagegen` skill (GPT Image)** — default for all new production art
+- **Gemini/Nano Banana** — historical source for the creature and adventure assets already present; do not use for new generations unless explicitly requested
 - **Original 1987 board scan** — desired but not yet sourced for board, tiles, cards
 
 ## UI Chrome (current)

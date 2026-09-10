@@ -1,6 +1,28 @@
 # Art Generation Prompts
 
-Reference for all image generation prompts used with the mcp-image tool (Gemini/Nano Banana).
+Reference for all image generation prompts. Use Codex/ChatGPT's built-in `imagegen` skill (GPT Image) for new artwork. Do not use the legacy Gemini/Nano Banana MCP workflow unless a user explicitly requests it.
+
+Built-in generations count against the signed-in Codex usage allowance. Generate one distinct asset per call, checkpoint between large categories, and save every approved project asset under `public/assets/`.
+
+Keep the original full-resolution PNG in the ImageGen output directory. Project copies use screen-sized WebP—cards at 512×768, adventure panels at 1032×576, tiles at 384×384, and tool markers at 256×256—so the static Vercel build remains lightweight.
+
+## Player Pawns
+
+Player pawns are transparent 2:3 sprites rendered only about 24px tall on the plateau. Use a simplified expedition explorer standing on a broad upward arrow, vivid saturated player color, broad uninterrupted color areas, warm-ivory separation lines, and a thick near-black outer silhouette. Avoid maroon/forest/ochre shifts, heavy interior shading, glows, scenery, and fine detail that disappears at game scale. Generate one master, derive color variants from it, then use a background-extraction pass to guarantee genuine alpha. The chase pawn is a separate asset and should not be recolored with this set.
+
+## Card Decks
+
+Card backs and faces use a 2:3 portrait composition modeled after a late-1980s adventure board game: parchment stock, worn offset-print texture, period ink-and-watercolor artwork, and strong category-colored borders. Experience cards use warm ochre and jungle green; held Event cards use charcoal; immediate Event cards use oxblood red.
+
+**Experience face template:** `Create a complete portrait Experience Card for a 1980s Lost World expedition board game. Title: [NAME]. Large central scene: [SCENE]. Clearly show movement value [VALUE] and the concise ability [ABILITY]. Match the approved Experience-card back's parchment, ink weight, muted palette, border language, and worn print texture. Keep all text comfortably inside safe margins. No logos or watermarks.`
+
+**Event face template:** `Create a complete portrait [HELD/IMMEDIATE] Event Card for a 1980s Lost World expedition board game. Title: [NAME]. Large central scene: [SCENE]. Include only this concise display copy: [SUMMARY]. Use a [CHARCOAL/OXBLOOD] border, parchment field, original ink-and-watercolor art, and worn offset-print texture. Keep text inside safe margins. No logos or watermarks.`
+
+The generated Event-card copy is intentionally concise. Exact definitions such as ranges, timing, and valid targets live in the engine's `rulesText` and are displayed alongside the artwork in-game.
+
+## Equipment Markers
+
+Square markers share one approved template: circular dark-brown and gold rim, parchment field, one centered object filling roughly 75% of the token, clean ink outlines, warm watercolor, and worn lithographic texture. No people, scenery, title, letters, numbers, logos, watermark, or shadow outside the token. Each new marker uses an approved marker as its image reference and changes only the depicted object.
 
 ## Creature Icons (hex markers)
 
@@ -127,10 +149,10 @@ Landscape banner images displayed in the adventure panel UI during gameplay. Eac
 **Common prompt pattern:**
 `Detailed ink and watercolor illustration, warm earthy tones of brown olive green and amber, [FRAME artDescription], this illustration contains absolutely zero text zero words zero letters zero numbers zero annotations zero captions zero labels zero plates zero titles anywhere in the image`
 
-**File naming:** `public/assets/adventures/{adventureId}-{frameNumber}.png` (zero-padded, e.g. `A-01.png`)
+**File naming:** `public/assets/adventures/{adventureId}-{frameNumber}.webp` (zero-padded, e.g. `A-01.webp`)
 
 **Tips:**
 - The artDescription for each frame lives in `src/engine/adventures/{letter}.json`. Wrap each description in the common prompt pattern above.
-- CRITICAL: Avoid words like "vintage", "naturalist", "1920s", "adventure serial", "comic book panel", "plate", or "illustration" in the style prefix — all of these trigger Gemini to add text labels, scientific annotations, or speech bubbles.
+- CRITICAL: Avoid words like "vintage", "naturalist", "1920s", "adventure serial", "comic book panel", "plate", or "illustration" in the style prefix when unwanted text appears. These terms have historically encouraged image models to add labels, scientific annotations, or speech bubbles.
 - For indoor-sounding descriptions (cages, specimens, labs), add "outdoors on a prehistoric plateau" to keep the setting consistent.
 - The no-text suffix ("this illustration contains absolutely zero text...") is essential. Shorter variants like "no text no border" are unreliable.

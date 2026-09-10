@@ -312,6 +312,9 @@ export function GameView({
           role="status"
           aria-live="polite"
         >
+          {revealEvent.imageUrl && (
+            <img className={styles.revealImage} src={revealEvent.imageUrl} alt="" />
+          )}
           <span className={styles.revealEyebrow}>{revealEvent.eyebrow ?? 'New Discovery'}</span>
           <strong className={styles.revealTitle}>{revealEvent.title}</strong>
           <span className={styles.revealDescription}>{revealEvent.description}</span>
@@ -350,7 +353,7 @@ export function GameView({
             onEndAdventure={() => onDispatch({ type: 'endAdventure' })}
             artImageSrc={
               (inAdventurePhase || inAdventureEnd || inAdventureCombat) && currentPlayer.currentAdventureFrame > 0
-                ? `/assets/adventures/${visibleAdventure.id}-${String(currentPlayer.currentAdventureFrame).padStart(2, '0')}.png`
+                ? `/assets/adventures/${visibleAdventure.id}-${String(currentPlayer.currentAdventureFrame).padStart(2, '0')}.webp`
                 : undefined
             }
           />

@@ -36,6 +36,7 @@ export interface RevealEvent {
   description: string
   eyebrow?: string
   variant?: 'discovery' | 'event-bad' | 'event-good' | 'card'
+  imageUrl?: string
 }
 
 export interface ChaseResult {
@@ -131,6 +132,9 @@ export function useGameController(): GameController {
             description: notif.description,
             eyebrow,
             variant,
+            imageUrl: notif.cardType === 'tool'
+              ? `/assets/tools/${notif.cardId}.webp`
+              : `/assets/cards/${notif.cardType}/${notif.cardId}.webp`,
           }
           revealEventId.current += 1
           setRevealEvent(event)

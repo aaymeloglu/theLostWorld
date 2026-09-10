@@ -4,9 +4,9 @@
 
 **Goal:** Generate 231 adventure frame illustrations and display them as landscape banners in the AdventurePanel component.
 
-**Architecture:** Each adventure frame's `artDescription` field gets wrapped in a consistent style prompt and fed to the mcp-image tool. Generated PNGs go to `public/assets/adventures/`. The AdventurePanel component gets an `<img>` banner that loads the image for the current frame, with graceful fallback if the image doesn't exist.
+**Architecture:** Each adventure frame's `artDescription` field gets wrapped in a consistent style prompt and fed to the Codex/ChatGPT built-in `imagegen` skill. Full-resolution PNG originals stay in the generator output directory; optimized WebP copies go to `public/assets/adventures/`. The AdventurePanel component gets an `<img>` banner that loads the image for the current frame, with graceful fallback if the image doesn't exist.
 
-**Tech Stack:** React, CSS Modules, mcp-image (Gemini image generation)
+**Tech Stack:** React, CSS Modules, built-in GPT Image generation
 
 ---
 
@@ -63,7 +63,7 @@ In `src/components/GameView.tsx`, where `<AdventurePanel>` is rendered (~line 18
 ```tsx
 artImageSrc={
   inAdventurePhase && currentPlayer.currentAdventureFrame > 0
-    ? `/assets/adventures/${visibleAdventure.id}-${String(currentPlayer.currentAdventureFrame).padStart(2, '0')}.png`
+    ? `/assets/adventures/${visibleAdventure.id}-${String(currentPlayer.currentAdventureFrame).padStart(2, '0')}.webp`
     : undefined
 }
 ```
@@ -84,16 +84,16 @@ git commit -m "feat: add art banner to adventure panel with graceful fallback"
 
 ### Task 2: Generate adventure art for adventures A-E
 
-Generate images for adventures A through E using the mcp-image tool.
+Generate images for adventures A through E using the built-in `imagegen` skill.
 
 **For each frame in each adventure (A.json through E.json):**
 
 1. Read the frame's `artDescription` from the JSON file
-2. Call `mcp__mcp-image__generate_image` with:
+2. Call the built-in image-generation tool with:
    - **prompt:** `Vintage adventure comic book panel, bold ink linework with muted watercolor washes, warm earthy palette of browns olive greens and amber, 1920s expedition serial style, [artDescription], no text no border no frame no caption no labels`
    - **aspectRatio:** `16:9`
    - **quality:** `quality`
-   - **fileName:** `{adventureId}-{frameNumber zero-padded}.png` (e.g. `A-01.png`)
+   - **fileName:** `{adventureId}-{frameNumber zero-padded}.webp` (e.g. `A-01.webp`)
 3. Move the generated file to `public/assets/adventures/`
 
 **Adventures in this batch:**

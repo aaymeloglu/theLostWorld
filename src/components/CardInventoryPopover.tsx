@@ -35,12 +35,20 @@ export function CardInventoryPopover({
           if (card.specialAbility === 'reroll') abilities.push('Reroll one die')
           return (
             <div key={id} className={styles.cardItem}>
-              <div className={styles.cardName}>
-                {card.name} — Move {card.movementValue}
+              <img
+                className={styles.cardThumbnail}
+                src={`/assets/cards/experience/${id}.webp`}
+                alt={`${card.name} card artwork`}
+                loading="lazy"
+              />
+              <div className={styles.cardCopy}>
+                <div className={styles.cardName}>
+                  {card.name} — Move {card.movementValue}
+                </div>
+                {abilities.length > 0 && (
+                  <div className={styles.cardDetail}>{abilities.join(', ')}</div>
+                )}
               </div>
-              {abilities.length > 0 && (
-                <div className={styles.cardDetail}>{abilities.join(', ')}</div>
-              )}
             </div>
           )
         })
@@ -55,22 +63,36 @@ export function CardInventoryPopover({
           const isPlayable = canPlayEventCard?.(id) ?? false
           return (
             <div key={id} className={styles.cardItem}>
-              <div className={styles.eventCardHeader}>
-                <div className={styles.cardName}>{card.name}</div>
-                {onPlayEventCard && (
-                  <button
-                    type="button"
-                    className={styles.playButton}
-                    aria-label={`Play ${card.name}`}
-                    disabled={!isPlayable}
-                    title={isPlayable ? `Play ${card.name}` : 'Card requirements are not currently met'}
-                    onClick={() => onPlayEventCard(id)}
-                  >
-                    Play
-                  </button>
+              <img
+                className={styles.cardThumbnail}
+                src={`/assets/cards/event/${id}.webp`}
+                alt={`${card.name} card artwork`}
+                loading="lazy"
+              />
+              <div className={styles.cardCopy}>
+                <div className={styles.eventCardHeader}>
+                  <div className={styles.cardName}>{card.name}</div>
+                  {onPlayEventCard && (
+                    <button
+                      type="button"
+                      className={styles.playButton}
+                      aria-label={`Play ${card.name}`}
+                      disabled={!isPlayable}
+                      title={isPlayable ? `Play ${card.name}` : 'Card requirements are not currently met'}
+                      onClick={() => onPlayEventCard(id)}
+                    >
+                      Play
+                    </button>
+                  )}
+                </div>
+                <div className={styles.cardDetail}>{card.description}</div>
+                {card.rulesText && card.rulesText !== card.description && (
+                  <details className={styles.fullRules}>
+                    <summary>Full rules</summary>
+                    <p>{card.rulesText}</p>
+                  </details>
                 )}
               </div>
-              <div className={styles.cardDetail}>{card.description}</div>
             </div>
           )
         })

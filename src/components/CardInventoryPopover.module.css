@@ -9,7 +9,7 @@
   border-radius: 6px;
   box-shadow: 0 4px 16px var(--color-shadow);
   padding: 12px;
-  max-height: 300px;
+  max-height: min(520px, 70vh);
   overflow-y: auto;
 }
 
@@ -31,7 +31,11 @@
 }
 
 .cardItem {
-  padding: 4px 0;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  padding: 7px 0;
   border-bottom: 1px solid rgba(139, 105, 20, 0.15);
 }
 
@@ -46,10 +50,41 @@
   font-weight: 400;
 }
 
+.cardThumbnail {
+  display: block;
+  width: 54px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1px solid rgba(45, 27, 0, 0.35);
+  border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(45, 27, 0, 0.22);
+}
+
+.cardCopy {
+  min-width: 0;
+}
+
 .cardDetail {
   font-size: 12px;
   color: rgba(45, 27, 0, 0.55);
   margin-top: 1px;
+}
+
+.fullRules {
+  margin-top: 4px;
+  color: var(--color-dark-brown);
+  font-size: 12px;
+}
+
+.fullRules summary {
+  color: var(--color-jungle-green);
+  cursor: pointer;
+  font-family: var(--font-heading);
+}
+
+.fullRules p {
+  margin: 5px 0 2px;
+  line-height: 1.35;
 }
 
 .eventCardHeader {

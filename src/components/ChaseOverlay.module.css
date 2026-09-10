@@ -62,13 +62,13 @@
 }
 
 .expeditionToken {
-  width: 10px;
-  height: 10px;
-  background: var(--color-player-blue);
-  border-radius: 50%;
+  width: 20px;
+  height: 18px;
+  object-fit: contain;
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: -7px;
+  left: -5px;
+  filter: drop-shadow(0 1px 1px var(--color-shadow));
 }
 
 .creatureToken {

@@ -92,20 +92,20 @@ Tracks completion status against the implementation plans:
 ## Phase 16: Core Art Assets
 - [x] Creature icons (14 silhouettes) — generated via Nano Banana
 - [x] Creature portraits (14 vintage illustrations) — generated via Nano Banana
-- [ ] Task 16.1: Board background art
-- [ ] Task 16.2: Unexplored tile art (30 tiles)
-- [ ] Task 16.3: Expedition figure markers
-- [ ] Task 16.4: Card art (26 experience + 34 event)
-- [ ] Task 16.5: Tool and weapon markers (18 items)
+- [x] Task 16.1: Board background art
+- [x] Task 16.2: Unexplored tile art (30 game tiles, using 23 reusable raster assets)
+- [x] Task 16.3: Expedition figure markers
+- [x] Task 16.4: Card art (26 Experience + 34 Event faces, plus both card backs) — GPT Image
+- [x] Task 16.5: Tool and weapon markers (22 items) — GPT Image
 
 ## Phase 17: UI Polish
 - [x] Victorian journal theme (fonts, colors, parchment palette)
-- [ ] Task 17.1: Integrate board art into canvas
-- [ ] Task 17.2: Card display polish
+- [x] Task 17.1: Integrate board art into canvas
+- [x] Task 17.2: Card display polish (draw banners, held-card thumbnails/full rules, and Event resolution art)
 - [ ] Task 17.3: General UI refinements
 
 ## Phase 18: Adventure Illustrations (Low Priority)
-- [ ] Task 18.1: Generate adventure frame illustrations (~225 images)
+- [x] Task 18.1: Generate adventure frame illustrations (231 images)
 
 ## Phase 19: Integration & Wiring — [plan](./2026-07-11-integration-and-wiring.md)
 - [x] Task 19.1: Victory & escape (game can be won; game-over UI)

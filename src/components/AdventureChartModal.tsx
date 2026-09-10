@@ -52,7 +52,7 @@ export function AdventureChartModal({
             const isCurrent = frame.number === currentFrameNumber
             const badge = summarizeEffects(frame.effects)
             const badgeClass = effectClass(frame.effects)
-            const artSrc = `/assets/adventures/${adventureId}-${String(frame.number).padStart(2, '0')}.png`
+            const artSrc = `/assets/adventures/${adventureId}-${String(frame.number).padStart(2, '0')}.webp`
             return (
               <div
                 key={frame.number}
