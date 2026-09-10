@@ -192,6 +192,37 @@ describe('useGameController flow scenarios', () => {
     expect(result.current.revealEvent?.title).toBe('Lost Map')
   })
 
+  it('shows an immediate Event Card drawn during an adventure', () => {
+    const { result } = renderHook(() => useGameController())
+    act(() => result.current.startGame({
+      playerCount: 2,
+      aiPlayers: [],
+      playerNames: ['Alice', 'Bob'],
+    }))
+
+    const arranged = structuredClone(result.current.gameState!)
+    arranged.turnPhase = 'adventure'
+    arranged.players[0].pawnHexId = 'landmark-pterodactyl-rookery'
+    arranged.players[0].pawnInCamp = false
+    arranged.players[0].currentAdventure = 'J'
+    arranged.players[0].currentAdventureFrame = 1
+    arranged.eventDeck = ['evt_34']
+    act(() => result.current.loadGame(arranged))
+
+    act(() => result.current.dispatch({ type: 'rollAdventureDie', dieRoll: 6 }))
+
+    expect(result.current.gameState?.players[0].cannotPlayTrackExperienceCards).toBe(true)
+    expect(result.current.revealEvent).toMatchObject({
+      title: 'Guide Has Deserted You',
+      eyebrow: 'Event Card — Immediate!',
+      variant: 'event-bad',
+      imageUrl: '/assets/cards/event/evt_34.webp',
+    })
+    expect(result.current.revealEvent?.description).toMatch(
+      /may not play an Experience Card on the Movement Track/i,
+    )
+  })
+
   it('applies the Lost Compass penalty to controller-provided plateau moves', () => {
     const { result } = renderHook(() => useGameController())
     act(() => result.current.startGame({ playerCount: 2, aiPlayers: [] }))

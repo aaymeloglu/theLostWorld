@@ -222,10 +222,10 @@ export interface GameState {
   hasDeclaredAttackThisTurn: boolean
   volcanoActive: boolean          // true once the Volcano Event Card has been drawn (solitaire)
   gameLog: string[]              // human-readable log of game events
-  cardNotification: CardNotification | null  // transient: last card drawn from track action
+  cardNotification: CardNotification | null  // transient: card or tool drawn by the latest action
 }
 
-/** Transient notification about a card drawn from a track action square. */
+/** Transient notification about a card or tool drawn by the latest action. */
 export interface CardNotification {
   cardType: 'event' | 'experience' | 'tool'
   cardId: string
