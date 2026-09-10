@@ -2,7 +2,7 @@
 
 Tracks completion status against the implementation plans:
 - Phases 1-14: [original plan](./2026-03-13-implementation-plan.md)
-- Phases 15-18: [remaining plan](./2026-03-15-remaining-implementation.md) (15 mostly done; 16-18 open)
+- Phases 15-18: [remaining plan](./2026-03-15-remaining-implementation.md) (complete)
 - Phase 19: [integration & wiring plan](./2026-07-11-integration-and-wiring.md) (complete)
 
 > **2026-07-11 correction:** a full audit ([bug audit](./2026-07-11-bug-audit.md)) found that
