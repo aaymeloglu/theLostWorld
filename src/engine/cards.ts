@@ -288,6 +288,13 @@ export function drawEventCardInPlace(
 
   const cardId = state.eventDeck.shift()!
   const card = getEventCard(cardId)
+  state.cardNotification = {
+    cardType: 'event',
+    cardId,
+    name: card.name,
+    description: card.rulesText ?? card.description,
+    immediate: card.isImmediate,
+  }
   const pendingResolution = card.isImmediate
     ? createPendingEventResolution(cardId, playerIndex)
     : null

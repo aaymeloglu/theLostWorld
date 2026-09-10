@@ -113,8 +113,9 @@ export function useGameController(): GameController {
       try {
         const next = advanceTurn(prev, action)
 
-        // Show banner for card draws (track action resolution)
-        if (action.type === 'resolveTrackAction' && next.cardNotification) {
+        // Show a banner for every card draw, including draws from Adventure
+        // frames and landmarks as well as Movement Track actions.
+        if (next.cardNotification) {
           const notif = next.cardNotification
           const variant = notif.cardType === 'event' && notif.immediate
             ? 'event-bad'

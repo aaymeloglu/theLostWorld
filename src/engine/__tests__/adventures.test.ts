@@ -614,6 +614,11 @@ describe('advanceAdventure', () => {
     expect(result.state.players[0].eventCards).not.toContain('evt_20')
     expect(result.state.eventDiscard).toContain('evt_20')
     expect(result.state.players[0].capturedByApemen).toBe(true)
+    expect(result.state.cardNotification).toMatchObject({
+      cardId: 'evt_20',
+      cardType: 'event',
+      immediate: true,
+    })
   })
 
   it('only applies conditional experience-card loss when the required tool is missing', () => {

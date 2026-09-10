@@ -8,7 +8,7 @@
 
 import type { GameState } from './gameState'
 import { getSquare } from './board'
-import { drawEventCard, drawExperienceCardInPlace, getEventCard, getExperienceCard } from './cards'
+import { drawEventCard, drawExperienceCardInPlace, getExperienceCard } from './cards'
 import { expandToolMarker, getToolMarkerName, TOOLS, type ToolId } from './tools'
 import { getValidCreatureMoveTargets } from './creatureMovement'
 import type { RandomSource } from './utils'
@@ -143,17 +143,7 @@ export function resolveTrackAction(
       // Draw one Event Card from the deck (uses drawEventCard logic from cards.ts)
       reshuffleDeckIfEmpty(next.eventDeck, next.eventDiscard, random)
       if (next.eventDeck.length > 0) {
-        const cardId = next.eventDeck[0]
-        const card = getEventCard(cardId)
         next = drawEventCard(next, playerIndex, random, 'moveOnPlateau')
-
-        next.cardNotification = {
-          cardType: 'event',
-          cardId,
-          name: card.name,
-          description: card.rulesText ?? card.description,
-          immediate: card.isImmediate,
-        }
       }
       break
     }

@@ -184,6 +184,9 @@ export function advanceTurn(
   }
 
   const next = structuredClone(state)
+  // Notifications describe only draws performed by this action. Clearing the
+  // previous one prevents unrelated later actions from replaying its banner.
+  next.cardNotification = null
   const player = next.players[next.currentPlayerIndex]
 
   switch (action.type) {
@@ -261,7 +264,7 @@ export function advanceTurn(
     }
 
     case 'resolveTrackAction': {
-      return resolveTrackSquare(state, action.choice, random)
+      return resolveTrackSquare(next, action.choice, random)
     }
 
     case 'moveOnPlateau': {
@@ -284,7 +287,7 @@ export function advanceTurn(
           `Cannot skip to adventure: pawn is on "${player.pawnHexId}" which is not a landmark with an adventure.`,
         )
       }
-      return startAdventure(state, next.currentPlayerIndex, adventureId, random)
+      return startAdventure(next, next.currentPlayerIndex, adventureId, random)
     }
 
     case 'rollAdventureDie': {
@@ -292,7 +295,7 @@ export function advanceTurn(
         throw new Error(`Adventure die roll must be between 1 and 6, got ${action.dieRoll}`)
       }
       const result = performAdventureMove(
-        state,
+        next,
         next.currentPlayerIndex,
         action.dieRoll,
         'die',
@@ -307,7 +310,7 @@ export function advanceTurn(
     case 'useAdventureExperienceCard': {
       const movement = getExperienceCard(action.cardId).movementValue
       const stateAfterCard = playExperienceCard(
-        state,
+        next,
         next.currentPlayerIndex,
         action.cardId,
         'movement',
@@ -323,12 +326,12 @@ export function advanceTurn(
     }
 
     case 'resolveAdventureChoice':
-      return resolvePendingAdventure(state, action.action, random)
+      return resolvePendingAdventure(next, action.action, random)
 
     case 'resolveCombat': {
-      const attack = state.pendingCreatureAttack
+      const attack = next.pendingCreatureAttack
       if (!attack) throw new Error('No pending creature attack')
-      const combatState = structuredClone(state)
+      const combatState = structuredClone(next)
       const expeditionSpecial = applyExperienceCardSpecialInPlace(
         combatState,
         attack.playerIndex,
@@ -364,7 +367,7 @@ export function advanceTurn(
     }
 
     case 'revealCreatureStrength': {
-      const afterReveal = revealCreatureStrength(state, action.dieRoll)
+      const afterReveal = revealCreatureStrength(next, action.dieRoll)
       const attackedPlayer = afterReveal.pendingCreatureAttack
         ? afterReveal.players[afterReveal.pendingCreatureAttack.playerIndex]
         : null
@@ -444,11 +447,11 @@ export function advanceTurn(
     }
 
     case 'resolveExpeditionCombat': {
-      const combat = state.pendingExpeditionCombat
+      const combat = next.pendingExpeditionCombat
       if (!combat || combat.subPhase !== 'defenderWeapons') {
         throw new Error('Expedition combat is not awaiting defender weapons')
       }
-      const combatState = structuredClone(state)
+      const combatState = structuredClone(next)
       const attackerSpecial = applyExperienceCardSpecialInPlace(
         combatState,
         combat.attackerIndex,
@@ -514,7 +517,7 @@ export function advanceTurn(
     }
 
     case 'chooseExpeditionCombatLoot': {
-      const combat = state.pendingExpeditionCombat
+      const combat = next.pendingExpeditionCombat
       const winnerIndex = combat?.result?.winnerIndex
       const loserIndex = combat?.result?.loserIndex
       if (
@@ -526,7 +529,7 @@ export function advanceTurn(
         throw new Error('Expedition combat is not awaiting loot selection')
       }
       const looted = takeExpeditionCombatLoot(
-        state,
+        next,
         winnerIndex,
         loserIndex,
         action.choice,
@@ -552,7 +555,7 @@ export function advanceTurn(
     }
 
     case 'resolveEvent': {
-      const resolution = state.pendingEventResolution
+      const resolution = next.pendingEventResolution
       if (resolution?.kind === 'chooseAdventureMove') {
         if (action.action.type !== 'resolveChooseAdventureMove') {
           throw new Error(`Action ${action.action.type} does not match pending event ${resolution.cardId}`)
@@ -564,7 +567,7 @@ export function advanceTurn(
         ) {
           throw new Error(`Adventure movement must be from 1 to ${resolution.maxFrames} frames`)
         }
-        const resumed = structuredClone(state)
+        const resumed = structuredClone(next)
         resumed.pendingEventResolution = null
         resumed.pendingEventResumePhase = null
         resumed.turnPhase = 'adventure'
@@ -579,7 +582,7 @@ export function advanceTurn(
           random,
         ).state
       }
-      return resolvePendingEvent(state, action.action)
+      return resolvePendingEvent(next, action.action)
     }
 
     case 'playEventCard': {
@@ -587,11 +590,11 @@ export function advanceTurn(
       if (getInteractionPlayerIndex(next) !== playerIndex) {
         throw new Error('Only the current interaction player may play an Event Card')
       }
-      return playEventCard(state, playerIndex, action.cardId)
+      return playEventCard(next, playerIndex, action.cardId)
     }
 
     case 'advanceChase': {
-      const chaseState = structuredClone(state)
+      const chaseState = structuredClone(next)
       const fleeingPlayerIndex = chaseState.chaseState?.fleeingPlayerId
       if (fleeingPlayerIndex == null) {
         throw new Error('No active chase')
@@ -622,9 +625,9 @@ export function advanceTurn(
       const adventure = ADVENTURES[adventureId]
       const frame = adventure.frames[player.currentAdventureFrame - 1]
       if (frame?.isComplete) {
-        return completeAdventure(state, next.currentPlayerIndex, random)
+        return completeAdventure(next, next.currentPlayerIndex, random)
       }
-      return exitAdventure(state, next.currentPlayerIndex, 'Adventure ended').state
+      return exitAdventure(next, next.currentPlayerIndex, 'Adventure ended').state
     }
 
 
