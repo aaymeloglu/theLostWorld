@@ -33,6 +33,7 @@ import { preloadCreatureIcons, getCreaturePortraitUrl } from './creatureImages'
 import { drawImageCover, getBoardImage, preloadBoardImages } from './boardImages'
 import { getTileImage, preloadTileImages } from './tileImages'
 import { preloadPawnImages } from './pawnImages'
+import { getBoardCanvasLayout } from './boardCanvasLogic'
 
 interface BoardCanvasProps {
   gameState: GameState
@@ -43,9 +44,7 @@ interface BoardCanvasProps {
   onHexClick: (hexId: string) => void
 }
 
-// Layout constants
-const HEX_SIZE = 30
-const BOARD_PADDING = 20
+const BASE_HEX_SIZE = 30
 
 // Precompute hex array and coord lookup (HEX_MAP is immutable)
 const ALL_HEXES = Object.values(HEX_MAP)
@@ -112,7 +111,7 @@ type HitResult =
 function hitTest(
   mx: number,
   my: number,
-  layout: { trackLeft: number; trackTop: number; trackWidth: number; trackHeight: number; hexCenterX: number; hexCenterY: number },
+  layout: ReturnType<typeof getBoardCanvasLayout>,
 ): HitResult {
   for (let i = 0; i < MOVEMENT_TRACK.length; i++) {
     const bounds = getTrackSquareBounds(
@@ -134,7 +133,7 @@ function hitTest(
   }
 
   // Check hexes via coord lookup
-  const hexCoord = pixelToHex(mx, my, HEX_SIZE, layout.hexCenterX, layout.hexCenterY)
+  const hexCoord = pixelToHex(mx, my, layout.hexSize, layout.hexCenterX, layout.hexCenterY)
   const hex = HEX_BY_COORD.get(`${hexCoord.q},${hexCoord.r}`)
   if (hex) {
     return { type: 'hex', hex }
@@ -202,25 +201,6 @@ export function BoardCanvas({
   const validTrackSet = useMemo(() => new Set(validTrackMoves), [validTrackMoves])
   const validHexSet = useMemo(() => new Set(validHexMoves), [validHexMoves])
 
-  // Compute layout dimensions
-  const getLayout = useCallback((width: number, height: number) => {
-    const trackLeft = BOARD_PADDING
-    const trackTop = BOARD_PADDING
-    const trackWidth = width - BOARD_PADDING * 2
-    const trackHeight = height - BOARD_PADDING * 2
-    const hexCenterX = trackLeft + trackWidth * 0.5
-    const hexCenterY = trackTop + trackHeight * 0.56
-
-    return {
-      trackLeft,
-      trackTop,
-      trackWidth,
-      trackHeight,
-      hexCenterX,
-      hexCenterY,
-    }
-  }, [])
-
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, width: number, height: number) => {
       const dpr = window.devicePixelRatio || 1
@@ -234,7 +214,7 @@ export function BoardCanvas({
       ctx.fillStyle = COLORS.parchment
       ctx.fillRect(0, 0, width, height)
 
-      const layout = getLayout(width, height)
+      const layout = getBoardCanvasLayout(width, height)
 
       // --- Draw outer movement track ---
       drawMovementTrack(ctx, layout)
@@ -250,7 +230,7 @@ export function BoardCanvas({
 
   function drawMovementTrack(
     ctx: CanvasRenderingContext2D,
-    layout: ReturnType<typeof getLayout>,
+    layout: ReturnType<typeof getBoardCanvasLayout>,
   ) {
     const trackImage = getBoardImage('track')
     if (trackImage) {
@@ -312,25 +292,23 @@ export function BoardCanvas({
 
   function drawHexPlateau(
     ctx: CanvasRenderingContext2D,
-    layout: ReturnType<typeof getLayout>,
+    layout: ReturnType<typeof getBoardCanvasLayout>,
   ) {
+    const { hexSize } = layout
+    const visualScale = hexSize / BASE_HEX_SIZE
     const plateauImage = getBoardImage('plateau')
     if (plateauImage) {
       const centers = ALL_HEXES.map((hex) => hexToPixel(
         hex.coord.q,
         hex.coord.r,
-        HEX_SIZE,
+        hexSize,
         layout.hexCenterX,
         layout.hexCenterY,
       ))
-      const minX = Math.min(...centers.map(([x]) => x)) - HEX_SIZE * Math.sqrt(3) / 2
-      const maxX = Math.max(...centers.map(([x]) => x)) + HEX_SIZE * Math.sqrt(3) / 2
-      const minY = Math.min(...centers.map(([, y]) => y)) - HEX_SIZE
-      const maxY = Math.max(...centers.map(([, y]) => y)) + HEX_SIZE
       ctx.save()
       ctx.beginPath()
       for (const [px, py] of centers) {
-        const corners = getHexCorners(px, py, HEX_SIZE)
+        const corners = getHexCorners(px, py, hexSize)
         ctx.moveTo(corners[0][0], corners[0][1])
         for (let i = 1; i < corners.length; i++) {
           ctx.lineTo(corners[i][0], corners[i][1])
@@ -341,10 +319,10 @@ export function BoardCanvas({
       drawImageCover(
         ctx,
         plateauImage,
-        minX,
-        minY,
-        maxX - minX,
-        maxY - minY,
+        layout.plateauLeft,
+        layout.plateauTop,
+        layout.plateauWidth,
+        layout.plateauHeight,
       )
       ctx.restore()
     }
@@ -353,7 +331,7 @@ export function BoardCanvas({
       const [px, py] = hexToPixel(
         hex.coord.q,
         hex.coord.r,
-        HEX_SIZE,
+        hexSize,
         layout.hexCenterX,
         layout.hexCenterY,
       )
@@ -406,31 +384,31 @@ export function BoardCanvas({
 
       const campImage = hex.landmarkId === 'camp' ? getBoardImage('camp') : null
       if (campImage) {
-        drawHexImage(ctx, campImage, px, py, HEX_SIZE)
-        drawHex(ctx, px, py, HEX_SIZE, COLORS.campBrown + '66', COLORS.darkBrown + '90', 1)
+        drawHexImage(ctx, campImage, px, py, hexSize)
+        drawHex(ctx, px, py, hexSize, COLORS.campBrown + '66', COLORS.darkBrown + '90', visualScale)
       } else if (tileImage) {
-        drawHexImage(ctx, tileImage, px, py, HEX_SIZE)
-        drawHex(ctx, px, py, HEX_SIZE, fillColor + '33', COLORS.darkBrown + '90', 1)
+        drawHexImage(ctx, tileImage, px, py, hexSize)
+        drawHex(ctx, px, py, hexSize, fillColor + '33', COLORS.darkBrown + '90', visualScale)
         if (!isPeeked) label = ''
       } else {
         const artAlpha = plateauImage ? '99' : ''
-        drawHex(ctx, px, py, HEX_SIZE, fillColor + artAlpha, COLORS.darkBrown + '60', 1)
+        drawHex(ctx, px, py, hexSize, fillColor + artAlpha, COLORS.darkBrown + '60', visualScale)
       }
 
       // Draw label — use small font for peeked tiles so name fits
       if (label) {
-        const fontSize = (isPeeked || hex.isLandmark) ? 9 : 14
+        const fontSize = Math.max(7, (isPeeked || hex.isLandmark ? 9 : 14) * visualScale)
         drawHexLabel(ctx, px, py, label, labelColor, fontSize)
       }
 
       // Highlight peeked hex with a bright border
       if (isPeeked) {
-        drawHexHighlight(ctx, px, py, HEX_SIZE, COLORS.gold)
+        drawHexHighlight(ctx, px, py, hexSize, COLORS.gold, 3 * visualScale)
       }
 
       // Highlight valid hex moves
       if (!isPeeked && validHexSet.has(hex.id)) {
-        drawHexHighlight(ctx, px, py, HEX_SIZE, COLORS.goldLight)
+        drawHexHighlight(ctx, px, py, hexSize, COLORS.goldLight, 3 * visualScale)
       }
 
       // Draw creatures on this hex
@@ -439,14 +417,14 @@ export function BoardCanvas({
         for (let ci = 0; ci < creatures.length; ci++) {
           const creatureId = creatures[ci]
           const creature = CREATURES[creatureId as keyof typeof CREATURES]
-          const offsetX = (ci % 2) * 14 - 7
-          const offsetY = Math.floor(ci / 2) * 14 - 7 + (hex.isLandmark ? 10 : 8)
+          const offsetX = ((ci % 2) * 14 - 7) * visualScale
+          const offsetY = (Math.floor(ci / 2) * 14 - 7 + (hex.isLandmark ? 10 : 8)) * visualScale
           drawCreatureMarker(
             ctx,
             px + offsetX,
             py + offsetY,
             creature?.name ?? creatureId,
-            7,
+            7 * visualScale,
             creatureId as CreatureId,
           )
         }
@@ -457,14 +435,14 @@ export function BoardCanvas({
       if (players) {
         for (let pi = 0; pi < players.length; pi++) {
           const playerIdx = players[pi]
-          const offsetX = (pi % 2) * 16 - 8
-          const offsetY = Math.floor(pi / 2) * 16 - 8 - (hex.isLandmark ? 10 : 8)
+          const offsetX = ((pi % 2) * 16 - 8) * visualScale
+          const offsetY = (Math.floor(pi / 2) * 16 - 8 - (hex.isLandmark ? 10 : 8)) * visualScale
           drawPlayerPawn(
             ctx,
             px + offsetX,
             py + offsetY,
             gameState.players[playerIdx].color,
-            8,
+            8 * visualScale,
           )
         }
       }
@@ -480,7 +458,7 @@ export function BoardCanvas({
       const rect = canvas.getBoundingClientRect()
       const mx = e.clientX - rect.left
       const my = e.clientY - rect.top
-      const layout = getLayout(rect.width, rect.height)
+      const layout = getBoardCanvasLayout(rect.width, rect.height)
 
       const hit = hitTest(mx, my, layout)
       if (!hit) return
@@ -516,7 +494,7 @@ export function BoardCanvas({
         const rect = canvas.getBoundingClientRect()
         const mx = clientX - rect.left
         const my = clientY - rect.top
-        const layout = getLayout(rect.width, rect.height)
+        const layout = getBoardCanvasLayout(rect.width, rect.height)
 
         const hit = hitTest(mx, my, layout)
 
@@ -593,7 +571,7 @@ export function BoardCanvas({
       })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gameState, getLayout],
+    [gameState],
   )
 
   const handleMouseLeave = useCallback(() => {

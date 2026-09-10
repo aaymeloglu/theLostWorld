@@ -630,10 +630,11 @@ export function drawHexHighlight(
   cy: number,
   size: number,
   color: string = COLORS.goldLight,
+  lineWidth: number = 3,
 ) {
   drawHexPath(ctx, cx, cy, size)
   ctx.strokeStyle = color
-  ctx.lineWidth = 3
+  ctx.lineWidth = lineWidth
   ctx.stroke()
 
   // Semi-transparent fill
