@@ -22,7 +22,11 @@ function Die({ value, rolling }: { value: number; rolling: boolean }) {
   const pips = PIP_POSITIONS[value] ?? []
 
   return (
-    <div className={`${styles.die} ${rolling ? styles.dieRolling : ''}`}>
+    <div
+      className={`${styles.die} ${rolling ? styles.dieRolling : ''}`}
+      role="img"
+      aria-label={`Die showing ${value}`}
+    >
       {[0, 1, 2].map((row) =>
         [0, 1, 2].map((col) => {
           const hasPip = pips.some(([r, c]) => r === row && c === col)
@@ -30,6 +34,7 @@ function Die({ value, rolling }: { value: number; rolling: boolean }) {
             <div
               key={`${row}-${col}`}
               className={hasPip ? styles.pip : styles.cell}
+              aria-hidden="true"
             />
           )
         }),

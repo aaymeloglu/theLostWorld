@@ -5,7 +5,9 @@
   min-height: 74px;
   padding: 12px 24px;
   font-family: var(--font-body);
-  background: linear-gradient(to bottom, var(--color-parchment-dark), var(--color-parchment));
+  background:
+    repeating-linear-gradient(98deg, rgba(87, 52, 15, 0.025) 0 1px, transparent 1px 7px),
+    linear-gradient(to bottom, var(--color-parchment-dark), var(--color-parchment));
   border-top: 2px solid var(--color-gold);
 }
 

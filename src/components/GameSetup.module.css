@@ -3,13 +3,11 @@
 }
 
 .card {
-  background: linear-gradient(to bottom, var(--color-parchment-light), var(--color-parchment));
-  border-radius: 8px;
+  composes: card from '../styles/common.module.css';
+  composes: ornateFrame from '../styles/common.module.css';
   padding: 48px 56px;
   max-width: 520px;
   width: 90%;
-  box-shadow: 0 8px 32px var(--color-shadow);
-  border: 3px double var(--color-gold);
 }
 
 .title {

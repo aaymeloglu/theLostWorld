@@ -1,4 +1,5 @@
 .backdrop {
+  composes: overlay from '../styles/common.module.css';
   position: fixed;
   z-index: 30;
   inset: 0;
@@ -9,6 +10,8 @@
 }
 
 .panel {
+  composes: card from '../styles/common.module.css';
+  composes: dialogFrame from '../styles/common.module.css';
   display: grid;
   grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
   gap: 24px;
@@ -18,7 +21,6 @@
   padding: 28px;
   overflow: auto;
   color: var(--color-dark-brown);
-  background: var(--color-parchment-light);
   border: 3px double var(--color-danger-red);
   border-radius: 5px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.42);
