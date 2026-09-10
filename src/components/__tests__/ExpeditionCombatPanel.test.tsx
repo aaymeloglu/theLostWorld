@@ -107,6 +107,38 @@ describe('ExpeditionCombatPanel', () => {
     )
   })
 
+  it('locks the defender weapon declaration once battle dice are rolled', () => {
+    const state = combatState('defenderWeapons')
+    state.players[1].tools = ['rifle', 'rifle']
+    state.players[1].rifleAmmo = [5, 5]
+    const onResolveCombat = vi.fn()
+
+    render(
+      <ExpeditionCombatPanel
+        gameState={state}
+        {...noops}
+        onResolveCombat={onResolveCombat}
+      />,
+    )
+
+    const rifles = screen.getAllByRole('button', { name: 'Rifle (5 clips)' })
+    fireEvent.click(rifles[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Battle Dice' }))
+
+    expect(rifles[0]).toBeDisabled()
+    expect(rifles[1]).toBeDisabled()
+    fireEvent.click(rifles[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve Battle' }))
+
+    expect(onResolveCombat).toHaveBeenCalledWith(
+      [{ type: 'rifle', rifleIndex: 0 }],
+      undefined,
+      undefined,
+      expect.objectContaining({ defenderDice: expect.any(Array) }),
+    )
+    expect(onResolveCombat.mock.calls[0][3].defenderDice).toHaveLength(2)
+  })
+
   it('offers only legal loot from the losing expedition', () => {
     const state = combatState('loot')
     state.players[1].experienceCards = ['exp_01']

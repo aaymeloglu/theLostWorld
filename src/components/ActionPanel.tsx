@@ -120,6 +120,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
               key={`rifle-${i}`}
               className={styles.weaponToggle}
               data-selected={isWeaponSelected(selectedWeapons, { type: 'rifle', rifleIndex: i })}
+              disabled={expeditionDieRolls !== null}
               onClick={() => toggle({ type: 'rifle', rifleIndex: i })}
             >
               Rifle ({ammo} clips)
@@ -129,6 +130,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
             <button
               className={styles.weaponToggle}
               data-selected={isGasBombSelected}
+              disabled={expeditionDieRolls !== null}
               onClick={() => toggle({ type: 'gasBomb' })}
             >
               Gas Bomb (auto-win)
@@ -138,6 +140,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
             <button
               className={styles.weaponToggle}
               data-selected={isWeaponSelected(selectedWeapons, { type: 'craftedBow' })}
+              disabled={expeditionDieRolls !== null}
               onClick={() => toggle({ type: 'craftedBow' })}
             >
               Bamboo Brake Bow ({currentPlayer.craftedBattleBonus?.remainingUses} uses)
@@ -148,6 +151,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
               key={`ally-${i}`}
               className={styles.weaponToggle}
               data-selected={isWeaponSelected(selectedWeapons, { type: 'ally', allyIndex: i })}
+              disabled={expeditionDieRolls !== null}
               onClick={() => toggle({ type: 'ally', allyIndex: i })}
             >
               {ally} ({getAllyUses(currentPlayer, ally)} uses)
@@ -189,7 +193,9 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
             : `Roll ${totalDice} ${totalDice === 1 ? 'Die' : 'Dice'}`}
       </button>
       {expeditionDieRolls && (
-        <div className={styles.dicePreview}>Rolled: {expeditionDieRolls.join(', ')}</div>
+        <div className={styles.dicePreview}>
+          Rolled: {expeditionDieRolls.join(', ')} · weapons locked
+        </div>
       )}
     </div>
   )

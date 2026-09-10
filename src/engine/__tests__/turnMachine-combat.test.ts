@@ -93,6 +93,25 @@ describe('resolveCombat action', () => {
   })
 })
 
+describe('Landmark discovery', () => {
+  it('summons the Landmark creature without starting a battle', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const targetHex = 'hex_1_0'
+    state.turnPhase = 'moveOnPlateau'
+    state.unexploredTileAssignments = {
+      [targetHex]: 'landmark-pterodactyl-rookery',
+    }
+    state.revealedHexes = {}
+
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex })
+
+    expect(next.players[0].pawnHexId).toBe(targetHex)
+    expect(next.creaturePositions.pterodactyl).toBe(targetHex)
+    expect(next.pendingCreatureAttack).toBeNull()
+    expect(next.turnPhase).toBe('endTurn')
+  })
+})
+
 describe('continueCombat action', () => {
   it('transitions to adventure on win if player is in adventure', () => {
     const state = combatReadyState()

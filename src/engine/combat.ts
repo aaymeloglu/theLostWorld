@@ -294,6 +294,7 @@ export function resolveCombat(
     if (gasBombIdx !== -1) {
       player.tools.splice(gasBombIdx, 1)
     }
+    returnCreatureHome(newState, attackingCreatureId)
 
     return {
       state: newState,
@@ -308,6 +309,7 @@ export function resolveCombat(
   // Calculate strengths
   const isHome = isCreatureAtHome(state, attackingCreatureId)
   const creatureStrength = calculateCreatureStrength(creature, creatureDieRoll, isHome)
+  assertValidCombatDice(expeditionDieRolls, weaponChoices)
   const expeditionStrength = calculateExpeditionStrength(player, expeditionDieRolls, weaponChoices)
 
   // Consume ammo/weapons
@@ -329,6 +331,10 @@ export function resolveCombat(
     startChase = true
     player.lostTurn = true
     newState = initializeChase(newState, defendingPlayerIndex, attackingCreatureId)
+  } else if (outcome === 'win') {
+    // Rule 12.2(4): a defeated creature immediately returns to its visible
+    // home Landmark, or leaves the board while that Landmark is still hidden.
+    returnCreatureHome(newState, attackingCreatureId)
   }
 
   return {
@@ -362,6 +368,8 @@ export function resolveExpeditionCombat(
   const defender = newState.players[defenderIndex]
   assertValidExpeditionWeapons(attacker, attackerWeapons)
   assertValidExpeditionWeapons(defender, defenderWeapons)
+  assertValidCombatDice(attackerDice, attackerWeapons)
+  assertValidCombatDice(defenderDice, defenderWeapons)
 
   const attackerStrength = calculateExpeditionStrength(attacker, attackerDice, attackerWeapons)
   const defenderStrength = calculateExpeditionStrength(defender, defenderDice, defenderWeapons)
@@ -388,6 +396,23 @@ export function resolveExpeditionCombat(
     attackerStrength,
     defenderStrength,
   }
+}
+
+function assertValidCombatDice(
+  dieRolls: number[],
+  weaponChoices: WeaponChoice[],
+): void {
+  const expected = getExpeditionCombatDiceCount(weaponChoices)
+  if (dieRolls.length !== expected) {
+    throw new Error(`Battle requires exactly ${expected} expedition ${expected === 1 ? 'die' : 'dice'}`)
+  }
+  if (dieRolls.some((roll) => !Number.isInteger(roll) || roll < 1 || roll > 6)) {
+    throw new Error('Battle dice must be integers between 1 and 6')
+  }
+}
+
+function returnCreatureHome(state: GameState, creatureId: string): void {
+  state.creaturePositions[creatureId] = getCreatureHomeHex(state, creatureId) ?? ''
 }
 
 export function assertValidExpeditionWeapons(
@@ -725,8 +750,7 @@ function endChase(state: GameState, playerIndex: number): void {
   // Return the pursuing creature to its home Landmark if visible, else off-board.
   const chase = state.chaseState
   if (chase) {
-    const homeHex = getCreatureHomeHex(state, chase.pursuingCreatureId)
-    state.creaturePositions[chase.pursuingCreatureId] = homeHex ?? ''
+    returnCreatureHome(state, chase.pursuingCreatureId)
   }
 
   // A chase that began inside an Adventure exits it now (rules 7.3, 14.3):
