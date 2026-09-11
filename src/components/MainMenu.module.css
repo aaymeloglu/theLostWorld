@@ -63,6 +63,28 @@
   composes: btnDisabled from '../styles/common.module.css';
 }
 
+.rulesButton {
+  color: var(--color-dark-brown);
+  font-family: var(--font-heading);
+  font-size: 18px;
+  background: transparent;
+  border: 0;
+  padding: 10px 24px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.rulesButton:hover {
+  color: var(--color-danger-red);
+}
+
+.rulesButton:focus-visible {
+  outline: 2px solid var(--color-jungle-green);
+  outline-offset: 2px;
+}
+
 .ornamentBottom {
   font-family: var(--font-heading);
   color: var(--color-gold);

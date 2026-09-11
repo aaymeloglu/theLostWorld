@@ -24,6 +24,7 @@ import {
 } from './gameViewLogic'
 import { AdventurePanel } from './AdventurePanel'
 import { SaveLoadDialog } from './SaveLoadDialog'
+import { RulesGuide } from './RulesGuide'
 import { ChaseOverlay } from './ChaseOverlay'
 import type { WeaponChoice } from '../hooks/useGameController'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
@@ -291,6 +292,7 @@ export function GameView({
         </span>
         <div className={styles.topBarRight}>
           <span className={styles.phaseInfo}>{formatPhase(gameState.turnPhase)}</span>
+          <RulesGuide className={styles.saveLoadButton} />
           <button
             className={styles.saveLoadButton}
             onClick={() => setShowSaveLoad('save')}
