@@ -60,6 +60,7 @@ Tracks completion status against the implementation plans:
 - [x] Victorian journal-themed main menu
 - [x] Game setup (1-4 players, names, AI toggle)
 - [x] In-game layout (player panel, canvas board, game log, action panel)
+- [x] In-game Rules / main-menu How to Play guide (quick start, nine rule topics, responsive layout, keyboard-accessible modal)
 - [x] Canvas hex grid rendering with creature/pawn markers
 - [x] Canvas movement track with player positions
 - [x] Interactive hex and track click targeting

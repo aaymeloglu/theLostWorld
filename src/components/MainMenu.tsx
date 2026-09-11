@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { loadAutoSave } from '../engine/saveLoad'
 import { SaveLoadDialog } from './SaveLoadDialog'
+import { RulesGuide } from './RulesGuide'
 import type { GameState } from '../engine/gameState'
 import styles from './MainMenu.module.css'
 
@@ -63,6 +64,7 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
           >
             Load Game
           </button>
+          <RulesGuide label="How to Play" className={styles.rulesButton} />
         </div>
 
         {showNewGameWarning && (
