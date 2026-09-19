@@ -1,6 +1,0 @@
-{
-  "scripts": {
-    "setup": "npm install && cp -r \"$CONDUCTOR_ROOT_PATH/.vercel\" .vercel 2>/dev/null || true && cp \"$CONDUCTOR_ROOT_PATH/.env.local\" .env.local 2>/dev/null || true",
-    "run": "npm run dev -- --open"
-  }
-}
