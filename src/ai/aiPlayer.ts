@@ -2,11 +2,16 @@
  * AI player decision-making and turn execution for Dinosaurs of the Lost World.
  *
  * Provides:
- * - AIDecision interface for pluggable AI strategies
+ * - AIDecision interface for pluggable AI strategies (sync or async answers)
  * - RandomAI implementation (random valid choices with minor heuristics)
  * - chooseAIAction: plans one state-machine action for an AI interaction
- * - executeAITurn: executes supported actions until the turn ends or needs a handoff
+ * - executeAITurn / executeAITurnAsync: run supported actions until the turn
+ *   ends or needs a handoff
  * - AI ownership helpers for the turn owner and current interaction owner
+ *
+ * JevAI (jevAI.ts) implements AIDecision with decisions made by TypeSafe's Jev
+ * model; its methods return promises. RandomAI stays synchronous so seeded
+ * tests and simulations run without an event loop hop.
  */
 
 import type { GameState } from '../engine/gameState'
@@ -48,21 +53,36 @@ import { getForcedCreatureChoice } from '../engine/solitaire'
 // AIDecision interface
 // ---------------------------------------------------------------------------
 
+/** Decision methods may answer synchronously or via a Promise. */
+export type MaybePromise<T> = T | Promise<T>
+
 export interface AIDecision {
   /** Choose which Movement Track square to land on */
-  chooseTrackMove(state: GameState, validMoves: number[]): number
+  chooseTrackMove(state: GameState, validMoves: number[]): MaybePromise<number>
 
   /** Choose which hex to move pawn to */
-  chooseHexMove(state: GameState, validHexes: string[]): string
+  chooseHexMove(state: GameState, validHexes: string[]): MaybePromise<string>
 
   /** Choose weapons for combat */
-  chooseCombatWeapons(state: GameState, playerIndex: number): WeaponChoice[]
+  chooseCombatWeapons(state: GameState, playerIndex: number): MaybePromise<WeaponChoice[]>
 
   /** Whether to start an adventure (if on landmark) or roll for movement */
-  chooseAdventureOrMove(state: GameState, playerIndex: number): 'adventure' | 'move'
+  chooseAdventureOrMove(state: GameState, playerIndex: number): MaybePromise<'adventure' | 'move'>
 
   /** Choose action for track action resolution */
-  chooseTrackActionTarget(state: GameState, playerIndex: number): TrackActionChoice | undefined
+  chooseTrackActionTarget(state: GameState, playerIndex: number): MaybePromise<TrackActionChoice | undefined>
+
+  /** Optional: human-readable notes about recent decisions, appended to the game log. */
+  drainNotes?(): string[]
+}
+
+function isPromiseLike<T>(value: MaybePromise<T>): value is Promise<T> {
+  return typeof (value as { then?: unknown })?.then === 'function'
+}
+
+/** Apply `fn` to a value that may or may not be a promise, staying sync when it can. */
+function then<T, R>(value: MaybePromise<T>, fn: (v: T) => R): MaybePromise<R> {
+  return isPromiseLike(value) ? value.then(fn) : fn(value)
 }
 
 // ---------------------------------------------------------------------------
@@ -237,12 +257,17 @@ export function isInteractionPlayerAI(state: GameState): boolean {
   return state.players[getInteractionPlayerIndex(state)]?.isAI ?? false
 }
 
-/** Plan exactly one state-machine action for the currently supported AI phases. */
+/**
+ * Plan exactly one state-machine action for the currently supported AI phases.
+ *
+ * Returns the action directly when the AI answers synchronously (RandomAI) and
+ * a Promise when it does not (JevAI).
+ */
 export function chooseAIAction(
   state: GameState,
   ai: AIDecision,
   random: RandomSource = Math.random,
-): TurnAction | null {
+): MaybePromise<TurnAction | null> {
   const playerIndex = getInteractionPlayerIndex(state)
   const player = state.players[playerIndex]
 
@@ -258,33 +283,30 @@ export function chooseAIAction(
 
   switch (state.turnPhase) {
     case 'rollDice': {
-      if (
-        getAvailableAdventureId(state, playerIndex) &&
-        ai.chooseAdventureOrMove(state, playerIndex) === 'adventure'
-      ) {
-        return { type: 'skipToAdventure' }
-      }
-      return { type: 'rollDice', diceRoll: rollDice(random) }
+      const roll = (): TurnAction => ({ type: 'rollDice', diceRoll: rollDice(random) })
+      if (!getAvailableAdventureId(state, playerIndex)) return roll()
+      return then(ai.chooseAdventureOrMove(state, playerIndex), (choice) =>
+        choice === 'adventure' ? { type: 'skipToAdventure' } : roll(),
+      )
     }
     case 'moveOnTrack': {
       if (!state.currentDiceRoll) return null
       const diceSum = state.currentDiceRoll[0] + state.currentDiceRoll[1]
       const validMoves = getValidTrackMoves(state, playerIndex, diceSum)
-      return validMoves.length > 0
-        ? {
-          type: 'moveOnTrack',
-          targetSquare: ai.chooseTrackMove(state, validMoves),
-          ...(state.solitaire && diceSum === 10 && !getForcedCreatureChoice(state)
-            ? { solitaireCreatureChoice: rollSingleDie(random) <= 3 ? 'indians' : 'apemen' }
-            : {}),
-        }
-        : null
+      if (validMoves.length === 0) return null
+      return then(ai.chooseTrackMove(state, validMoves), (targetSquare) => ({
+        type: 'moveOnTrack',
+        targetSquare,
+        ...(state.solitaire && diceSum === 10 && !getForcedCreatureChoice(state)
+          ? { solitaireCreatureChoice: rollSingleDie(random) <= 3 ? 'indians' : 'apemen' }
+          : {}),
+      }))
     }
     case 'resolveTrackAction':
-      return {
+      return then(ai.chooseTrackActionTarget(state, playerIndex), (choice) => ({
         type: 'resolveTrackAction',
-        choice: ai.chooseTrackActionTarget(state, playerIndex),
-      }
+        choice,
+      }))
     case 'moveOnPlateau': {
       const square = getSquare(player.movementTrackPosition)
       const validHexes = getValidHexMoves(
@@ -296,9 +318,11 @@ export function chooseAIAction(
           square.movementAllowance,
         ),
       )
-      return validHexes.length > 0
-        ? { type: 'moveOnPlateau', targetHex: ai.chooseHexMove(state, validHexes) }
-        : null
+      if (validHexes.length === 0) return null
+      return then(ai.chooseHexMove(state, validHexes), (targetHex) => ({
+        type: 'moveOnPlateau',
+        targetHex,
+      }))
     }
     case 'adventure':
       if (
@@ -499,9 +523,11 @@ function chooseExpeditionWeapons(
   state: GameState,
   ai: AIDecision,
   playerIndex: number,
-): WeaponChoice[] {
+): MaybePromise<WeaponChoice[]> {
   // Gas Bombs affect creatures only and are illegal in expedition combat.
-  return ai.chooseCombatWeapons(state, playerIndex).filter((choice) => choice.type !== 'gasBomb')
+  return then(ai.chooseCombatWeapons(state, playerIndex), (choices) =>
+    choices.filter((choice) => choice.type !== 'gasBomb'),
+  )
 }
 
 function rollCombatDice(weaponChoices: WeaponChoice[], random: RandomSource): number[] {
@@ -515,28 +541,25 @@ function chooseCombatAction(
   state: GameState,
   ai: AIDecision,
   random: RandomSource,
-): TurnAction | null {
+): MaybePromise<TurnAction | null> {
   const expeditionCombat = state.pendingExpeditionCombat
   if (expeditionCombat) {
     switch (expeditionCombat.subPhase) {
       case 'attackerWeapons':
-        return {
-          type: 'selectExpeditionAttackerWeapons',
-          weaponChoices: chooseExpeditionWeapons(state, ai, expeditionCombat.attackerIndex),
-        }
-      case 'defenderWeapons': {
-        const defenderWeapons = chooseExpeditionWeapons(
-          state,
-          ai,
-          expeditionCombat.defenderIndex,
+        return then(
+          chooseExpeditionWeapons(state, ai, expeditionCombat.attackerIndex),
+          (weaponChoices) => ({ type: 'selectExpeditionAttackerWeapons', weaponChoices }),
         )
-        return {
-          type: 'resolveExpeditionCombat',
-          defenderWeapons,
-          attackerDice: rollCombatDice(expeditionCombat.attackerWeapons, random),
-          defenderDice: rollCombatDice(defenderWeapons, random),
-        }
-      }
+      case 'defenderWeapons':
+        return then(
+          chooseExpeditionWeapons(state, ai, expeditionCombat.defenderIndex),
+          (defenderWeapons) => ({
+            type: 'resolveExpeditionCombat',
+            defenderWeapons,
+            attackerDice: rollCombatDice(expeditionCombat.attackerWeapons, random),
+            defenderDice: rollCombatDice(defenderWeapons, random),
+          }),
+        )
       case 'loot': {
         const loserIndex = expeditionCombat.result?.loserIndex
         if (loserIndex == null) return null
@@ -556,12 +579,11 @@ function chooseCombatAction(
       return { type: 'revealCreatureStrength', dieRoll: rollSingleDie(random) }
     case 'weaponSelect': {
       const playerIndex = state.pendingCreatureAttack.playerIndex
-      const weaponChoices = ai.chooseCombatWeapons(state, playerIndex)
-      return {
+      return then(ai.chooseCombatWeapons(state, playerIndex), (weaponChoices) => ({
         type: 'resolveCombat',
         weaponChoices,
         expeditionDieRolls: rollCombatDice(weaponChoices, random),
-      }
+      }))
     }
     case 'result':
       return { type: 'continueCombat' }
@@ -570,31 +592,67 @@ function chooseCombatAction(
   }
 }
 
-/** Execute AI actions until the turn ends or control returns to a human player. */
+const MAX_AI_TURN_STEPS = 128
+
+function turnHandedOff(
+  action: TurnAction,
+  current: GameState,
+  startingPlayerIndex: number,
+  startingTurnNumber: number,
+): boolean {
+  return (
+    action.type === 'endTurn' &&
+    (
+      current.currentPlayerIndex !== startingPlayerIndex ||
+      current.turnNumber !== startingTurnNumber
+    )
+  )
+}
+
+/**
+ * Execute AI actions until the turn ends or control returns to a human player.
+ * Synchronous: requires an AI whose decisions are synchronous (e.g. RandomAI).
+ * Use executeAITurnAsync for promise-returning AIs such as JevAI.
+ */
 export function executeAITurn(
   state: GameState,
   ai: AIDecision,
   random: RandomSource = Math.random,
 ): GameState {
   let current = state
-  const maxSteps = 128
   const startingPlayerIndex = state.currentPlayerIndex
   const startingTurnNumber = state.turnNumber
 
-  for (let step = 0; step < maxSteps; step++) {
+  for (let step = 0; step < MAX_AI_TURN_STEPS; step++) {
     if (current.gameOver || !isInteractionPlayerAI(current)) break
-    const action = chooseAIAction(current, ai, random)
+    const planned = chooseAIAction(current, ai, random)
+    if (isPromiseLike(planned)) {
+      throw new Error('executeAITurn: this AI answers asynchronously; use executeAITurnAsync')
+    }
+    if (!planned) break
+    current = advanceTurn(current, planned, random)
+    if (turnHandedOff(planned, current, startingPlayerIndex, startingTurnNumber)) break
+  }
+
+  return current
+}
+
+/** Async variant of executeAITurn for AIs that answer via promises. */
+export async function executeAITurnAsync(
+  state: GameState,
+  ai: AIDecision,
+  random: RandomSource = Math.random,
+): Promise<GameState> {
+  let current = state
+  const startingPlayerIndex = state.currentPlayerIndex
+  const startingTurnNumber = state.turnNumber
+
+  for (let step = 0; step < MAX_AI_TURN_STEPS; step++) {
+    if (current.gameOver || !isInteractionPlayerAI(current)) break
+    const action = await chooseAIAction(current, ai, random)
     if (!action) break
     current = advanceTurn(current, action, random)
-    if (
-      action.type === 'endTurn' &&
-      (
-        current.currentPlayerIndex !== startingPlayerIndex ||
-        current.turnNumber !== startingTurnNumber
-      )
-    ) {
-      break
-    }
+    if (turnHandedOff(action, current, startingPlayerIndex, startingTurnNumber)) break
   }
 
   return current

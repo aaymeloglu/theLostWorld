@@ -68,6 +68,8 @@ interface ActionPanelProps {
     preparedRolls?: number[],
   ) => void
   onContinueCombat?: () => void
+  /** When set, this seat is computer-controlled: show its status and hide the controls. */
+  aiTurn?: { playerName: string; thinking: boolean } | null
 }
 
 function creatureName(id: string): string {
@@ -269,8 +271,16 @@ export function ActionPanel({
   onRollCombatCreatureDie,
   onFightCombat,
   onContinueCombat,
+  aiTurn,
 }: ActionPanelProps) {
   const renderContent = () => {
+    if (aiTurn) {
+      return (
+        <div className={styles.instruction} role="status" aria-live="polite">
+          {aiTurn.playerName} is {aiTurn.thinking ? 'thinking' : 'playing'}...
+        </div>
+      )
+    }
     switch (phase) {
       case 'rollDice':
         return <MovementRoll player={currentPlayer} onRoll={onRollDice} />

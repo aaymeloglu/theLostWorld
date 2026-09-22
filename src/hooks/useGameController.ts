@@ -2,7 +2,7 @@
  * Game controller hook — manages game state and dispatches actions.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { createInitialGameState, type GameState, type GameSetupOptions } from '../engine/gameState'
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
 import { rollDice as rollDiceEngine } from '../engine/dice'
@@ -24,7 +24,7 @@ import {
 import { rollSingleDie } from '../engine/dice'
 import { getExperienceCard } from '../engine/cards'
 import type { ExperienceSpecialIntent, ExperienceSpecialPlay } from '../engine/combatTypes'
-import { chooseAIAction, isInteractionPlayerAI, RandomAI } from '../ai/aiPlayer'
+import { chooseAIAction, isInteractionPlayerAI, RandomAI, type AIDecision } from '../ai/aiPlayer'
 
 export const AI_ACTION_DELAY_MS = 400
 
@@ -47,7 +47,8 @@ export interface ChaseResult {
 export interface GameController {
   gameState: GameState | null
   startGame: (options: GameSetupOptions) => void
-  dispatch: (action: TurnAction) => void
+  /** Apply one engine action; `logLines` are appended to the journal on success. */
+  dispatch: (action: TurnAction, logLines?: string[]) => void
   rollDice: (
     experienceSpecial?: ExperienceSpecialIntent,
     preparedRoll?: [number, number],
@@ -79,10 +80,24 @@ export interface GameController {
   validHexMoves: string[]
   revealEvent: RevealEvent | null
   chaseResult: ChaseResult | null
+  /** True while the next decision belongs to an AI-controlled player. */
+  isAITurn: boolean
+  /** True while an AI decision is in flight (e.g. waiting on Jev). */
+  aiThinking: boolean
 }
 
-export function useGameController(): GameController {
+export interface GameControllerOptions {
+  /** Decision-maker for AI-controlled seats. Default: RandomAI. */
+  ai?: AIDecision
+  /** Pause before each AI action so a human can follow along. */
+  aiActionDelayMs?: number
+}
+
+export function useGameController(options: GameControllerOptions = {}): GameController {
+  const { aiActionDelayMs = AI_ACTION_DELAY_MS } = options
+  const ai = useMemo<AIDecision>(() => options.ai ?? new RandomAI(), [options.ai])
   const [gameState, setGameState] = useState<GameState | null>(null)
+  const [aiThinking, setAiThinking] = useState(false)
   const [revealEvent, setRevealEvent] = useState<RevealEvent | null>(null)
   const [chaseResult, setChaseResult] = useState<ChaseResult | null>(null)
   const revealEventId = useRef(1)
@@ -107,11 +122,12 @@ export function useGameController(): GameController {
     setGameState(state)
   }, [])
 
-  const dispatch = useCallback((action: TurnAction) => {
+  const dispatch = useCallback((action: TurnAction, logLines?: string[]) => {
     setGameState((prev) => {
       if (!prev || prev.gameOver) return prev
       try {
         const next = advanceTurn(prev, action)
+        if (logLines?.length) next.gameLog = [...next.gameLog, ...logLines]
 
         // Show a banner for every card draw, including draws from Adventure
         // frames and landmarks as well as Movement Track actions.
@@ -222,9 +238,23 @@ export function useGameController(): GameController {
       if (aiGeneration.current !== generation) return
 
       const random = Math.random
-      const action = chooseAIAction(gameState, new RandomAI(random), random)
-      if (action) dispatch(action)
-    }, AI_ACTION_DELAY_MS)
+      const planned = chooseAIAction(gameState, ai, random)
+      const apply = (action: TurnAction | null) => {
+        if (aiGeneration.current !== generation) return
+        if (action) dispatch(action, ai.drainNotes?.())
+      }
+      if (planned instanceof Promise) {
+        // Async AI (e.g. Jev): show the thinking indicator while it decides.
+        setAiThinking(true)
+        planned
+          .then(apply, (e: unknown) => console.error('AI decision failed:', e))
+          .finally(() => {
+            if (aiGeneration.current === generation) setAiThinking(false)
+          })
+      } else {
+        apply(planned)
+      }
+    }, aiActionDelayMs)
 
     return () => {
       if (aiActionTimer.current !== null) {
@@ -232,7 +262,7 @@ export function useGameController(): GameController {
         aiActionTimer.current = null
       }
     }
-  }, [dispatch, gameState])
+  }, [ai, dispatch, gameState, aiActionDelayMs])
 
   const materializeExperienceSpecial = useCallback((
     intent?: ExperienceSpecialIntent | null,
@@ -458,6 +488,8 @@ export function useGameController(): GameController {
     validHexMoves,
     revealEvent,
     chaseResult,
+    isAITurn: !!gameState && !gameState.gameOver && isInteractionPlayerAI(gameState),
+    aiThinking,
   }
 }
 

@@ -1,0 +1,87 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useGameController } from '../useGameController'
+import { RandomAI, type AIDecision } from '../../ai/aiPlayer'
+import type { GameState } from '../../engine/gameState'
+
+let storage: Map<string, string>
+
+/** RandomAI whose hex-move answers arrive asynchronously, like JevAI's. */
+class SlowAI implements AIDecision {
+  private inner: RandomAI
+  private notes: string[] = []
+  constructor(random: () => number) {
+    this.inner = new RandomAI(random)
+  }
+  chooseTrackMove(state: GameState, validMoves: number[]) {
+    return this.inner.chooseTrackMove(state, validMoves)
+  }
+  async chooseHexMove(state: GameState, validHexes: string[]): Promise<string> {
+    await new Promise((r) => setTimeout(r, 5))
+    const hex = this.inner.chooseHexMove(state, validHexes)
+    this.notes.push(`Test AI: moves to ${hex}`)
+    return hex
+  }
+  chooseCombatWeapons(state: GameState, playerIndex: number) {
+    return this.inner.chooseCombatWeapons(state, playerIndex)
+  }
+  chooseAdventureOrMove(state: GameState, playerIndex: number) {
+    return this.inner.chooseAdventureOrMove(state, playerIndex)
+  }
+  chooseTrackActionTarget(state: GameState, playerIndex: number) {
+    return this.inner.chooseTrackActionTarget(state, playerIndex)
+  }
+  drainNotes(): string[] {
+    const out = this.notes
+    this.notes = []
+    return out
+  }
+}
+
+describe('useGameController with an injected AI', () => {
+  beforeEach(() => {
+    storage = new Map()
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: vi.fn((key: string) => storage.get(key) ?? null),
+        setItem: vi.fn((key: string, value: string) => {
+          storage.set(key, value)
+        }),
+        removeItem: vi.fn((key: string) => {
+          storage.delete(key)
+        }),
+      },
+    })
+  })
+
+  it('plays an async AI seat, shows thinking, and appends its notes to the journal', async () => {
+    const ai = new SlowAI(() => 0.5)
+    const { result } = renderHook(() => useGameController({ ai, aiActionDelayMs: 0 }))
+
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [0], playerNames: ['Bot', 'Human'] })
+    })
+    expect(result.current.isAITurn).toBe(true)
+
+    await waitFor(() => {
+      expect(result.current.gameState?.currentPlayerIndex).toBe(1)
+    }, { timeout: 4000 })
+
+    expect(result.current.isAITurn).toBe(false)
+    expect(result.current.aiThinking).toBe(false)
+    expect(result.current.gameState?.players[0].movementTrackPosition).not.toBe(0)
+    expect(result.current.gameState?.gameLog.some((l) => l.startsWith('Test AI: moves to'))).toBe(true)
+    expect(window.localStorage.getItem('lost-world-autosave')).toContain('"currentPlayerIndex":1')
+  })
+
+  it('defaults to RandomAI when no AI is supplied', async () => {
+    const { result } = renderHook(() => useGameController({ aiActionDelayMs: 0 }))
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [0] })
+    })
+    await waitFor(() => {
+      expect(result.current.gameState?.currentPlayerIndex).toBe(1)
+    }, { timeout: 4000 })
+  })
+})
