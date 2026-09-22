@@ -43,7 +43,7 @@ Discover landmarks, fight dinosaurs, collect 25 Victory Points, and escape the p
 ## Game Modes
 
 - **Hotseat multiplayer** (1-4 players on the same device)
-- **AI opponents** (any player except Player 1 can be computer-controlled)
+- **AI opponents** (any player except Player 1 can be computer-controlled). Judgment calls (where to move, whether to start an adventure, when to spend the gas bomb, where to shove a creature) are made by **Jev**, TypeSafe's System One decision model, through a same-origin proxy (`api/jev.ts` in production, the Vite dev proxy locally with `TYPESAFE_API_KEY` in `.env.local`). Without a key, a heuristic random AI plays. See `src/ai/`.
 - **Solitaire** (1 player, 40-turn limit, autonomous creature movement)
 
 ## Save/Load

@@ -43,7 +43,7 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 - **Vite** — bundler and dev server
 - **Vitest** — unit and integration tests
 - **No database** — all state in localStorage (auto-save + 5 manual save slots)
-- **Deployed on Vercel** — auto-deploys from `main`; live at [the-lost-world.vercel.app](https://the-lost-world.vercel.app/). Keep the build Vercel-compatible (no server-side runtime, no custom server, output must be static files from `vite build`)
+- **Deployed on Vercel** — auto-deploys from `main`; live at [the-lost-world.vercel.app](https://the-lost-world.vercel.app/). Keep the build Vercel-compatible (no custom server; output is static files from `vite build`). The one exception is `api/jev.ts`, a Vercel Edge Function that proxies the AI opponent's calls to TypeSafe's Jev API so the key never ships to the browser. It only forwards requests matching the exact shape in `src/ai/jevProxyGuard.ts`; keep it that way. Requires `TYPESAFE_API_KEY` in the Vercel project env.
 - **CLI tools available**: `gh` (GitHub CLI) for PRs/issues, `vercel` CLI for deployment management
 - **Debugging failed Vercel deployments**: Use `vercel inspect <deployment-url-or-id> --logs` to get full build logs. Use `vercel ls the-lost-world` to list recent deployments and find failures. Note: `vercel logs` is for runtime logs only, not build errors.
 - **Image generation**: Use Codex/ChatGPT's built-in `imagegen` skill and GPT Image for all new project artwork. It uses the signed-in Codex allowance and does not require `OPENAI_API_KEY` or `GEMINI_API_KEY`. Generate one distinct asset per call, save final files under `public/assets/`, and record the prompts in `docs/art-prompts.md`. The legacy `.mcp.json` Gemini server is not part of the production art workflow.
@@ -53,7 +53,7 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 - `src/engine/` — Pure TypeScript game engine (no React). State machine where `advanceTurn(state, action) => newState`. Fully testable without rendering.
 - `src/components/` — React UI components (menus, card displays, player panels)
 - `src/canvas/` — Canvas rendering for the board (outer track + inner hex plateau)
-- `src/ai/` — AI player module consuming the same GameState interface
+- `src/ai/` — AI player module consuming the same GameState interface. `RandomAI` (sync, seeded, used in tests) and `JevAI` (TypeSafe Jev model via a same-origin proxy) implement `AIDecision`; `createDefaultAI()` picks one
 
 ## Progress
 

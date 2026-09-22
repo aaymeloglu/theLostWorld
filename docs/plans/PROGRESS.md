@@ -71,6 +71,7 @@ Tracks completion status against the implementation plans:
 
 ## Phase 12: AI Players
 - [x] Task 12.1-12.2: RandomAI (legal random choices for core decision points)
+- [x] Task 12.4: JevAI — `AIDecision` implemented by TypeSafe's Jev model (Choice/Noul over a hidden-information board description), async-capable interface, `createDefaultAI()` factory, locked-down `api/jev.ts` proxy for production
 - [x] Task 12.3: AI turn integration — the controller schedules one state-machine action at a time with readable delays and stale-timer/StrictMode guards; AI decisions cover adventures, Events, optional cards, creature and expedition combat, loot, and chases
 
 ## Phase 13: Solitaire Variant

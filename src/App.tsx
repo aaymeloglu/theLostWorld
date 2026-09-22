@@ -2,12 +2,13 @@
  * App shell — state-based view switching between menu, setup, tool selection, and playing.
  */
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MainMenu } from './components/MainMenu'
 import { GameSetup } from './components/GameSetup'
 import { ToolSelection } from './components/ToolSelection'
 import { GameView } from './components/GameView'
 import { useGameController } from './hooks/useGameController'
+import { createDefaultAI } from './ai'
 import { AI_DEFAULT_LOADOUT } from './engine/tools'
 import { PLAYER_COLOR_MAP } from './styles/theme'
 import { PLAYER_COLORS } from './engine/gameState'
@@ -18,13 +19,15 @@ type AppView = 'menu' | 'setup' | 'toolSelection' | 'playing'
 
 function App() {
   const [view, setView] = useState<AppView>('menu')
+  const ai = useMemo(() => createDefaultAI(), [])
   const {
     gameState, startGame, dispatch, rollDice, rollAdventureDie,
     rollCombatCreatureDie, fightCombat, fightExpeditionCombat, continueCombat, rollChaseDice, autoResolveChase,
     dismissChaseResult, chaseResult,
     loadGame, hasExistingSave,
     validTrackMoves, validHexMoves, revealEvent,
-  } = useGameController()
+    isAITurn, aiThinking,
+  } = useGameController({ ai })
 
   const [pendingSetup, setPendingSetup] = useState<GameSetupOptions | null>(null)
   const [toolSelections, setToolSelections] = useState<ToolId[][]>([])
@@ -140,6 +143,8 @@ function App() {
           onDispatch={dispatch}
           onLoadGame={loadGame}
           onBackToMenu={handleBackToMenu}
+          isAITurn={isAITurn}
+          aiThinking={aiThinking}
         />
       )
   }

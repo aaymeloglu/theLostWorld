@@ -9,7 +9,7 @@ import {
 import { createInitialGameState, type GameState, type PlayerState } from '../../engine/gameState'
 import { getNeighbors } from '../../engine/hexMap'
 import { getValidCreatureMoveTargets } from '../../engine/creatureMovement'
-import { advanceTurn } from '../../engine/turnMachine'
+import { advanceTurn, type TurnAction } from '../../engine/turnMachine'
 import { AI_DEFAULT_LOADOUT } from '../../engine/tools'
 
 // ---------------------------------------------------------------------------
@@ -402,10 +402,10 @@ describe('chooseAIAction', () => {
     state.players[1].pawnInCamp = false
     state.players[1].eventCards = ['evt_07']
 
-    const play = chooseAIAction(state, ai)
+    const play = chooseAIAction(state, ai) as TurnAction
     expect(play).toEqual({ type: 'playEventCard', cardId: 'evt_07', playerIndex: 1 })
     const pending = advanceTurn(state, play!)
-    const resolve = chooseAIAction(pending, ai)
+    const resolve = chooseAIAction(pending, ai) as TurnAction
     expect(resolve).toMatchObject({
       type: 'resolveEvent',
       action: { type: 'resolveGainChosenToolAtHex' },

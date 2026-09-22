@@ -74,6 +74,8 @@ interface GameViewProps {
   onDispatch: (action: TurnAction) => void
   onLoadGame?: (state: GameState) => void
   onBackToMenu: () => void
+  isAITurn?: boolean
+  aiThinking?: boolean
 }
 
 export function GameView({
@@ -94,6 +96,8 @@ export function GameView({
   onDispatch,
   onLoadGame,
   onBackToMenu,
+  isAITurn = false,
+  aiThinking = false,
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
@@ -156,6 +160,7 @@ export function GameView({
   )
 
   const handleTrackSquareClick = (index: number) => {
+    if (isAITurn) return
     if (gameState.turnPhase === 'moveOnTrack' && !requiresSolitaireCreatureChoice) {
       onDispatch({ type: 'moveOnTrack', targetSquare: index })
     }
@@ -168,6 +173,7 @@ export function GameView({
   }
 
   const handleHexClick = useCallback((hexId: string) => {
+    if (isAITurn) return
     if (gameState.pendingEventResolution?.kind === 'forcedExpeditionMovement') {
       onDispatch({
         type: 'resolveEvent',
@@ -198,7 +204,7 @@ export function GameView({
       case 'none':
         return
     }
-  }, [gameState, isClimbTreePhase, climbTreePeek, isMoveCreaturePhase, moveCreatureSelection, onDispatch])
+  }, [gameState, isAITurn, isClimbTreePhase, climbTreePeek, isMoveCreaturePhase, moveCreatureSelection, onDispatch])
 
   const handleResolveTrackAction = () => {
     const steps = planResolveTrackAction(
@@ -334,8 +340,8 @@ export function GameView({
               currentFrame?.description
                 ?? `Your expedition is poised to enter ${visibleAdventure.name}.`
             }
-            isActive={inAdventurePhase}
-            isEnding={inAdventureEnd}
+            isActive={inAdventurePhase && !isAITurn}
+            isEnding={inAdventureEnd && !isAITurn}
             pauseForCombat={inAdventureCombat}
             pauseForChoice={inAdventureResolution}
             experienceCards={adventureCards}
@@ -441,9 +447,10 @@ export function GameView({
         onRollCombatCreatureDie={onRollCombatCreatureDie}
         onFightCombat={onFightCombat}
         onContinueCombat={onContinueCombat}
+        aiTurn={isAITurn ? { playerName: currentPlayer.name, thinking: aiThinking } : null}
       />}
 
-      {((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
+      {!isAITurn && ((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
         <ChaseOverlay
           chaseState={gameState.turnPhase === 'chase' ? gameState.chaseState : null}
           chaseResult={chaseResult}
