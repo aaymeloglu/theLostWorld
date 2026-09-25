@@ -1,7 +1,7 @@
 /**
  * How an AI Expedition answers a §11 trade offer. AIs never propose trades
  * (just as they never declare expedition attacks); they only respond. RandomAI
- * and JevAI share this deterministic rule, so no model call is made.
+ * uses this deterministic rule; JevAI asks Jev and falls back to it.
  */
 
 import type { GameState } from '../engine/gameState'
@@ -51,11 +51,16 @@ export function chooseTradeResponse(state: GameState, trade: PendingTrade): Trad
   )
   if (received < given) return { accept: false }
 
-  const experienceCardIds = [...partner.experienceCards]
-    .sort((a, b) => getExperienceCard(a).movementValue - getExperienceCard(b).movementValue)
-    .slice(0, request.experienceCardCount)
+  const experienceCardIds = chooseCardsToHandOver(state, trade)
   if (validateTradeAcceptance(state, trade, experienceCardIds)) {
     return { accept: false }
   }
   return { accept: true, experienceCardIds }
+}
+
+/** The partner's requested Experience Cards, lowest movement value first. */
+export function chooseCardsToHandOver(state: GameState, trade: PendingTrade): string[] {
+  return [...state.players[trade.partnerIndex].experienceCards]
+    .sort((a, b) => getExperienceCard(a).movementValue - getExperienceCard(b).movementValue)
+    .slice(0, trade.request.experienceCardCount)
 }

@@ -19,6 +19,7 @@ export const JEV_PROXY_ALLOWED_QUESTION_IDS = new Set([
   'useGasBomb',
   'commitAllies',
   'startAdventure',
+  'acceptTrade',
 ])
 
 /** Top-level state keys JevAI sends. */
@@ -30,6 +31,7 @@ export const JEV_PROXY_ALLOWED_STATE_KEYS = new Set([
   'battle',
   'inAdventure',
   'adventure',
+  'trade',
 ])
 
 export type GuardResult =

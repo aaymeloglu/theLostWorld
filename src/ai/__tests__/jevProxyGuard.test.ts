@@ -37,6 +37,16 @@ describe('guardJevProxyRequest', () => {
     expect(guardJevProxyRequest(JSON.stringify(goodNouls)).ok).toBe(true)
   })
 
+  it('accepts the trade-offer Noul', () => {
+    expect(guardJevProxyRequest(JSON.stringify({
+      state: { expedition: {}, rivals: [], trade: { offeredBy: 'Alice' }, ruleNote: 'r' },
+      model: 'jev-latest',
+      questions: {
+        acceptTrade: { type: 'noul', instructions: 'Accept?', criteria: { true: 'yes', false: 'no' } },
+      },
+    })).ok).toBe(true)
+  })
+
   it('rejects non-JSON and non-object bodies', () => {
     expect(guardJevProxyRequest('not json')).toMatchObject({ ok: false, status: 400 })
     expect(guardJevProxyRequest('[1,2]')).toMatchObject({ ok: false, status: 400 })

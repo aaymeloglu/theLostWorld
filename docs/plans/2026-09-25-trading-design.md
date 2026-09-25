@@ -96,14 +96,19 @@ version 2–4 saves migrate with `pendingTrade: null`.
 
 ## AI
 
-A pure evaluator `src/ai/tradeEvaluation.ts`, used by `chooseAIAction` for both `RandomAI` and
-`JevAI`. Because both use the same rule, no `AIDecision` hook is added (simplified from the
-brainstorm, which proposed an optional `respondToTrade` method) and JevAI makes no model call:
+AIs answer offers but never propose them. `AIDecision` gains
+`respondToTrade(state, trade)`, called from `chooseAIAction` while `pendingTrade` is open.
 
-- values: VP = 2, Escape item = 5, Tool = 1, Experience Card = 1;
-- accept when received value ≥ given value;
-- always decline if the trade would give away the AI's **only** Escape item;
-- when accepting, hand over the lowest-movement-value Experience Cards.
+- **RandomAI** uses the deterministic value check in `src/ai/tradeEvaluation.ts`:
+  - values: VP = 2, Escape item = 5, Tool = 1, Experience Card = 1;
+  - accept when received value ≥ given value;
+  - always decline if the trade would give away the AI's **only** Escape item.
+- **JevAI** asks Jev a single Noul (`acceptTrade`, accept at ≥ 0.5) over the offer described
+  from its own side (`describeTradeOffer`: what it receives and gives, VP and Escape items
+  afterwards; Experience Cards as counts only). Illegal offers are declined without a call; on
+  errors or when Jev is disabled it uses RandomAI's value check. The production proxy guard
+  allows the `acceptTrade` question id and the `trade` state key.
+- Either way, the Experience Cards handed over are the lowest-movement-value ones.
 
 ## UI
 
@@ -130,6 +135,8 @@ brainstorm, which proposed an optional `respondToTrade` method) and JevAI makes 
 - `turnMachine` tests: propose → accept / decline / cancel, other actions blocked while
   pending, return to `endTurn`, attack still available afterward.
 - `tradeEvaluation.test.ts`: accept/decline thresholds, only-escape-item guard, card choice.
+- `jevAI.test.ts`: Jev yes/no, offer description hides cards, request passes the proxy guard,
+  fallback on failure, illegal offers skip the call.
 - AI controller: human proposes to AI partner → AI answers → control returns to proposer.
 - Save/load: mid-offer round trip; v4 save migrates with `pendingTrade: null`.
 - `tradeDialogLogic.test.ts` and a `TradeDialog` component smoke test.

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGameController } from '../useGameController'
 import { RandomAI, type AIDecision } from '../../ai/aiPlayer'
 import type { GameState } from '../../engine/gameState'
+import type { PendingTrade } from '../../engine/trading'
 
 let storage: Map<string, string>
 
@@ -30,6 +31,9 @@ class SlowAI implements AIDecision {
   }
   chooseTrackActionTarget(state: GameState, playerIndex: number) {
     return this.inner.chooseTrackActionTarget(state, playerIndex)
+  }
+  respondToTrade(state: GameState, trade: PendingTrade) {
+    return this.inner.respondToTrade(state, trade)
   }
   drainNotes(): string[] {
     const out = this.notes

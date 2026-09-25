@@ -10,6 +10,7 @@ import { RandomAI } from '../aiPlayer'
 import { createJevClient, type JevClient } from '../jevClient'
 import { createInitialGameState, type GameState } from '../../engine/gameState'
 import { MOVEMENT_TRACK } from '../../engine/board'
+import type { PendingTrade } from '../../engine/trading'
 
 const apiKey = process.env.TYPESAFE_API_KEY
 
@@ -91,5 +92,52 @@ describe.skipIf(!apiKey)('JevAI against the live API', () => {
     const weapons = await ai.chooseCombatWeapons(state, 1)
     console.log('weapons ->', weapons, ai.drainNotes())
     expect(weapons.some((w) => w.type === 'gasBomb')).toBe(false)
+  })
+
+  function offerTo(state: GameState, trade: Omit<PendingTrade, 'proposerIndex' | 'partnerIndex'>): PendingTrade {
+    state.currentPlayerIndex = 0
+    state.turnPhase = 'endTurn'
+    for (const player of state.players) {
+      player.pawnHexId = 'marsh'
+      player.pawnInCamp = false
+    }
+    const pending = { proposerIndex: 0, partnerIndex: 1, ...trade }
+    state.pendingTrade = pending
+    return pending
+  }
+
+  async function answer(state: GameState, trade: PendingTrade) {
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const response = await ai.respondToTrade(state, trade)
+    const notes = ai.drainNotes()
+    console.log('trade ->', response, notes)
+    // The fallback would give the same answers here, so require a real Jev reply.
+    expect(notes[0]).toMatch(/in favour/)
+    return response
+  }
+
+  it('accepts a lopsided trade in its favour', async () => {
+    const state = makeState()
+    state.players[0].victoryPoints = 8
+    state.players[1].victoryPoints = 6
+    state.players[1].tools.push('lariat')
+    const trade = offerTo(state, {
+      give: { toolIndices: [], escapeItems: [], victoryPoints: 4, experienceCardIds: [] },
+      request: { toolIndices: [4], escapeItems: [], victoryPoints: 0, experienceCardCount: 0 },
+    })
+    expect((await answer(state, trade)).accept).toBe(true)
+  })
+
+  it('refuses to hand a leading rival its only Escape item and the win', async () => {
+    const state = makeState()
+    state.players[0].victoryPoints = 23
+    state.players[1].victoryPoints = 20
+    state.players[1].escapeItems = ['rope']
+    state.players[0].tools = ['net']
+    const trade = offerTo(state, {
+      give: { toolIndices: [0], escapeItems: [], victoryPoints: 0, experienceCardIds: [] },
+      request: { toolIndices: [], escapeItems: ['rope'], victoryPoints: 3, experienceCardCount: 0 },
+    })
+    expect((await answer(state, trade)).accept).toBe(false)
   })
 })
