@@ -7,6 +7,7 @@
 
 import type { ToolId } from './tools'
 import type { PendingExpeditionCombat } from './combatTypes'
+import type { PendingTrade } from './trading'
 import { TOOL_MARKER_IDS, validateToolSelection } from './tools'
 import { getUnexploredSiteHexIds } from './hexMap'
 import { createShuffledTileDeck } from './tiles'
@@ -210,6 +211,7 @@ export interface GameState {
     expeditionStrength: number
   } | null
   pendingExpeditionCombat: PendingExpeditionCombat | null
+  pendingTrade: PendingTrade | null  // open §11 trade offer awaiting the partner's answer
   pendingEventResolution: PendingEventResolution | null
   pendingEventResumePhase: TurnPhase | null
   pendingAdventureResolution: PendingAdventureResolution | null
@@ -363,6 +365,7 @@ export function createInitialGameState(
     combatCreatureDieRoll: null,
     lastCombatResult: null,
     pendingExpeditionCombat: null,
+    pendingTrade: null,
     pendingEventResolution: null,
     pendingEventResumePhase: null,
     pendingAdventureResolution: null,

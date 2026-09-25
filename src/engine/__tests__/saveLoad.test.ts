@@ -158,6 +158,31 @@ describe('Save/Load Engine', () => {
       expect(result.state?.pendingAdventureResolution).toBeNull()
       expect(result.state?.players[0].adventureMoveRequirement).toBeNull()
     })
+
+    it('migrates version 4 saves to the trade offer field', () => {
+      const version4State = JSON.parse(JSON.stringify(makeTestState()))
+      delete version4State.pendingTrade
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify({ version: 4, state: version4State }))
+
+      const result = loadAutoSaveResult(storage)
+
+      expect(result.error).toBeNull()
+      expect(result.state?.pendingTrade).toBeNull()
+    })
+
+    it('round-trips a save made while a trade offer is open', () => {
+      const state = makeTestState({ turnPhase: 'endTurn' })
+      state.players[0].victoryPoints = 1
+      state.pendingTrade = {
+        proposerIndex: 0,
+        partnerIndex: 1,
+        give: { toolIndices: [], escapeItems: [], victoryPoints: 1, experienceCardIds: [] },
+        request: { toolIndices: [], escapeItems: [], victoryPoints: 0, experienceCardCount: 0 },
+      }
+      autoSave(state, storage)
+
+      expect(loadAutoSave(storage)?.pendingTrade).toEqual(state.pendingTrade)
+    })
   })
 
   describe('saveToSlot', () => {

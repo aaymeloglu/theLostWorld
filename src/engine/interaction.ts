@@ -3,7 +3,7 @@ import type { GameState } from './gameState'
 /**
  * Return the player who owns the next decision. This differs from the turn
  * owner while another expedition defends, resolves an Event, chooses combat
- * loot, or flees on the Chase Track.
+ * loot, answers a trade offer, or flees on the Chase Track.
  */
 export function getInteractionPlayerIndex(state: GameState): number {
   if (state.pendingAdventureResolution) {
@@ -12,6 +12,10 @@ export function getInteractionPlayerIndex(state: GameState): number {
 
   if (state.pendingEventResolution) {
     return state.pendingEventResolution.playerIndex
+  }
+
+  if (state.pendingTrade) {
+    return state.pendingTrade.partnerIndex
   }
 
   if (state.pendingExpeditionCombat) {

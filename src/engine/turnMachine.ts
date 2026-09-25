@@ -48,6 +48,13 @@ import { calculateTrackMovement } from './movement'
 import type { ExperienceSpecialPlay } from './combatTypes'
 import { getSquare } from './board'
 import {
+  applyTradeInPlace,
+  canProposeTrade,
+  describeTrade,
+  validateTradeOffer,
+  type TradeOffer,
+} from './trading'
+import {
   applySolitaireCreatureMovement,
   checkSolitaireDefeat,
   checkVolcanoDestruction,
@@ -95,6 +102,9 @@ export type TurnAction =
   }
   | { type: 'chooseExpeditionCombatLoot'; choice: ExpeditionCombatLootChoice }
   | { type: 'continueExpeditionCombat' }
+  | { type: 'proposeTrade'; offer: TradeOffer }
+  | { type: 'respondToTrade'; accept: boolean; experienceCardIds?: string[] }
+  | { type: 'cancelTrade' }
   | { type: 'resolveEvent'; action: PendingEventResolutionAction }
   | { type: 'playEventCard'; cardId: string; playerIndex?: number }
   | { type: 'endAdventure' }
@@ -121,6 +131,9 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   resolveExpeditionCombat: ['combat'],
   chooseExpeditionCombatLoot: ['combat'],
   continueExpeditionCombat: ['combat'],
+  proposeTrade: ['endTurn'],
+  respondToTrade: ['endTurn'],
+  cancelTrade: ['endTurn'],
   resolveEvent: ['resolveEvent'],
   playEventCard: [...EVENT_CARD_PLAY_PHASES],
   endAdventure: ['adventureEnd'],
@@ -171,6 +184,9 @@ export function advanceTurn(
   }
   if (state.pendingAdventureResolution && action.type !== 'resolveAdventureChoice') {
     throw new Error('The pending Adventure choice must be resolved before taking another action.')
+  }
+  if (state.pendingTrade && action.type !== 'respondToTrade' && action.type !== 'cancelTrade') {
+    throw new Error('The open trade offer must be answered or withdrawn first.')
   }
   validateAction(state.turnPhase, action)
 
@@ -551,6 +567,48 @@ export function advanceTurn(
       }
       next.pendingExpeditionCombat = null
       next.turnPhase = 'endTurn'
+      return next
+    }
+
+    case 'proposeTrade': {
+      if (!canProposeTrade(next)) {
+        throw new Error(next.hasDeclaredAttackThisTurn
+          ? 'Trading closes once an attack is declared.'
+          : 'Trading is not available right now.')
+      }
+      const { partnerIndex, give, request } = action.offer
+      const error = validateTradeOffer(next, next.currentPlayerIndex, action.offer)
+      if (error) throw new Error(error)
+      next.pendingTrade = structuredClone({
+        proposerIndex: next.currentPlayerIndex,
+        partnerIndex,
+        give,
+        request,
+      })
+      next.gameLog.push(
+        `${player.name} offers a trade to ${next.players[partnerIndex].name}: ` +
+        `${describeTrade(next, next.pendingTrade)}.`,
+      )
+      return next
+    }
+
+    case 'respondToTrade': {
+      const trade = next.pendingTrade
+      if (!trade) throw new Error('There is no trade offer to answer.')
+      if (action.accept) {
+        applyTradeInPlace(next, trade, action.experienceCardIds ?? [])
+      }
+      next.pendingTrade = null
+      next.gameLog.push(
+        `${next.players[trade.partnerIndex].name} ${action.accept ? 'accepts' : 'declines'} the trade.`,
+      )
+      return next
+    }
+
+    case 'cancelTrade': {
+      if (!next.pendingTrade) throw new Error('There is no trade offer to withdraw.')
+      next.pendingTrade = null
+      next.gameLog.push(`${player.name} withdraws the trade offer.`)
       return next
     }
 

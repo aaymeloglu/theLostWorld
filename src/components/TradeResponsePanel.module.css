@@ -1,0 +1,96 @@
+.container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 74px;
+  padding: 12px 24px;
+  font-family: var(--font-body);
+  background:
+    repeating-linear-gradient(98deg, rgba(87, 52, 15, 0.025) 0 1px, transparent 1px 7px),
+    linear-gradient(to bottom, var(--color-parchment-dark), var(--color-parchment));
+  border-top: 2px solid var(--color-gold);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.instruction {
+  color: var(--color-dark-brown);
+  font-size: 16px;
+  font-style: italic;
+}
+
+.terms {
+  color: var(--color-dark-brown);
+  font-family: var(--font-heading);
+  font-size: 17px;
+  text-align: center;
+}
+
+.cardChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cardPrompt {
+  color: var(--color-dark-brown);
+  font-size: 14px;
+}
+
+.cards,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cardToggle {
+  padding: 4px 12px;
+  color: var(--color-dark-brown);
+  font-family: var(--font-body);
+  font-size: 14px;
+  background: var(--color-parchment-light);
+  border: 1px solid var(--color-gold);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cardToggle[aria-pressed='true'] {
+  color: var(--color-white);
+  background: var(--color-gold);
+}
+
+.cardToggle:focus-visible,
+.withdrawButton:focus-visible {
+  outline: 3px solid rgba(109, 169, 126, 0.85);
+  outline-offset: 2px;
+}
+
+.actionButton {
+  composes: btnVictorian from '../styles/common.module.css';
+  padding: 8px 20px;
+  font-size: 15px;
+}
+
+.actionButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.withdrawButton {
+  padding: 8px 16px;
+  color: var(--color-dark-brown);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  background: transparent;
+  border: 1px solid var(--color-gold);
+  border-radius: 4px;
+  cursor: pointer;
+}

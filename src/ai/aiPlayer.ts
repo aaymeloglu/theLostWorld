@@ -48,6 +48,7 @@ import {
   isEscapeAdventure,
 } from '../engine/victory'
 import { getForcedCreatureChoice } from '../engine/solitaire'
+import { chooseTradeResponse } from './tradeEvaluation'
 
 // ---------------------------------------------------------------------------
 // AIDecision interface
@@ -397,6 +398,9 @@ export function chooseAIAction(
         creatureDieRoll: rollSingleDie(random),
       }
     case 'endTurn':
+      if (state.pendingTrade) {
+        return { type: 'respondToTrade', ...chooseTradeResponse(state, state.pendingTrade) }
+      }
       return { type: 'endTurn' }
     default:
       return null

@@ -17,10 +17,10 @@ import { toAllyType } from './allies'
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
 export const MAX_SLOTS = 5
-// Version 4 records deferred Adventure movement and choice state. Versions 2
-// and 3 use the corrected physical board and can be upgraded safely; earlier
-// versions cannot be mapped to that board.
-export const SAVE_SCHEMA_VERSION = 4
+// Version 5 records an open §11 trade offer; version 4 added deferred Adventure
+// movement and choice state. Versions 2-4 use the corrected physical board and
+// can be upgraded safely; earlier versions cannot be mapped to that board.
+export const SAVE_SCHEMA_VERSION = 5
 
 export interface SaveSlotInfo {
   slotNumber: number
@@ -175,6 +175,7 @@ export function isValidGameState(value: unknown): value is GameState {
     && (value.combatCreatureDieRoll === null || typeof value.combatCreatureDieRoll === 'number')
     && isNullableRecord(value.lastCombatResult)
     && isNullableRecord(value.pendingExpeditionCombat)
+    && isNullableRecord(value.pendingTrade)
     && isNullableRecord(value.pendingEventResolution)
     && isNullablePhase(value.pendingEventResumePhase)
     && isNullableRecord(value.pendingAdventureResolution)
@@ -236,8 +237,9 @@ function migrateLegacyState(value: unknown): GameState | null {
   return isValidGameState(migrated) ? migrated : null
 }
 
-function migrateVersionedState(value: unknown, version: 2 | 3): unknown {
+function migrateVersionedState(value: unknown, version: 2 | 3 | 4): unknown {
   if (!isRecord(value)) return value
+  if (version === 4) return { ...value, pendingTrade: null }
   const players = Array.isArray(value.players)
     ? value.players.map((player) => isRecord(player)
       ? { ...player, adventureMoveRequirement: null }
@@ -247,6 +249,7 @@ function migrateVersionedState(value: unknown, version: 2 | 3): unknown {
     ...value,
     players,
     pendingAdventureResolution: null,
+    pendingTrade: null,
     gameOutcome: version === 2
       ? value.gameOver === true && typeof value.winnerId === 'number'
         ? 'victory'
@@ -256,7 +259,7 @@ function migrateVersionedState(value: unknown, version: 2 | 3): unknown {
 }
 
 function decodeState(value: unknown, version: number | null): LoadGameResult {
-  if (version !== null && version !== SAVE_SCHEMA_VERSION && version !== 2 && version !== 3) {
+  if (version !== null && version !== SAVE_SCHEMA_VERSION && (version < 2 || version > 4)) {
     return {
       state: null,
       error: version > SAVE_SCHEMA_VERSION
@@ -267,7 +270,7 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
 
   const state = version === null
     ? migrateLegacyState(value)
-    : version === 2 || version === 3
+    : version === 2 || version === 3 || version === 4
       ? migrateVersionedState(value, version)
       : value
   if (!isValidGameState(state)) {
