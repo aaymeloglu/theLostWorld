@@ -5,6 +5,9 @@ import type { JevClient, JevResponse } from '../jevClient'
 import { createInitialGameState, type GameState } from '../../engine/gameState'
 import { MOVEMENT_TRACK } from '../../engine/board'
 import { getValidCreatureMoveTargets } from '../../engine/creatureMovement'
+import type { PendingTrade } from '../../engine/trading'
+import { chooseTradeResponse } from '../tradeEvaluation'
+import { guardJevProxyRequest } from '../jevProxyGuard'
 
 function makeState(): GameState {
   const state = createInitialGameState({
@@ -236,6 +239,93 @@ describe('JevAI.chooseTrackActionTarget', () => {
     const { client, ask } = fakeClient({})
     const ai = new JevAI({ client, fallback: new RandomAI() })
     expect(await ai.chooseTrackActionTarget(state, 1)).toEqual({ type: 'findTool' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+})
+
+describe('JevAI.respondToTrade', () => {
+  // Human (0) offers the Jev Bot (1) 2 VP for its camera and 1 Experience Card.
+  function withOffer(): { state: GameState; trade: PendingTrade } {
+    const state = makeState()
+    state.currentPlayerIndex = 0
+    state.turnPhase = 'endTurn'
+    state.players[0].victoryPoints = 5
+    state.players[1].escapeItems = ['rope']
+    state.players[1].experienceCards = ['exp_24', 'exp_05']
+    const trade: PendingTrade = {
+      proposerIndex: 0,
+      partnerIndex: 1,
+      give: { toolIndices: [], escapeItems: [], victoryPoints: 2, experienceCardIds: [] },
+      request: { toolIndices: [2], escapeItems: [], victoryPoints: 0, experienceCardCount: 1 },
+    }
+    state.pendingTrade = trade
+    return { state, trade }
+  }
+
+  it('accepts when Jev says yes and hands over its lowest-movement card', async () => {
+    const { client } = fakeClient({ acceptTrade: { type: 'noul', noul: 0.71 } })
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const { state, trade } = withOffer()
+    expect(await ai.respondToTrade(state, trade)).toEqual({ accept: true, experienceCardIds: ['exp_05'] })
+    expect(ai.drainNotes()[0]).toBe('Jev: accepts Human’s trade (71% in favour)')
+  })
+
+  it('declines when Jev says no, even where the value check would accept', async () => {
+    const { client } = fakeClient({ acceptTrade: { type: 'noul', noul: 0.3 } })
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const { state, trade } = withOffer()
+    expect(chooseTradeResponse(state, trade).accept).toBe(true)
+    expect(await ai.respondToTrade(state, trade)).toEqual({ accept: false })
+    expect(ai.drainNotes()[0]).toContain('declines')
+  })
+
+  it('describes the offer from its own side without revealing hidden cards', async () => {
+    let seenState: unknown
+    const { client } = fakeClient((sent) => {
+      seenState = sent
+      return { acceptTrade: { type: 'noul', noul: 0.9 } }
+    })
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const { state, trade } = withOffer()
+    state.players[0].experienceCards = ['exp_26']
+    await ai.respondToTrade(state, trade)
+
+    const sent = seenState as { trade: Record<string, unknown>; expedition: { name: string } }
+    expect(sent.expedition.name).toBe('Jev Bot')
+    expect(sent.trade).toMatchObject({
+      offeredBy: 'Human',
+      weReceive: { tools: [], escapeItems: [], experienceCards: 0, victoryPoints: 2 },
+      weGive: { tools: ['Camera'], escapeItems: [], experienceCards: 1, victoryPoints: 0 },
+      afterTrade: { ourVictoryPoints: 2, theirVictoryPoints: 3, ourEscapeItems: ['Rope'] },
+    })
+    expect(JSON.stringify(seenState)).not.toMatch(/Lost Temple|exp_26|Legendary Discovery/)
+  })
+
+  it('sends a request the production proxy accepts', async () => {
+    const { client, ask } = fakeClient({ acceptTrade: { type: 'noul', noul: 0.9 } })
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const { state, trade } = withOffer()
+    await ai.respondToTrade(state, trade)
+
+    const [sentState, questions] = ask.mock.calls[0]
+    const guard = guardJevProxyRequest(JSON.stringify({ state: sentState, model: 'jev-latest', questions }))
+    expect(guard).toMatchObject({ ok: true })
+  })
+
+  it('falls back to the value check when Jev fails', async () => {
+    const ask = vi.fn(async () => { throw new Error('502') })
+    const ai = new JevAI({ client: { ask } as unknown as JevClient, fallback: new RandomAI() })
+    const { state, trade } = withOffer()
+    expect(await ai.respondToTrade(state, trade)).toEqual(chooseTradeResponse(state, trade))
+    expect(ai.drainNotes()[0]).toContain('unavailable')
+  })
+
+  it('declines an illegal offer without calling Jev', async () => {
+    const { client, ask } = fakeClient({ acceptTrade: { type: 'noul', noul: 1 } })
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const { state, trade } = withOffer()
+    state.players[0].victoryPoints = 1
+    expect(await ai.respondToTrade(state, trade)).toEqual({ accept: false })
     expect(ask).not.toHaveBeenCalled()
   })
 })

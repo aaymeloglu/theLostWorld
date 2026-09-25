@@ -36,6 +36,9 @@ import { canDeclareExpeditionAttack, isCreatureAtHome } from '../engine/combat'
 import { EventResolutionPanel } from './EventResolutionPanel'
 import { AdventureResolutionPanel } from './AdventureResolutionPanel'
 import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
+import { TradeDialog } from './TradeDialog'
+import { TradeResponsePanel } from './TradeResponsePanel'
+import { getTradePartners } from '../engine/trading'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
 import { getForcedCreatureChoice } from '../engine/solitaire'
@@ -102,6 +105,7 @@ export function GameView({
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
   const [moveCreatureSelection, setMoveCreatureSelection] = useState<MoveCreatureSelection | null>(null)
+  const [tradePartnerIndex, setTradePartnerIndex] = useState<number | null>(null)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
   const activeAdventureId = currentPlayer.currentAdventure
@@ -143,6 +147,10 @@ export function GameView({
           : [],
       )
     : []
+  const tradePartners = getTradePartners(gameState).map((partnerIndex) => ({
+    playerIndex: partnerIndex,
+    name: gameState.players[partnerIndex].name,
+  }))
   const requiresSolitaireCreatureChoice = Boolean(
     gameState.solitaire &&
     gameState.turnPhase === 'moveOnTrack' &&
@@ -414,6 +422,13 @@ export function GameView({
             onDispatch({ type: 'chooseExpeditionCombatLoot', choice })}
           onContinue={() => onDispatch({ type: 'continueExpeditionCombat' })}
         />
+      ) : gameState.pendingTrade && !isAITurn ? (
+        <TradeResponsePanel
+          gameState={gameState}
+          onRespond={(accept, experienceCardIds) =>
+            onDispatch({ type: 'respondToTrade', accept, experienceCardIds })}
+          onWithdraw={() => onDispatch({ type: 'cancelTrade' })}
+        />
       ) : <ActionPanel
         phase={gameState.turnPhase}
         onRollDice={onRollDice}
@@ -434,6 +449,8 @@ export function GameView({
         expeditionAttackTargets={expeditionAttackTargets}
         onDeclareExpeditionAttack={(defenderIndex) =>
           onDispatch({ type: 'declareExpeditionAttack', defenderIndex })}
+        tradePartners={tradePartners}
+        onOpenTrade={setTradePartnerIndex}
         combatSubPhase={gameState.combatSubPhase}
         combatCreatureDieRoll={gameState.combatCreatureDieRoll}
         pendingCreatureAttack={gameState.pendingCreatureAttack}
@@ -447,7 +464,9 @@ export function GameView({
         onRollCombatCreatureDie={onRollCombatCreatureDie}
         onFightCombat={onFightCombat}
         onContinueCombat={onContinueCombat}
-        aiTurn={isAITurn ? { playerName: currentPlayer.name, thinking: aiThinking } : null}
+        aiTurn={isAITurn
+          ? { playerName: gameState.players[interactionPlayerIndex].name, thinking: aiThinking }
+          : null}
       />}
 
       {!isAITurn && ((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
@@ -460,6 +479,18 @@ export function GameView({
           onRollChaseDice={onRollChaseDice}
           onAutoResolve={onAutoResolveChase}
           onDismissResult={onDismissChaseResult}
+        />
+      )}
+
+      {tradePartnerIndex !== null && tradePartners.some((partner) => partner.playerIndex === tradePartnerIndex) && !isAITurn && (
+        <TradeDialog
+          gameState={gameState}
+          partnerIndex={tradePartnerIndex}
+          onPropose={(offer) => {
+            setTradePartnerIndex(null)
+            onDispatch({ type: 'proposeTrade', offer })
+          }}
+          onClose={() => setTradePartnerIndex(null)}
         />
       )}
 

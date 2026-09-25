@@ -173,8 +173,14 @@ export const RULES_TOPICS = [
       <p>If ordered to lose a Tool, Experience Card, or ammunition you do not have, lose 1 VP
         instead, down to zero. Solitaire has a stricter Tool-loss rule.</p>
       <h4>Trading</h4>
-      <p>The tabletop rules allow negotiated trades between Expeditions in the same hex.
-        Trading is not yet available in this digital version.</p>
+      <p>When your turn ends in the same hex as other Expeditions (Camp included), you may offer
+        them trades before any attack. Tools, Escape items, VP, and Experience Cards can change
+        hands; other Event Cards and Allies cannot. A combined Tool marker trades as one Tool,
+        and a Rifle keeps its ammunition.</p>
+      <p>Rivals’ Experience Cards stay hidden, so ask for a number of them; if the other
+        Expedition accepts, it chooses which to hand over. No trade may leave anyone holding more
+        than five Experience Cards. You may make as many offers as you like until you attack or
+        end your turn. Computer Expeditions answer offers but never propose them.</p>
     </>,
   },
   {

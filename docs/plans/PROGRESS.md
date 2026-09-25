@@ -43,7 +43,7 @@ Tracks completion status against the implementation plans:
 - [x] Task 7.1-7.4: Creature combat and Chase Track engine
 - [x] Combat initiation routes 8.1B (Move-a-Creature attack) and 8.1C (expedition vs expedition), including defender-owned combat controls and winner-selected legal loot
 - [x] Allies use canonical IDs, last for three battles, respect broken alliances, and are limited to one Allies weapon per battle
-- Trading (§11) was explicitly deferred from Task 19.4
+- [x] Trading (§11) — offers between Expeditions in the same hex (Camp included) before any attack; Tools (combined markers as one, rifles with ammo), Escape items, VP, and a blind count of Experience Cards; hand limit enforced; AIs answer offers but never propose — [design](./2026-09-25-trading-design.md)
 
 ## Phase 8: Cards
 - [x] Task 8.1-8.3: Card decks, draw paths, and effect handlers implemented

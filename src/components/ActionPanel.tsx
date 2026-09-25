@@ -55,6 +55,8 @@ interface ActionPanelProps {
   onMoveCreatureAttack?: (playerId: number, moveToTarget: boolean) => void
   expeditionAttackTargets?: Array<{ playerIndex: number; name: string }>
   onDeclareExpeditionAttack?: (playerIndex: number) => void
+  tradePartners?: Array<{ playerIndex: number; name: string }>
+  onOpenTrade?: (playerIndex: number) => void
   combatSubPhase?: 'creatureRoll' | 'weaponSelect' | 'result' | null
   combatCreatureDieRoll?: number | null
   pendingCreatureAttack?: { creatureId: string; playerIndex: number } | null
@@ -262,6 +264,8 @@ export function ActionPanel({
   onMoveCreatureAttack,
   expeditionAttackTargets = [],
   onDeclareExpeditionAttack,
+  tradePartners = [],
+  onOpenTrade,
   combatSubPhase,
   combatCreatureDieRoll,
   pendingCreatureAttack,
@@ -422,6 +426,15 @@ export function ActionPanel({
             <button className={styles.actionButton} onClick={onEndTurn}>
               End Turn
             </button>
+            {tradePartners.map((partner) => (
+              <button
+                key={`trade-${partner.playerIndex}`}
+                className={styles.actionButton}
+                onClick={() => onOpenTrade?.(partner.playerIndex)}
+              >
+                Trade with {partner.name}
+              </button>
+            ))}
             {expeditionAttackTargets.map((target) => (
               <button
                 key={target.playerIndex}

@@ -6,24 +6,12 @@
 import { useState, useRef, useEffect } from 'react'
 import type { PlayerState } from '../engine/gameState'
 import { TOOLS } from '../engine/tools'
-import { EVENT_CARDS } from '../engine/cards'
+import { getEscapeItemName } from '../engine/cards'
 import { PLAYER_COLOR_MAP } from '../styles/theme'
 import { CardInventoryPopover } from './CardInventoryPopover'
 import styles from './PlayerPanel.module.css'
 
 const EMPTY_EXPANDED_IDS = new Set<number>()
-
-const ESCAPE_ITEM_NAMES: Record<string, string> = {
-  lostMap: 'Lost Map',
-  tarpaulin: 'Tarpaulin',
-  rope: 'Rope',
-}
-// Event card escape items (evt_21, evt_22, evt_23) — use their card names
-for (const card of EVENT_CARDS) {
-  if (card.isEscapeItem) {
-    ESCAPE_ITEM_NAMES[card.id] = card.name
-  }
-}
 
 interface PlayerPanelProps {
   players: PlayerState[]
@@ -248,7 +236,7 @@ function PlayerDetail({
           <ul className={styles.itemList}>
             {player.escapeItems.map((item, i) => (
               <li key={`${item}-${i}`} className={styles.escapeItem}>
-                {ESCAPE_ITEM_NAMES[item] ?? item}
+                {getEscapeItemName(item)}
               </li>
             ))}
           </ul>

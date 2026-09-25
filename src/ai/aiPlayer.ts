@@ -48,6 +48,8 @@ import {
   isEscapeAdventure,
 } from '../engine/victory'
 import { getForcedCreatureChoice } from '../engine/solitaire'
+import { chooseTradeResponse, type TradeResponse } from './tradeEvaluation'
+import type { PendingTrade } from '../engine/trading'
 
 // ---------------------------------------------------------------------------
 // AIDecision interface
@@ -71,6 +73,9 @@ export interface AIDecision {
 
   /** Choose action for track action resolution */
   chooseTrackActionTarget(state: GameState, playerIndex: number): MaybePromise<TrackActionChoice | undefined>
+
+  /** Accept or decline a rival's §11 trade offer (AIs never propose trades). */
+  respondToTrade(state: GameState, trade: PendingTrade): MaybePromise<TradeResponse>
 
   /** Optional: human-readable notes about recent decisions, appended to the game log. */
   drainNotes?(): string[]
@@ -207,6 +212,10 @@ export class RandomAI implements AIDecision {
       default:
         return undefined
     }
+  }
+
+  respondToTrade(state: GameState, trade: PendingTrade): TradeResponse {
+    return chooseTradeResponse(state, trade)
   }
 }
 
@@ -397,6 +406,12 @@ export function chooseAIAction(
         creatureDieRoll: rollSingleDie(random),
       }
     case 'endTurn':
+      if (state.pendingTrade) {
+        return then(ai.respondToTrade(state, state.pendingTrade), (response): TurnAction => ({
+          type: 'respondToTrade',
+          ...response,
+        }))
+      }
       return { type: 'endTurn' }
     default:
       return null

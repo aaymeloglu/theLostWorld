@@ -26,6 +26,9 @@ import { TOOLS, type ToolId } from '../engine/tools'
 import { ADVENTURES } from '../engine/adventureData'
 import { getAvailableAdventureId } from '../engine/adventures'
 import { calculateCreatureStrength } from '../engine/combat'
+import { getEscapeItemName } from '../engine/cards'
+import { getToolLots, validateTradeAcceptance, type PendingTrade } from '../engine/trading'
+import { chooseCardsToHandOver, type TradeResponse } from './tradeEvaluation'
 
 export const VICTORY_TARGET_VP = 25
 
@@ -140,6 +143,44 @@ export function describeExpedition(state: GameState, playerIndex: number) {
     escapeItems: p.escapeItems,
     experienceCards: p.experienceCards.length,
     completedAdventures: p.completedAdventures.map((id) => ADVENTURES[id]?.name ?? id),
+  }
+}
+
+function toolLotLabels(player: PlayerState, anchorIndices: number[]): string[] {
+  const lots = getToolLots(player)
+  return anchorIndices.map((anchor) => lots.find((lot) => lot.anchorIndex === anchor)?.label ?? 'a Tool')
+}
+
+/**
+ * A trade offer as seen by the partner answering it. Experience Cards appear
+ * only as counts: the proposer's hand is hidden until the cards change hands.
+ */
+export function describeTradeOffer(state: GameState, trade: PendingTrade) {
+  const proposer = state.players[trade.proposerIndex]
+  const partner = state.players[trade.partnerIndex]
+  const { give, request } = trade
+  const escapeItemsAfter = [...partner.escapeItems]
+  for (const item of request.escapeItems) escapeItemsAfter.splice(escapeItemsAfter.indexOf(item), 1)
+  escapeItemsAfter.push(...give.escapeItems)
+  return {
+    offeredBy: proposer.name,
+    weReceive: {
+      tools: toolLotLabels(proposer, give.toolIndices),
+      escapeItems: give.escapeItems.map(getEscapeItemName),
+      experienceCards: give.experienceCardIds.length,
+      victoryPoints: give.victoryPoints,
+    },
+    weGive: {
+      tools: toolLotLabels(partner, request.toolIndices),
+      escapeItems: request.escapeItems.map(getEscapeItemName),
+      experienceCards: request.experienceCardCount,
+      victoryPoints: request.victoryPoints,
+    },
+    afterTrade: {
+      ourVictoryPoints: partner.victoryPoints + give.victoryPoints - request.victoryPoints,
+      theirVictoryPoints: proposer.victoryPoints - give.victoryPoints + request.victoryPoints,
+      ourEscapeItems: escapeItemsAfter.map(getEscapeItemName),
+    },
   }
 }
 
@@ -467,6 +508,45 @@ export class JevAI implements AIDecision {
       this.recordFailure(e)
     }
     return this.fallback.chooseTrackActionTarget(state, playerIndex)
+  }
+
+  // --- Trade offer: a single Noul. Which Experience Cards to hand over stays
+  // deterministic (lowest movement value first); Jev only decides yes or no.
+
+  async respondToTrade(state: GameState, trade: PendingTrade): Promise<TradeResponse> {
+    const experienceCardIds = chooseCardsToHandOver(state, trade)
+    if (validateTradeAcceptance(state, trade, experienceCardIds)) return { accept: false }
+    if (this.disabled) return this.fallback.respondToTrade(state, trade)
+
+    const proposer = state.players[trade.proposerIndex]
+    try {
+      const answers = await this.askNouls(
+        {
+          expedition: describeExpedition(state, trade.partnerIndex),
+          rivals: describeRivals(state, trade.partnerIndex),
+          trade: describeTradeOffer(state, trade),
+          ruleNote: `The first expedition to escape with ${VICTORY_TARGET_VP} victory points wins, and escaping also requires an Escape item (Lost Map, Tarpaulin, Rope, or a played escape Event Card). Tools earn bonuses in specific adventures and Rifles fight creatures; Experience Cards can replace movement rolls or add to battles. A trade that helps a rival close to ${VICTORY_TARGET_VP} VP can hand them the game.`,
+        },
+        {
+          acceptTrade: {
+            instructions: 'Accepting this trade offer is good for our expedition.',
+            criteria: {
+              true: 'What we receive is worth more to us than what we give, and the trade does not let the rival escape before us',
+              false: 'What we give is worth more to us than what we receive, or the trade lets the rival escape before us',
+            },
+          },
+        },
+      )
+      const p = answers.acceptTrade
+      if (typeof p === 'number') {
+        const accept = p >= 0.5
+        this.note(`${accept ? 'accepts' : 'declines'} ${proposer.name}’s trade (${pct(p)} in favour)`)
+        return accept ? { accept: true, experienceCardIds } : { accept: false }
+      }
+    } catch (e) {
+      this.recordFailure(e)
+    }
+    return this.fallback.respondToTrade(state, trade)
   }
 }
 

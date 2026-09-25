@@ -166,6 +166,17 @@ export function getEventCard(id: string): EventCard {
   return card
 }
 
+const DISCOVERY_ESCAPE_ITEM_NAMES: Record<string, string> = {
+  lostMap: 'Lost Map',
+  tarpaulin: 'Tarpaulin',
+  rope: 'Rope',
+}
+
+/** Display name for an Escape item: a discovery tile or a declared Event Card 21-23. */
+export function getEscapeItemName(itemId: string): string {
+  return DISCOVERY_ESCAPE_ITEM_NAMES[itemId] ?? EVENT_CARD_MAP[itemId]?.name ?? itemId
+}
+
 // ---------------------------------------------------------------------------
 // Deck Creation (shuffled)
 // ---------------------------------------------------------------------------
@@ -184,7 +195,7 @@ export function createEventDeck(random: RandomSource = Math.random): string[] {
 // Draw Cards
 // ---------------------------------------------------------------------------
 
-const MAX_EXPERIENCE_HAND_SIZE = 5
+export const MAX_EXPERIENCE_HAND_SIZE = 5
 
 /**
  * Draw one Experience Card into a player's hand, mutating `state` in place.
@@ -988,6 +999,7 @@ export function canPlayEventCardNow(
     !state.gameOver &&
     !state.pendingEventResolution &&
     !state.pendingAdventureResolution &&
+    !state.pendingTrade &&
     getInteractionPlayerIndex(state) === playerIndex &&
     EVENT_CARD_PLAY_PHASES.includes(state.turnPhase) &&
     canPlayEventCard(state, playerIndex, cardId)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { GameState } from '../engine/gameState'
 import {
+  getEscapeItemName,
   getEventCard,
   getExperienceCard,
   type PendingEventResolutionAction,
@@ -346,7 +347,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
                   stolenEscapeItemId: itemId,
                   vpRoll,
                 })}>
-                  Take {itemId} from {target.name}
+                  Take {getEscapeItemName(itemId)} from {target.name}
                 </button>
               )),
             ])}

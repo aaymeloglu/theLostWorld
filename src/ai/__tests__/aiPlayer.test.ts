@@ -464,6 +464,32 @@ describe('chooseAIAction', () => {
 // ---------------------------------------------------------------------------
 
 describe('executeAITurn', () => {
+  it('answers a human trade offer and hands control back to the proposer', () => {
+    let state = makeTestState({ turnPhase: 'endTurn' })
+    state.players[0].victoryPoints = 1
+    state.players[1].tools = ['machete']
+    state = advanceTurn(state, {
+      type: 'proposeTrade',
+      offer: {
+        partnerIndex: 1,
+        give: { toolIndices: [], escapeItems: [], victoryPoints: 1, experienceCardIds: [] },
+        request: { toolIndices: [0], escapeItems: [], victoryPoints: 0, experienceCardCount: 0 },
+      },
+    })
+    expect(isInteractionPlayerAI(state)).toBe(true)
+    expect(chooseAIAction(state, new RandomAI(seededRandom([0.5]))))
+      .toEqual({ type: 'respondToTrade', accept: true, experienceCardIds: [] })
+
+    const result = executeAITurn(state, new RandomAI(seededRandom([0.5])), seededRandom([0.5]))
+
+    expect(result.pendingTrade).toBeNull()
+    expect(result.players[0].tools).toEqual(['machete'])
+    expect(result.players[1].victoryPoints).toBe(1)
+    expect(result.currentPlayerIndex).toBe(0)
+    expect(result.turnPhase).toBe('endTurn')
+    expect(isInteractionPlayerAI(result)).toBe(false)
+  })
+
   it('runs a complete turn and returns valid state', () => {
     const ai = new RandomAI(seededRandom([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))
     const state = makeTestState()
