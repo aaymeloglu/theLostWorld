@@ -19,9 +19,9 @@ Track all visual assets needed for the game. Status: `needed` | `sourced` | `pla
 |-------|--------|-------|
 | Tile back (generic unexplored) | generated | White star design |
 | 11 Landmark tile faces | generated | Each has distinct landmark artwork |
-| Hazard tile faces | generated | Bamboo Brake, Carnivorous Plant, Lava Pit, Pit Trap |
-| 5 Discovery tile faces | generated | Tarpaulin, Lost Map, Rope, Abandoned Camp, Shortcut |
-| 10 Nothing Here tile faces | generated | Three visual variants reused across the ten tiles |
+| 3 Hazard tile faces | generated | Bamboo Brake, Carnivorous Plant Patch, Pit Trap (Lava Pit is a Landmark) |
+| 5 Discovery tile faces | generated | Tarpaulin, Lost Map, Rope, Lost Camp, Shortcut |
+| 11 Nothing Here tile faces | generated | Three visual variants reused across the eleven tiles |
 
 ## Creature Art (14 creatures)
 

@@ -523,27 +523,27 @@ git commit -m "feat: add illustrations for Adventure {X} — {Name}"
 
 ## Updated PROGRESS.md Checklist
 
-After completing this plan, update `docs/plans/PROGRESS.md` with:
+All tasks in this plan are complete (see [`PROGRESS.md`](./PROGRESS.md), Phases 15-18). The checklist as originally added:
 
 ```markdown
 ## Phase 15: Gameplay Completeness
-- [ ] Task 15.1: Fix creature home advantage in combat
-- [ ] Task 15.2: Wire ally usage tracking in combat
-- [ ] Task 15.3: Extract adventure text from VASSAL images (15 adventures)
-- [ ] Task 15.4: Verify adventure engine handles all action types
+- [x] Task 15.1: Fix creature home advantage in combat
+- [x] Task 15.2: Wire ally usage tracking in combat
+- [x] Task 15.3: Extract adventure text from VASSAL images (15 adventures)
+- [x] Task 15.4: Verify adventure engine handles all action types
 
 ## Phase 16: Core Art Assets
-- [ ] Task 16.1: Board background art
-- [ ] Task 16.2: Unexplored tile art (30 tiles)
-- [ ] Task 16.3: Expedition figure markers
-- [ ] Task 16.4: Card art (26 experience + 34 event)
-- [ ] Task 16.5: Tool and weapon markers (18 items)
+- [x] Task 16.1: Board background art
+- [x] Task 16.2: Unexplored tile art (30 tiles)
+- [x] Task 16.3: Expedition figure markers
+- [x] Task 16.4: Card art (26 experience + 34 event)
+- [x] Task 16.5: Tool and weapon markers (22 items)
 
 ## Phase 17: UI Polish
-- [ ] Task 17.1: Integrate board art into canvas
-- [ ] Task 17.2: Card display polish
-- [ ] Task 17.3: General UI refinements
+- [x] Task 17.1: Integrate board art into canvas
+- [x] Task 17.2: Card display polish
+- [x] Task 17.3: General UI refinements
 
 ## Phase 18: Adventure Illustrations (Low Priority)
-- [ ] Task 18.1: Generate adventure frame illustrations (~225 images)
+- [x] Task 18.1: Generate adventure frame illustrations (231 images)
 ```

@@ -468,14 +468,12 @@ export interface MovementTrackSquare {
   label?: string
 }
 
-// The full track layout — populate from board analysis
-// For now, a representative layout that matches the rulebook's structure
+// SUPERSEDED: the real layout is 36 squares (4 VP-gated corners), verified
+// against the VASSAL 1.4 module in #72 — see src/engine/board.ts.
 export const MOVEMENT_TRACK: MovementTrackSquare[] = buildMovementTrack()
 
 function buildMovementTrack(): MovementTrackSquare[] {
-  // TODO: Exact square sequence from board photography
-  // Placeholder: 48 squares with correct distribution of types
-  // and 4 corners with VP gates at positions 12, 24, 36, 48
+  // (original sketch assumed 48 squares; see note above)
   const squares: MovementTrackSquare[] = []
   // ... build out track
   return squares

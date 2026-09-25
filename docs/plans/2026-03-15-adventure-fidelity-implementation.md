@@ -3,7 +3,7 @@
 ## Status
 
 - [x] Tasks 1-8 completed: extraction tooling, verified source transcription, source-backed `A-O` migration, UI/turn-machine/test updates, and initial engine semantics for ordered effects, conditional tool checks, and ammo loss
-- [ ] Remaining semantic work: next-move instructions, explicit adventure choices, and escape-specific completion rules
+- [x] Remaining semantic work: next-move instructions, explicit adventure choices, and escape-specific completion rules — finished in [PROGRESS](./PROGRESS.md) Task 15.4 and Phase 19 Task 19.7
 - Latest implementation checkpoint: commit `bd88ea8` (`feat: finish adventure chart migration`)
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
