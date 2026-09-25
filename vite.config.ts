@@ -16,6 +16,18 @@ export default defineConfig(({ mode }) => {
       // it is enabled exactly when a key is present at dev-server start.
       'import.meta.env.VITE_JEV_ENABLED': JSON.stringify(Boolean(typesafeKey)),
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // Third-party code (React) changes far less often than the game,
+            // so a separate chunk stays cached across deploys and keeps each
+            // chunk under Vite's 500 kB warning.
+            groups: [{ name: 'vendor', test: /node_modules/ }],
+          },
+        },
+      },
+    },
     server: {
       proxy: typesafeKey
         ? {
