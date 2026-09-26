@@ -39,6 +39,7 @@ import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
 import { TradeDialog } from './TradeDialog'
 import { TradeResponsePanel } from './TradeResponsePanel'
 import { getTradePartners } from '../engine/trading'
+import { getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
 import { getForcedCreatureChoice } from '../engine/solitaire'
@@ -439,6 +440,7 @@ export function GameView({
         onSolitaireCreatureChoice={handleSolitaireCreatureChoice}
         isClimbTree={isClimbTreePhase}
         climbTreePeek={climbTreePeek}
+        climbTreeHasTargets={isClimbTreePhase && getHexesWithUnexploredTiles(gameState).length > 0}
         trackSquareType={getSquare(currentPlayer.movementTrackPosition).type}
         pawnInCamp={currentPlayer.pawnInCamp}
         isMoveCreature={isMoveCreaturePhase}

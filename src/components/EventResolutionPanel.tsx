@@ -244,6 +244,12 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
                   Trade {TOOLS[toolId as ToolId]?.name ?? toolId}
                 </button>
               ))}
+              <button onClick={() => onResolve({
+                type: 'resolveRescueIndianPrince',
+                outcome: 'lose',
+              })}>
+                Keep the card for later
+              </button>
             </div>
           )
         }
@@ -357,19 +363,25 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
     }
   }
 
+  // Board-target events are resolved by clicking a hex, so the panel docks over
+  // the right-hand column instead of covering the map.
+  const targetsBoard = resolution.kind === 'forcedExpeditionMovement'
+
   return (
     <div
-      className={`${styles.backdrop} ${resolution.kind === 'forcedExpeditionMovement' ? styles.boardTargetBackdrop : ''}`}
+      className={`${styles.backdrop} ${targetsBoard ? styles.boardTargetBackdrop : ''}`}
       role="dialog"
-      aria-modal="true"
+      aria-modal={!targetsBoard}
       aria-labelledby="event-title"
     >
-      <section className={styles.panel}>
-        <img
-          className={styles.cardArt}
-          src={`/assets/cards/event/${card.id}.webp`}
-          alt={`${card.name} card artwork`}
-        />
+      <section className={`${styles.panel} ${targetsBoard ? styles.dockedPanel : ''}`}>
+        {!targetsBoard && (
+          <img
+            className={styles.cardArt}
+            src={`/assets/cards/event/${card.id}.webp`}
+            alt={`${card.name} card artwork`}
+          />
+        )}
         <div className={styles.eventBody}>
           <span className={styles.eyebrow}>Immediate Event Card</span>
           <h2 id="event-title">{card.name}</h2>

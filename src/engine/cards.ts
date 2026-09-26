@@ -723,14 +723,18 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
+      // A failed or abandoned rescue keeps the card in hand. An Apemen ally
+      // with no Tool to trade must be able to back out, or the event would
+      // have no legal resolution.
+      if (action.outcome !== 'win') {
+        player.eventCards.push(resolution.cardId)
+        return finishResolution(false)
+      }
       if (player.allies.includes('apemenAlly')) {
         if (!action.tradedToolId || !player.tools.includes(action.tradedToolId)) {
           throw new Error('A Tool must be traded to rescue the Indian prince')
         }
         removeToolOrVP(player, action.tradedToolId)
-      } else if (action.outcome !== 'win') {
-        player.eventCards.push(resolution.cardId)
-        return finishResolution(false)
       }
 
       grantAlly(player, 'indianAlly')
@@ -980,6 +984,11 @@ export function canPlayEventCard(
         playerHasNoRifleAmmo(player)
       )
     case 'activateEscapeItem':
+      // evt_22: an Apemen ally can only rescue the prince by trading a Tool, so
+      // without one the card would open a resolution nobody can complete.
+      if (card.id === 'evt_22' && player.allies.includes('apemenAlly') && player.tools.length === 0) {
+        return false
+      }
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
     case 'craftBattleBonus':
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex) && playerHasNoRifleAmmo(player)

@@ -1,0 +1,39 @@
+.screen {
+  composes: centeredScreen from '../styles/common.module.css';
+}
+
+.card {
+  composes: card from '../styles/common.module.css';
+  composes: ornateFrame from '../styles/common.module.css';
+  max-width: 560px;
+  width: 90%;
+  padding: 36px 44px;
+  color: var(--color-dark-brown);
+  text-align: center;
+}
+
+.title {
+  margin: 0 0 16px;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.detail {
+  font-size: 13px;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.button {
+  composes: btnVictorian from '../styles/common.module.css';
+  padding: 10px 24px;
+}

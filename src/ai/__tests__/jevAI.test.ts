@@ -8,6 +8,7 @@ import { getValidCreatureMoveTargets } from '../../engine/creatureMovement'
 import type { PendingTrade } from '../../engine/trading'
 import { chooseTradeResponse } from '../tradeEvaluation'
 import { guardJevProxyRequest } from '../jevProxyGuard'
+import { advanceTurn } from '../../engine/turnMachine'
 
 function makeState(): GameState {
   const state = createInitialGameState({
@@ -205,6 +206,23 @@ describe('JevAI.chooseCombatWeapons', () => {
     const weapons = await ai.chooseCombatWeapons(inCombat(['rifle', 'gasBomb'], [5]), 1)
     expect(weapons).toEqual([{ type: 'gasBomb' }])
     expect(ai.drainNotes()[0]).toContain('Gas Bomb')
+  })
+
+  it('commits a single ally even when the expedition holds two', async () => {
+    const { client } = fakeClient({ commitAllies: { type: 'noul', noul: 0.9 } })
+    const ai = new JevAI({ client, fallback: new RandomAI() })
+    const state = inCombat(['rifle'], [5])
+    state.players[1].allies = ['indianAlly', 'apemenAlly']
+    state.players[1].allyUses = { indianAlly: 3, apemenAlly: 3 }
+
+    const weapons = await ai.chooseCombatWeapons(state, 1)
+
+    expect(weapons).toEqual([{ type: 'rifle', rifleIndex: 0 }, { type: 'ally', allyIndex: 0 }])
+    expect(() => advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: weapons,
+      expeditionDieRolls: [1, 1, 1],
+    })).not.toThrow()
   })
 
   it('saves the gas bomb and fights with rifles when Jev says no', async () => {
