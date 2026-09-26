@@ -815,6 +815,51 @@ describe('Chase Track', () => {
       expect(result.experienceDiscard).toEqual(expect.arrayContaining(['exp_01', 'exp_02']))
     })
 
+    it('drops a caught Rifle together with its ammunition', () => {
+      const state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 2,
+        creaturePosition: 1,
+      }
+      state.turnPhase = 'chase'
+      state.players[0].tools = ['rifle', 'rifle', 'machete']
+      state.players[0].rifleAmmo = [2, 5]
+
+      const result = advanceChase(state, 1, 5)
+      const player = result.players[0]
+
+      expect(player.tools).toEqual(['rifle', 'machete'])
+      expect(player.rifleAmmo).toEqual([5])
+      expect(result.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Rifle.')
+    })
+
+    it('leaves no phantom Rifle to fire after the last one is dropped', () => {
+      const state = makeTestState()
+      state.chaseState = {
+        fleeingPlayerId: 0,
+        pursuingCreatureId: 'tyrannosaurus',
+        expeditionPosition: 2,
+        creaturePosition: 1,
+      }
+      state.turnPhase = 'chase'
+      state.players[0].tools = ['rifle', 'machete']
+      state.players[0].rifleAmmo = [5]
+
+      const caught = advanceChase(state, 1, 5)
+      expect(caught.players[0].rifleAmmo).toEqual([])
+
+      expect(() => resolveCombat(
+        { ...caught, chaseState: null },
+        'pterodactyl',
+        0,
+        [{ type: 'rifle', rifleIndex: 0 }],
+        1,
+        [6, 6],
+      )).toThrow('Invalid Rifle declaration')
+    })
+
     it('discards a caught Experience Card instead of leaking it from the deck', () => {
       const state = makeTestState()
       state.chaseState = {

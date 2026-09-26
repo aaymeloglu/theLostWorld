@@ -16,6 +16,7 @@ import { exitCurrentAdventureInPlace } from './adventureExit'
 import { TOOLS, type ToolId } from './tools'
 import type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 import { consumeAllyUse } from './allies'
+import { removeToolOrVP } from './losses'
 
 export type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 
@@ -706,8 +707,11 @@ export function advanceChase(
     )
 
     if (loseableToolIdx !== -1) {
-      const lost = player.tools.splice(loseableToolIdx, 1)[0]
-      newState.gameLog.push(`${creatureName} catches up — ${player.name} drops ${lost}.`)
+      // Through the shared loss helper so a dropped Rifle takes its ammunition
+      // with it; a raw splice left a fireable "phantom" Rifle behind.
+      const lost = removeToolOrVP(player, undefined, loseableToolIdx)
+      const lostName = lost.kind === 'tool' ? TOOLS[lost.toolId as ToolId]?.name ?? lost.toolId : 'a Tool'
+      newState.gameLog.push(`${creatureName} catches up — ${player.name} drops the ${lostName}.`)
     } else if (player.experienceCards.length > 0) {
       const lost = player.experienceCards.shift()!
       newState.experienceDiscard.push(lost)

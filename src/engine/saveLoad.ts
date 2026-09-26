@@ -284,6 +284,43 @@ function migrateVersionedState(value: unknown, version: 2 | 3 | 4): unknown {
   }
 }
 
+/**
+ * Re-pair Rifles with their ammunition counters. Before the chase-catch fix a
+ * dropped Rifle left its counter behind, giving a "phantom" Rifle that could
+ * still be fired; saves from then are repaired on load. The dropped Rifle was
+ * the first one, so surplus counters are removed from the front. Empty
+ * counters (and their Rifles) and Rifles without a counter are discarded too.
+ */
+export function repairRifleAmmo(state: GameState): GameState {
+  let repaired = false
+  const log: string[] = []
+  const players = state.players.map((player) => {
+    const tools = [...player.tools]
+    const removeRifles = (count: number) => {
+      for (let i = 0; i < count; i++) {
+        const index = tools.lastIndexOf('rifle')
+        if (index !== -1) tools.splice(index, 1)
+      }
+    }
+    const emptyCounters = player.rifleAmmo.filter((ammo) => ammo <= 0).length
+    let rifleAmmo = player.rifleAmmo.filter((ammo) => ammo > 0)
+    removeRifles(emptyCounters)
+    const rifles = tools.filter((toolId) => toolId === 'rifle').length
+    if (rifleAmmo.length > rifles) {
+      rifleAmmo = rifleAmmo.slice(rifleAmmo.length - rifles)
+    } else if (rifleAmmo.length < rifles) {
+      removeRifles(rifles - rifleAmmo.length)
+    }
+    if (tools.length === player.tools.length && rifleAmmo.length === player.rifleAmmo.length) {
+      return player
+    }
+    repaired = true
+    log.push(`Save repaired: ${player.name}'s Rifles now match their ammunition.`)
+    return { ...player, tools, rifleAmmo }
+  })
+  return repaired ? { ...state, players, gameLog: [...state.gameLog, ...log] } : state
+}
+
 function decodeState(value: unknown, version: number | null): LoadGameResult {
   if (version !== null && version !== SAVE_SCHEMA_VERSION && (version < 2 || version > 4)) {
     return {
@@ -302,7 +339,7 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
   if (!isValidGameState(state)) {
     return { state: null, error: 'This save is corrupt or incompatible.' }
   }
-  return { state, error: null }
+  return { state: repairRifleAmmo(state), error: null }
 }
 
 function parseAutoSave(raw: string): LoadGameResult {
