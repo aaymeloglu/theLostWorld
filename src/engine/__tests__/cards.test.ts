@@ -1657,6 +1657,31 @@ describe('resolvePendingEvent', () => {
     })).toThrow('Choose another expedition')
   })
 
+  it('steals a combined marker whole with evt_27 (§2.61)', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { eventCards: ['evt_27'], pawnHexId: 'hex_1_0', pawnInCamp: false, rifleAmmo: [] })
+    state = withPlayerCards(state, 1, { pawnHexId: 'hex_1_0', pawnInCamp: false, tools: ['flashlight', 'net', 'foodStores'] })
+
+    const result = resolvePendingEvent(playEventCard(state, 0, 'evt_27'), {
+      type: 'resolveStealFromExpedition',
+      targetPlayerIndex: 1,
+      stolenToolId: 'foodStores',
+    }, dice(1))
+
+    expect(result.players[0].tools).toEqual(['flashlight', 'foodStores'])
+    expect(result.players[1].tools).toEqual(['net'])
+  })
+
+  it('loses a combined marker whole to evt_15 (§2.61)', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { tools: ['hose', 'camera', 'protectiveClothing'] })
+    state = { ...state, eventDeck: ['evt_15'] }
+
+    const result = resolvePendingEvent(drawEventCard(state, 0), { type: 'resolveLoseNonWeaponTool', toolId: 'hose' })
+
+    expect(result.players[0].tools).toEqual(['camera'])
+  })
+
   it('resolves evt_27 as a VP-only steal when the target has no eligible item', () => {
     let state = makeTestState()
     state = withPlayerCards(state, 0, {

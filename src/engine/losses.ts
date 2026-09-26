@@ -8,19 +8,22 @@
  */
 
 import type { GameState, PlayerState } from './gameState'
+import { getToolLotAt } from './tools'
 
 export type ToolLossResult =
-  | { kind: 'tool'; toolId: string }
+  /** `toolIds` is the whole lot lost; `label` names it for the journal. */
+  | { kind: 'tool'; toolId: string; toolIds: string[]; label: string }
   | { kind: 'vp' }
   | { kind: 'none' }
   | { kind: 'killed' }
 
 /**
  * Remove a Tool from a player. If `toolId` is given, that tool is removed;
- * otherwise the first tool is removed. Removing a Rifle also drops one entry
- * from the parallel `rifleAmmo` array so the two never desync (#64). If the
- * tool is absent the player loses a VP instead, or ignores the order if they
- * have none (rule 16.3, #63).
+ * otherwise the first tool is removed. A combined marker (Hose & Protective
+ * Clothing, Food Stores & Flashlight) is one Tool, so both halves go together
+ * (§2.61). Removing a Rifle also drops one entry from the parallel `rifleAmmo`
+ * array so the two never desync (#64). If the tool is absent the player loses
+ * a VP instead, or ignores the order if they have none (rule 16.3, #63).
  */
 export function removeToolOrVP(
   player: PlayerState,
@@ -33,16 +36,21 @@ export function removeToolOrVP(
       ? player.tools.indexOf(toolId)
       : (player.tools.length > 0 ? 0 : -1)
 
-  if (index >= 0 && index < player.tools.length) {
-    const rifleIndex = player.tools
-      .slice(0, index)
-      .filter((candidate) => candidate === 'rifle')
-      .length
-    const removed = player.tools.splice(index, 1)[0]
-    if (removed === 'rifle' && rifleIndex < player.rifleAmmo.length) {
-      player.rifleAmmo.splice(rifleIndex, 1)
+  const lot = index >= 0 ? getToolLotAt(player.tools, index) : undefined
+  if (lot) {
+    const toolId = player.tools[index]
+    // Highest index first, so earlier indices and Rifle ordinals stay valid.
+    for (const lotIndex of [...lot.indices].sort((a, b) => b - a)) {
+      const rifleOrdinal = player.tools
+        .slice(0, lotIndex)
+        .filter((candidate) => candidate === 'rifle')
+        .length
+      const [removed] = player.tools.splice(lotIndex, 1)
+      if (removed === 'rifle' && rifleOrdinal < player.rifleAmmo.length) {
+        player.rifleAmmo.splice(rifleOrdinal, 1)
+      }
     }
-    return { kind: 'tool', toolId: removed }
+    return { kind: 'tool', toolId, toolIds: lot.toolIds, label: lot.label }
   }
 
   if (player.victoryPoints > 0) {

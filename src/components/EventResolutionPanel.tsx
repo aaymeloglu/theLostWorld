@@ -9,7 +9,7 @@ import {
 } from '../engine/cards'
 import { CREATURES } from '../engine/creatures'
 import { getTileById } from '../engine/tiles'
-import { getToolMarkerName, SELECTABLE_TOOLS, TOOLS, type ToolId } from '../engine/tools'
+import { getToolMarkerName, groupToolLots, SELECTABLE_TOOLS, type ToolId } from '../engine/tools'
 import styles from './EventResolutionPanel.module.css'
 
 interface EventResolutionPanelProps {
@@ -27,9 +27,10 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
 
   const card = getEventCard(resolution.cardId)
   const player = gameState.players[resolution.playerIndex]
-  const nonWeaponTools = player.tools.filter((toolId) =>
-    toolId !== 'rifle' && toolId !== 'gasBomb',
-  )
+  // One choice per Tool: a combined marker (Hose & Protective Clothing) is one Tool (§2.61).
+  const toolLots = groupToolLots(player.tools)
+  const isWeapon = (toolId: string) => toolId === 'rifle' || toolId === 'gasBomb'
+  const nonWeaponLots = toolLots.filter((lot) => !lot.toolIds.some(isWeapon))
 
   // Rifles with a clip left, for the cards that let the expedition add one die.
   const loadedRifles = player.rifleAmmo.flatMap((ammo, index) => (ammo > 0 ? [index] : []))
@@ -110,12 +111,12 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
       case 'loseNonWeaponTool':
         return (
           <div className={styles.choices}>
-            {nonWeaponTools.length > 0 ? nonWeaponTools.map((toolId, index) => (
-              <button key={`${toolId}-${index}`} onClick={() => onResolve({
+            {nonWeaponLots.length > 0 ? nonWeaponLots.map((lot) => (
+              <button key={lot.anchorIndex} onClick={() => onResolve({
                 type: 'resolveLoseNonWeaponTool',
-                toolId,
+                toolId: lot.toolIds[0],
               })}>
-                Lose {TOOLS[toolId as ToolId]?.name ?? toolId}
+                Lose {lot.label}
               </button>
             )) : (
               <button onClick={() => onResolve({ type: 'resolveLoseNonWeaponTool', toolId: '' })}>
@@ -219,8 +220,8 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
               <label className={styles.field}>
                 Tool lost if your side loses or ties
                 <select value={lostToolId} onChange={(event) => setLostToolChoice(event.target.value as ToolId)}>
-                  {player.tools.map((toolId, index) => (
-                    <option key={`${toolId}-${index}`} value={toolId}>{TOOLS[toolId as ToolId]?.name ?? toolId}</option>
+                  {toolLots.map((lot) => (
+                    <option key={lot.anchorIndex} value={lot.toolIds[0]}>{lot.label}</option>
                   ))}
                 </select>
               </label>
@@ -266,13 +267,13 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
           return (
             <div className={styles.choices}>
               {player.tools.length === 0 && <p>A Tool is required to make the trade.</p>}
-              {player.tools.map((toolId, index) => (
-                <button key={`${toolId}-${index}`} onClick={() => onResolve({
+              {toolLots.map((lot) => (
+                <button key={lot.anchorIndex} onClick={() => onResolve({
                   type: 'resolveRescueIndianPrince',
                   choice: 'tradeTool',
-                  tradedToolId: toolId as ToolId,
+                  tradedToolId: lot.toolIds[0],
                 })}>
-                  Trade {TOOLS[toolId as ToolId]?.name ?? toolId}
+                  Trade {lot.label}
                 </button>
               ))}
               {keepCard}
@@ -365,13 +366,13 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
               })}>
                 Take only VP from {target.name}
               </button>,
-              ...target.tools.filter((toolId) => toolId !== 'rifle' && toolId !== 'gasBomb').map((toolId, index) => (
-                <button key={`${target.id}-tool-${toolId}-${index}`} onClick={() => onResolve({
+              ...groupToolLots(target.tools).filter((lot) => !lot.toolIds.some(isWeapon)).map((lot) => (
+                <button key={`${target.id}-tool-${lot.anchorIndex}`} onClick={() => onResolve({
                   type: 'resolveStealFromExpedition',
                   targetPlayerIndex: gameState.players.indexOf(target),
-                  stolenToolId: toolId,
+                  stolenToolId: lot.toolIds[0],
                   })}>
-                  Take {TOOLS[toolId as ToolId]?.name ?? toolId} from {target.name}
+                  Take {lot.label} from {target.name}
                 </button>
               )),
               ...target.escapeItems.map((itemId) => (

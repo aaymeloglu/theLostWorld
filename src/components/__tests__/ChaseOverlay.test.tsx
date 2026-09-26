@@ -40,7 +40,7 @@ describe('ChaseOverlay', () => {
 
   it('asks a caught expedition what to abandon instead of offering a roll', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
-    state.players[0].tools = ['camera', 'rifle', 'rope']
+    state.players[0].tools = ['camera', 'rifle', 'rope', 'hose', 'protectiveClothing']
     state.players[0].rifleAmmo = [3]
     state.players[0].experienceCards = ['exp_02']
     const onAbandonItem = vi.fn()
@@ -67,6 +67,8 @@ describe('ChaseOverlay', () => {
     expect(screen.queryByRole('button', { name: 'Auto-Resolve' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Rope/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Experience: River Crossing' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hose & Protective Clothing' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Protective Clothing' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Rifle (3 clips)' }))
     expect(onAbandonItem).toHaveBeenCalledWith({ kind: 'tool', toolIndex: 1 })
   })

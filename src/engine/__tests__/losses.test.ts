@@ -11,23 +11,54 @@ describe('removeToolOrVP', () => {
   it('removes the named tool when present', () => {
     const player = makePlayer({ tools: ['canoe', 'machete'] })
     const result = removeToolOrVP(player, 'canoe')
-    expect(result).toEqual({ kind: 'tool', toolId: 'canoe' })
+    expect(result).toMatchObject({ kind: 'tool', toolId: 'canoe' })
     expect(player.tools).toEqual(['machete'])
   })
 
   it('removes the first tool when none is named', () => {
     const player = makePlayer({ tools: ['machete', 'shovel'] })
     const result = removeToolOrVP(player)
-    expect(result).toEqual({ kind: 'tool', toolId: 'machete' })
+    expect(result).toMatchObject({ kind: 'tool', toolId: 'machete' })
     expect(player.tools).toEqual(['shovel'])
   })
 
   it('drops a matching rifleAmmo entry when a rifle is removed (#64)', () => {
     const player = makePlayer({ tools: ['rifle', 'canoe'], rifleAmmo: [5] })
     const result = removeToolOrVP(player, 'rifle')
-    expect(result).toEqual({ kind: 'tool', toolId: 'rifle' })
+    expect(result).toMatchObject({ kind: 'tool', toolId: 'rifle' })
     expect(player.tools).toEqual(['canoe'])
     expect(player.rifleAmmo).toEqual([])
+  })
+
+  it('loses a combined marker whole, whichever half is named (§2.61)', () => {
+    const byHose = makePlayer({ tools: ['camera', 'hose', 'protectiveClothing'] })
+    expect(removeToolOrVP(byHose, 'hose')).toEqual({
+      kind: 'tool',
+      toolId: 'hose',
+      toolIds: ['hose', 'protectiveClothing'],
+      label: 'Hose & Protective Clothing',
+    })
+    expect(byHose.tools).toEqual(['camera'])
+
+    const byFlashlight = makePlayer({ tools: ['foodStores', 'net', 'flashlight'] })
+    removeToolOrVP(byFlashlight, undefined, 2)
+    expect(byFlashlight.tools).toEqual(['net'])
+  })
+
+  it('loses only one of two combined markers, and keeps Rifle ammunition in step', () => {
+    const player = makePlayer({
+      tools: ['rifle', 'hose', 'protectiveClothing', 'rifle', 'hose', 'protectiveClothing'],
+      rifleAmmo: [2, 5],
+    })
+    removeToolOrVP(player, 'protectiveClothing')
+    expect(player.tools).toEqual(['rifle', 'rifle', 'hose', 'protectiveClothing'])
+    expect(player.rifleAmmo).toEqual([2, 5])
+  })
+
+  it('loses a lone half on its own (saves split before §2.61 was enforced)', () => {
+    const player = makePlayer({ tools: ['hose', 'camera'] })
+    removeToolOrVP(player, 'hose')
+    expect(player.tools).toEqual(['camera'])
   })
 
   it('loses a VP when the tool is absent but VP remain (#63)', () => {

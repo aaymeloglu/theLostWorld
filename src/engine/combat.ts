@@ -13,7 +13,7 @@ import { CREATURES } from './creatures'
 import type { GameState, PlayerState } from './gameState'
 import tileData from './tiles.json'
 import { exitCurrentAdventureInPlace } from './adventureExit'
-import { TOOLS, type ToolId } from './tools'
+import { groupToolLots, spliceToolLot, TOOLS } from './tools'
 import type { ChaseDropChoice, ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 import { consumeAllyUse } from './allies'
 import { removeToolOrVP } from './losses'
@@ -504,11 +504,12 @@ export function getExpeditionCombatLootOptions(
       type: 'experienceCard',
       itemId,
     })),
-    ...loser.tools
-      .filter((itemId) => TOOLS[itemId as ToolId]?.category === 'tool')
-      .map((itemId): ExpeditionCombatLootChoice => ({
+    // One option per Tool: a combined marker is looted whole (§2.61).
+    ...groupToolLots(loser.tools)
+      .filter((lot) => lot.toolIds.every((toolId) => TOOLS[toolId]?.category === 'tool'))
+      .map((lot): ExpeditionCombatLootChoice => ({
         type: 'nonWeaponTool',
-        itemId,
+        itemId: lot.toolIds[0],
       })),
     ...loser.escapeItems
       .filter((itemId) => ['evt_21', 'evt_22', 'evt_23'].includes(itemId))
@@ -539,16 +540,19 @@ export function takeExpeditionCombatLoot(
     throw new Error(`Illegal expedition combat loot: ${choice.type} ${choice.itemId}`)
   }
 
+  if (choice.type === 'nonWeaponTool') {
+    const lotStart = groupToolLots(loser.tools)
+      .find((lot) => lot.toolIds[0] === choice.itemId)!.anchorIndex
+    winner.tools.push(...spliceToolLot(loser.tools, lotStart))
+    return newState
+  }
+
   const source = choice.type === 'experienceCard'
     ? loser.experienceCards
-    : choice.type === 'nonWeaponTool'
-      ? loser.tools
-      : loser.escapeItems
+    : loser.escapeItems
   const target = choice.type === 'experienceCard'
     ? winner.experienceCards
-    : choice.type === 'nonWeaponTool'
-      ? winner.tools
-      : winner.escapeItems
+    : winner.escapeItems
   source.splice(source.indexOf(choice.itemId), 1)
   target.push(choice.itemId)
   return newState
@@ -723,9 +727,12 @@ export function advanceChase(
 /** The Tools and Experience Cards a caught expedition may abandon (§9.2). */
 export function getChaseDropOptions(player: PlayerState): ChaseDropChoice[] {
   return [
-    ...player.tools.flatMap((toolId, toolIndex): ChaseDropChoice[] =>
-      // Rope and Tarpaulin serve as Escape items, which are never abandoned.
-      toolId === 'rope' || toolId === 'tarpaulin' ? [] : [{ kind: 'tool', toolIndex }]),
+    // One option per Tool: a combined marker is abandoned whole (§2.61). Rope
+    // and Tarpaulin serve as Escape items, which are never abandoned.
+    ...groupToolLots(player.tools).flatMap((lot): ChaseDropChoice[] =>
+      lot.toolIds.some((toolId) => toolId === 'rope' || toolId === 'tarpaulin')
+        ? []
+        : [{ kind: 'tool', toolIndex: lot.anchorIndex }]),
     ...player.experienceCards.map((cardId): ChaseDropChoice => ({ kind: 'experience', cardId })),
   ]
 }
@@ -763,7 +770,7 @@ function dropChaseItem(
   if (choice.kind === 'tool') {
     // Through the shared loss helper so a dropped Rifle takes its ammunition with it.
     const lost = removeToolOrVP(player, undefined, choice.toolIndex)
-    const lostName = lost.kind === 'tool' ? TOOLS[lost.toolId as ToolId]?.name ?? lost.toolId : 'a Tool'
+    const lostName = lost.kind === 'tool' ? lost.label : 'a Tool'
     state.gameLog.push(`${creatureName} catches up — ${player.name} drops the ${lostName}.`)
   } else {
     // Discarded, not destroyed, so the deck is conserved through reshuffles (#51).

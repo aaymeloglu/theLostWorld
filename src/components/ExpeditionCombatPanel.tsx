@@ -7,7 +7,7 @@ import {
 } from '../engine/combat'
 import { getEventCard, getExperienceCard } from '../engine/cards'
 import type { GameState, PlayerState } from '../engine/gameState'
-import { TOOLS, type ToolId } from '../engine/tools'
+import { getToolMarkerName, type ToolId } from '../engine/tools'
 import { getAllyUses } from '../engine/allies'
 import { isWeaponSelected, toggleWeapon } from './weaponToggleLogic'
 import styles from './ExpeditionCombatPanel.module.css'
@@ -224,7 +224,8 @@ function lootLabel(choice: ExpeditionCombatLootChoice): string {
     return `Experience: ${getExperienceCard(choice.itemId).name}`
   }
   if (choice.type === 'nonWeaponTool') {
-    return `Tool: ${TOOLS[choice.itemId as ToolId]?.name ?? choice.itemId}`
+    // Loot options name a whole Tool, so a combined marker shows both halves.
+    return `Tool: ${getToolMarkerName(choice.itemId as ToolId)}`
   }
   return `Escape item: ${getEventCard(choice.itemId).name}`
 }
