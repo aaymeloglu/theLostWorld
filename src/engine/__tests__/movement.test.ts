@@ -146,10 +146,15 @@ describe('getValidTrackMoves', () => {
     expect(moves).toEqual([2])
   })
 
-  it('player starting a later turn on start reverses away from it', () => {
-    const state = makeState({ position: 0, turnNumber: 2, vp: 25 })
-    const moves = getValidTrackMoves(state, 0, 2)
-    expect(moves).toEqual([34])
+  it('player who bounced onto Start from the final side keeps heading back', () => {
+    const state = makeState({ position: 34, turnNumber: 9, vp: 25, cornersUnlocked: [9, 18, 27] })
+    const arrival = calculateTrackMovement(state, 0, 2)
+    expect(arrival.path).toEqual([35, 0])
+    expect(arrival.direction).toBe(-1)
+
+    state.players[0].movementTrackPosition = arrival.destination
+    state.players[0].movementTrackDirection = arrival.direction
+    expect(getValidTrackMoves(state, 0, 2)).toEqual([34])
   })
 
   it('large dice roll past a passable corner', () => {
@@ -211,6 +216,96 @@ describe('getValidTrackMoves', () => {
     const state = makeState({ position: 34, vp: 0 })
     const moves = getValidTrackMoves(state, 0, 5)
     expect(moves).toEqual([33])
+  })
+})
+
+// ─── Landing exactly on a corner while moving backward ──────────────
+
+/** Apply a move the way the turn machine commits it. */
+function commitMove(state: GameState, diceSum: number): number[] {
+  const movement = calculateTrackMovement(state, 0, diceSum)
+  const player = state.players[0]
+  player.movementTrackPosition = movement.destination
+  player.movementTrackDirection = movement.direction
+  player.cornersUnlocked.push(...movement.passedCorners)
+  return movement.path
+}
+
+describe('backward bounce that ends exactly on a corner', () => {
+  it('heads forward from Start instead of wrapping onto the final side', () => {
+    const state = makeState({ position: 3, turnNumber: 5, vp: 0, direction: -1 })
+
+    expect(commitMove(state, 3)).toEqual([2, 1, 0])
+    expect(state.players[0].movementTrackDirection).toBe(1)
+    expect(commitMove(state, 2)).toEqual([1, 2])
+    expect(state.players[0].cornersUnlocked).toEqual([])
+  })
+
+  it.each([
+    { corner: 9, vp: 7, unlocked: [9] },
+    { corner: 18, vp: 13, unlocked: [9, 18] },
+    { corner: 27, vp: 19, unlocked: [9, 18, 27] },
+  ])('stays on its side after bouncing off passed corner $corner', ({ corner, vp, unlocked }) => {
+    const state = makeState({
+      position: corner + 2,
+      turnNumber: 12,
+      vp,
+      cornersUnlocked: unlocked,
+      direction: -1,
+    })
+
+    expect(commitMove(state, 2)).toEqual([corner + 1, corner])
+    expect(state.players[0].movementTrackDirection).toBe(1)
+    expect(commitMove(state, 3)).toEqual([corner + 1, corner + 2, corner + 3])
+    expect(state.players[0].cornersUnlocked).toEqual(unlocked)
+  })
+
+  it('still reverses a figure that reached the next corner with enough VP and then lost some', () => {
+    const state = makeState({ position: 7, turnNumber: 4, vp: 6 })
+
+    expect(commitMove(state, 2)).toEqual([8, 9])
+    expect(state.players[0].movementTrackDirection).toBe(1)
+    state.players[0].victoryPoints = 3
+    expect(commitMove(state, 2)).toEqual([8, 7])
+    expect(state.players[0].cornersUnlocked).toEqual([])
+  })
+})
+
+describe('Movement Track random walks', () => {
+  const CORNERS = [9, 18, 27]
+
+  /** Corner that opens the side a non-corner square is on (0 is Start). */
+  function entryCorner(position: number): number {
+    return Math.floor(position / 9) * 9
+  }
+
+  it('never reach a side whose gate was not passed, however VP rises and falls', () => {
+    let seed = 20260925
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 2 ** 32
+    }
+    const roll = () => 2 + Math.floor(random() * 6) + Math.floor(random() * 6)
+
+    for (let walk = 0; walk < 500; walk++) {
+      const state = makeState({ turnNumber: 1 })
+      const player = state.players[0]
+      for (let move = 0; move < 40; move++) {
+        player.victoryPoints = Math.max(0, player.victoryPoints + Math.floor(random() * 7) - 2)
+        commitMove(state, roll())
+        state.turnNumber += 1
+
+        const context = `walk ${walk}, move ${move}: square ${player.movementTrackPosition}, `
+          + `corners ${player.cornersUnlocked.join(',') || 'none'}`
+        expect(player.cornersUnlocked, context).toEqual(CORNERS.slice(0, player.cornersUnlocked.length))
+        if (player.movementTrackPosition % 9 !== 0) {
+          const entry = entryCorner(player.movementTrackPosition)
+          const exit = (entry + 9) % 36
+          expect(entry === 0 || player.cornersUnlocked.includes(entry), context).toBe(true)
+          expect(player.cornersUnlocked.includes(exit), context).toBe(false)
+        }
+      }
+    }
   })
 })
 
