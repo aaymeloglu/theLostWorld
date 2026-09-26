@@ -110,6 +110,8 @@ export type PendingEventResolution =
     kind: 'choiceReturnToCampOrBattleCreature'
     cardId: 'evt_10'
     playerIndex: number
+    /** Set when the Creature Chart roll was a 10 and the player must pick Indians or Apemen (§16.7). */
+    awaitingIndiansOrApemen?: boolean
   }
   | {
     kind: 'interveneInAllyBattle'
@@ -135,6 +137,8 @@ export type PendingEventResolution =
     kind: 'aidIndiansUnderAttack'
     cardId: 'evt_26'
     playerIndex: number
+    /** Rolled on the Creature Chart when the card is drawn, before the player decides to aid. */
+    attackerCreatureId?: string
   }
   | {
     kind: 'choiceReturnToCampOrRollEncounter'
@@ -201,7 +205,12 @@ export interface GameState {
   eventDiscard: string[]
   currentDiceRoll: [number, number] | null
   chaseState: ChaseState | null
-  pendingCreatureAttack: { creatureId: string; playerIndex: number } | null
+  pendingCreatureAttack: {
+    creatureId: string
+    playerIndex: number
+    /** evt_22: the rescue card riding on this battle, granted on a win and returned to hand otherwise. */
+    rescueCardId?: 'evt_22'
+  } | null
   combatResumePhase: TurnPhase | null
   combatSubPhase: 'creatureRoll' | 'weaponSelect' | 'result' | null
   combatCreatureDieRoll: number | null
@@ -209,6 +218,8 @@ export interface GameState {
     outcome: 'win' | 'lose' | 'draw'
     creatureStrength: number
     expeditionStrength: number
+    /** Primeval Struggle (evt_01-03): a summoned Creature fought the attacker instead of the Expedition. */
+    summonedDefender?: { creatureId: string; strength: number }
   } | null
   pendingExpeditionCombat: PendingExpeditionCombat | null
   pendingTrade: PendingTrade | null  // open §11 trade offer awaiting the partner's answer

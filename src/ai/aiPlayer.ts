@@ -37,6 +37,7 @@ import type { RandomSource } from '../engine/utils'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import {
   canPlayEventCardNow,
+  getSummonableDefenders,
   type PendingEventResolutionAction,
 } from '../engine/cards'
 import { CREATURES } from '../engine/creatures'
@@ -346,7 +347,7 @@ export function chooseAIAction(
     case 'adventureEnd':
       return { type: 'endAdventure' }
     case 'resolveEvent': {
-      const action = choosePendingEventAction(state, random)
+      const action = choosePendingEventAction(state)
       return action ? { type: 'resolveEvent', action } : null
     }
     case 'resolveAdventure': {
@@ -419,19 +420,18 @@ export function chooseAIAction(
 
 function choosePendingEventAction(
   state: GameState,
-  random: RandomSource,
 ): PendingEventResolutionAction | null {
   const resolution = state.pendingEventResolution
   if (!resolution) return null
   const player = state.players[resolution.playerIndex]
 
   switch (resolution.kind) {
-    case 'summonDefenderCreature':
-      return {
-        type: 'resolveSummonDefenderCreature',
-        defenderCreatureId: Object.keys(CREATURES)[0],
-        outcome: 'win',
-      }
+    case 'summonDefenderCreature': {
+      // Summon the strongest Creature in range.
+      const [defenderCreatureId] = getSummonableDefenders(state, resolution.playerIndex, resolution.cardId)
+        .sort((a, b) => CREATURES[b].strength - CREATURES[a].strength)
+      return { type: 'resolveSummonDefenderCreature', defenderCreatureId: defenderCreatureId ?? null }
+    }
     case 'gainChosenToolAtHex':
       return { type: 'resolveGainChosenToolAtHex', toolId: SELECTABLE_TOOLS[0] }
     case 'choiceLoseExperienceOrReturnToCamp':
@@ -446,35 +446,43 @@ function choosePendingEventAction(
           choice: 'returnToCamp',
         }
     case 'choiceReturnToCampOrBattleCreature':
-      return {
-        type: 'resolveChoiceReturnToCampOrBattleCreature',
-        choice: 'returnToCamp',
-      }
-    case 'interveneInAllyBattle':
+      return resolution.awaitingIndiansOrApemen
+        ? { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'chooseIndiansOrApemen', creatureId: 'apemen' }
+        : { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'returnToCamp' }
+    case 'interveneInAllyBattle': {
+      const alliedIndians = player.allies.includes('indianAlly')
+      const alliedApemen = player.allies.includes('apemenAlly')
+      const rifleIndex = player.rifleAmmo.findIndex((ammo) => ammo > 0)
+      const side = alliedIndians && alliedApemen ? 'none'
+        : alliedIndians ? 'indians'
+          : alliedApemen ? 'apemen'
+            : rifleIndex !== -1 ? 'indians' : 'none'
+      if (side === 'none') return { type: 'resolveInterveneInAllyBattle', side }
+      // Risk a non-weapon Tool first if the battle goes badly.
+      const lostToolId = (player.tools.find((toolId) => TOOLS[toolId as ToolId]?.category === 'tool')
+        ?? player.tools[0]) as ToolId | undefined
       return {
         type: 'resolveInterveneInAllyBattle',
-        chosenSide: player.allies.includes('apemenAlly') ? 'apemen' : 'indians',
-        outcome: 'win',
+        side,
+        ...(rifleIndex !== -1 ? { rifleIndex } : {}),
+        ...(lostToolId ? { lostToolId } : {}),
       }
+    }
     case 'forcedCreatureBattleLoseFutureAlliance':
-      return { type: 'resolveForcedCreatureBattleLoseFutureAlliance', outcome: 'win' }
+      return { type: 'resolveForcedCreatureBattleLoseFutureAlliance' }
     case 'loseNonWeaponTool':
       return {
         type: 'resolveLoseNonWeaponTool',
         toolId: player.tools.find((toolId) => TOOLS[toolId as ToolId]?.category === 'tool') ?? '',
       }
-    case 'aidIndiansUnderAttack':
-      return {
-        type: 'resolveAidIndiansUnderAttack',
-        creatureId: 'pterodactyl',
-        outcome: 'win',
-      }
+    case 'aidIndiansUnderAttack': {
+      const rifleIndex = player.rifleAmmo.findIndex((ammo) => ammo > 0)
+      return rifleIndex === -1
+        ? { type: 'resolveAidIndiansUnderAttack', aid: 'none' }
+        : { type: 'resolveAidIndiansUnderAttack', aid: 'rifle', rifleIndex }
+    }
     case 'choiceReturnToCampOrRollEncounter':
-      return {
-        type: 'resolveChoiceReturnToCampOrRollEncounter',
-        choice: 'rollEncounter',
-        dieRoll: rollSingleDie(random),
-      }
+      return { type: 'resolveChoiceReturnToCampOrRollEncounter', choice: 'rollEncounter' }
     case 'peekUnexploredSites':
       return {
         type: 'resolvePeekUnexploredSites',
@@ -483,7 +491,7 @@ function choosePendingEventAction(
           .slice(0, 5),
       }
     case 'randomLoseVP':
-      return { type: 'resolveRandomLoseVP', dieRoll: rollSingleDie(random) }
+      return { type: 'resolveRandomLoseVP' }
     case 'stealFromExpedition': {
       const targetPlayerIndex = state.players.findIndex((target, targetIndex) =>
         targetIndex !== resolution.playerIndex &&
@@ -499,7 +507,6 @@ function choosePendingEventAction(
       return {
         type: 'resolveStealFromExpedition',
         targetPlayerIndex,
-        vpRoll: rollSingleDie(random),
         ...(stolenEscapeItemId
           ? { stolenEscapeItemId }
           : stolenToolId
@@ -512,13 +519,12 @@ function choosePendingEventAction(
     case 'chooseAdventureMove':
       return { type: 'resolveChooseAdventureMove', frames: resolution.maxFrames }
     case 'rescueIndianPrince':
-      return {
-        type: 'resolveRescueIndianPrince',
-        outcome: 'win',
-        ...(player.allies.includes('apemenAlly') && player.tools.length > 0
-          ? { tradedToolId: player.tools[0] as ToolId }
-          : {}),
+      if (!player.allies.includes('apemenAlly')) {
+        return { type: 'resolveRescueIndianPrince', choice: 'battleApemen' }
       }
+      return player.tools.length > 0
+        ? { type: 'resolveRescueIndianPrince', choice: 'tradeTool', tradedToolId: player.tools[0] as ToolId }
+        : { type: 'resolveRescueIndianPrince', choice: 'keepCard' }
   }
 }
 

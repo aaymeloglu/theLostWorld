@@ -9,14 +9,17 @@
 
 import type { GameState, PendingEventResolution, TurnPhase } from './gameState'
 import eventCardsData from './eventCards.json'
-import { initializeChase } from './combat'
+import { calculateCreatureStrength, getCreatureHomeHex, initializeChase, returnCreatureHome } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { expandToolMarker, SELECTABLE_TOOLS, type ToolId } from './tools'
 import { removeToolOrEndSolitaire, removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
-import { grantAlly, removeAlly } from './allies'
+import { grantAlly, removeAlly, toAllyType } from './allies'
 import type { ExperienceSpecialPlay } from './combatTypes'
+import { CREATURES, getCreatureByDiceRoll, type CreatureId } from './creatures'
+import { canCreatureEnterHex } from './creatureMovement'
+import { rollDice, rollSingleDie } from './dice'
 
 // ---------------------------------------------------------------------------
 // Experience Cards
@@ -307,7 +310,7 @@ export function drawEventCardInPlace(
     immediate: card.isImmediate,
   }
   const pendingResolution = card.isImmediate
-    ? createPendingEventResolution(cardId, playerIndex)
+    ? createPendingEventResolution(state, cardId, playerIndex, random)
     : null
 
   if (pendingResolution) {
@@ -327,8 +330,10 @@ export function drawEventCardInPlace(
 }
 
 function createPendingEventResolution(
+  state: GameState,
   cardId: string,
   playerIndex: number,
+  random: RandomSource,
 ): PendingEventResolution | null {
   switch (cardId) {
     case 'evt_01':
@@ -376,12 +381,17 @@ function createPendingEventResolution(
         cardId,
         playerIndex,
       }
-    case 'evt_26':
+    case 'evt_26': {
+      // The attacker is known before the player decides whether to help.
+      const attackerCreatureId = rollIndiansAttacker(state, playerIndex, random)
+      if (!attackerCreatureId) return null
       return {
         kind: 'aidIndiansUnderAttack',
         cardId,
         playerIndex,
+        attackerCreatureId,
       }
+    }
     case 'evt_29':
       return {
         kind: 'choiceReturnToCampOrRollEncounter',
@@ -420,8 +430,8 @@ function createPendingEventResolution(
 export type PendingEventResolutionAction =
   | {
     type: 'resolveSummonDefenderCreature'
-    defenderCreatureId: string
-    outcome: 'win' | 'tie' | 'lose'
+    /** null keeps the card for later instead of summoning. */
+    defenderCreatureId: string | null
   }
   | {
     type: 'resolveGainChosenToolAtHex'
@@ -443,7 +453,11 @@ export type PendingEventResolutionAction =
   | {
     type: 'resolveChoiceReturnToCampOrBattleCreature'
     choice: 'battleCreature'
-    creatureId: string
+  }
+  | {
+    type: 'resolveChoiceReturnToCampOrBattleCreature'
+    choice: 'chooseIndiansOrApemen'
+    creatureId: 'indians' | 'apemen'
   }
   | {
     type: 'resolveLoseNonWeaponTool'
@@ -451,38 +465,30 @@ export type PendingEventResolutionAction =
   }
   | {
     type: 'resolveInterveneInAllyBattle'
-    chosenSide: 'indians' | 'apemen'
-    outcome: 'win' | 'lose' | 'tie'
-    aidMethod?: 'rifle'
+    /** 'none' stays out of the battle (only if allied with neither side). */
+    side: 'indians' | 'apemen' | 'none'
+    /** Spend a clip from this Rifle to add one die to the chosen side. */
     rifleIndex?: number
+    /** The Tool given up if the chosen side loses or ties; picked before the roll. */
     lostToolId?: ToolId
   }
   | {
     type: 'resolveForcedCreatureBattleLoseFutureAlliance'
-    outcome: 'win' | 'lose' | 'tie'
   }
   | {
     type: 'resolveStealFromExpedition'
     targetPlayerIndex: number
-    vpRoll: number
     stolenToolId?: string
     stolenEscapeItemId?: string
   }
   | {
     type: 'resolveAidIndiansUnderAttack'
-    creatureId: string
-    outcome: 'win' | 'lose' | 'tie'
-    aidMethod?: 'rifle' | 'gasBomb'
+    aid: 'none' | 'rifle' | 'gasBomb'
     rifleIndex?: number
   }
   | {
     type: 'resolveChoiceReturnToCampOrRollEncounter'
-    choice: 'returnToCamp'
-  }
-  | {
-    type: 'resolveChoiceReturnToCampOrRollEncounter'
-    choice: 'rollEncounter'
-    dieRoll: number
+    choice: 'returnToCamp' | 'rollEncounter'
   }
   | {
     type: 'resolvePeekUnexploredSites'
@@ -490,7 +496,6 @@ export type PendingEventResolutionAction =
   }
   | {
     type: 'resolveRandomLoseVP'
-    dieRoll: number
   }
   | {
     type: 'resolveForcedExpeditionMovement'
@@ -502,13 +507,18 @@ export type PendingEventResolutionAction =
   }
   | {
     type: 'resolveRescueIndianPrince'
-    outcome: 'win' | 'lose' | 'tie'
-    tradedToolId?: ToolId
+    choice: 'tradeTool'
+    tradedToolId: ToolId
+  }
+  | {
+    type: 'resolveRescueIndianPrince'
+    choice: 'battleApemen' | 'keepCard'
   }
 
 export function resolvePendingEvent(
   state: GameState,
   action: PendingEventResolutionAction,
+  random: RandomSource = Math.random,
 ): GameState {
   const resolution = state.pendingEventResolution
   if (!resolution) {
@@ -541,8 +551,51 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
-      if (action.outcome === 'win' || action.outcome === 'tie') {
-        player.avoidNextAttack = true
+      // Keeping the card is always allowed. It is also the way out for saves
+      // made when this card could be played without an attack in progress.
+      if (action.defenderCreatureId === null) {
+        newState.eventDiscard = newState.eventDiscard.filter((id) => id !== resolution.cardId)
+        player.eventCards.push(resolution.cardId)
+        newState.gameLog.push(`${player.name} keeps ${getEventCard(resolution.cardId).name} for later.`)
+        return finishResolution(false)
+      }
+      const attack = newState.pendingCreatureAttack
+      if (!attack || attack.playerIndex !== resolution.playerIndex) {
+        throw new Error('A Creature must be attacking the expedition')
+      }
+      if (!getSummonableDefenders(state, resolution.playerIndex, resolution.cardId)
+        .includes(action.defenderCreatureId as CreatureId)) {
+        throw new Error(`${action.defenderCreatureId} cannot be summoned to this battle`)
+      }
+
+      // Rule 12.2 #2: the summoned Creature moves to the battle. Both sides roll
+      // like any Creature (§8.5); the loser returns home (§12.2 #4).
+      const hexId = player.pawnHexId
+      const defenderId = action.defenderCreatureId as CreatureId
+      newState.creaturePositions[defenderId] = hexId
+      const defender = rollCreatureBattle(newState, defenderId, hexId, random)
+      const attacker = rollCreatureBattle(newState, attack.creatureId as CreatureId, hexId, random)
+      newState.gameLog.push(
+        `${player.name} summons the ${CREATURES[defenderId].name}: ` +
+        `${describeStrength(defender.base, [defender.roll])} vs ` +
+        `${CREATURES[attack.creatureId as CreatureId].name} ${describeStrength(attacker.base, [attacker.roll])}.`,
+      )
+
+      if (defender.strength >= attacker.strength) {
+        if (defender.strength > attacker.strength) returnCreatureHome(newState, attack.creatureId)
+        // The attack is called off; show it as a battle result the player continues from.
+        newState.combatSubPhase = 'result'
+        newState.combatCreatureDieRoll = attacker.roll
+        newState.lastCombatResult = {
+          outcome: 'draw',
+          creatureStrength: attacker.strength,
+          expeditionStrength: 0,
+          summonedDefender: { creatureId: defenderId, strength: defender.strength },
+        }
+        newState.gameLog.push(`The ${CREATURES[attack.creatureId as CreatureId].name} may not attack ${player.name}.`)
+      } else {
+        returnCreatureHome(newState, defenderId)
+        newState.gameLog.push(`The ${CREATURES[defenderId].name} is beaten; the attack goes ahead.`)
       }
       return finishResolution()
     }
@@ -581,19 +634,50 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
+      if (Boolean(resolution.awaitingIndiansOrApemen) !== (action.choice === 'chooseIndiansOrApemen')) {
+        throw new Error(resolution.awaitingIndiansOrApemen
+          ? 'Choose whether the Indians or the Apemen are tracking the expedition'
+          : 'The Creature Chart has not called for an Indians or Apemen choice')
+      }
+
       if (action.choice === 'returnToCamp') {
         sendPlayerToCamp(newState, resolution.playerIndex, true)
         newState.turnPhase = 'endTurn'
-      } else {
-        newState.pendingCreatureAttack = {
-          creatureId: action.creatureId,
-          playerIndex: resolution.playerIndex,
-        }
-        newState.turnPhase = 'combat'
-        newState.combatSubPhase = 'creatureRoll'
-        newState.combatCreatureDieRoll = null
+        return finishResolution()
       }
 
+      if (action.choice === 'chooseIndiansOrApemen') {
+        if (player.allies.includes(toAllyType(action.creatureId)!)) {
+          throw new Error('An expedition cannot be attacked by its own Allies')
+        }
+        startEventCreatureBattle(newState, resolution.playerIndex, action.creatureId)
+        return finishResolution()
+      }
+
+      // Rule 16.7: roll two dice on the Creature Chart.
+      const chart = rollCreatureChart(random)
+      if (chart.indiansOrApemen) {
+        const choice = chooseIndiansOrApemenForPlayer(player)
+        newState.gameLog.push(`${player.name} rolls ${chart.roll} on the Creature Chart: the Indians or Apemen.`)
+        if (choice === 'choose') {
+          newState.pendingEventResolution = { ...resolution, awaitingIndiansOrApemen: true }
+          return newState
+        }
+        if (choice === null) {
+          newState.gameLog.push(`${player.name} is allied with both, so nothing attacks.`)
+          return finishResolution()
+        }
+        startEventCreatureBattle(newState, resolution.playerIndex, choice)
+        return finishResolution()
+      }
+      if (!chart.creatureId) {
+        newState.gameLog.push(`${player.name} rolls ${chart.roll} on the Creature Chart: nothing is tracking the expedition.`)
+        return finishResolution()
+      }
+      newState.gameLog.push(
+        `${player.name} rolls ${chart.roll} on the Creature Chart: the ${CREATURES[chart.creatureId].name} attacks!`,
+      )
+      startEventCreatureBattle(newState, resolution.playerIndex, chart.creatureId)
       return finishResolution()
     }
 
@@ -629,27 +713,57 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
-      const aidMethod = (action as { aidMethod?: string }).aidMethod
-      if (aidMethod && aidMethod !== 'rifle') {
-        throw new Error('Only Rifle ammunition may be used to intervene in this battle')
+      const alliedIndians = player.allies.includes('indianAlly')
+      const alliedApemen = player.allies.includes('apemenAlly')
+      if (alliedIndians && alliedApemen) {
+        if (action.side !== 'none') {
+          throw new Error('An expedition allied to both sides cannot intervene')
+        }
+        newState.gameLog.push(`${player.name} is allied to both sides and stays out of the battle.`)
+        return finishResolution()
+      }
+      const requiredSide = alliedIndians ? 'indians' : alliedApemen ? 'apemen' : null
+      if (requiredSide && action.side !== requiredSide) {
+        throw new Error(`${player.name} must fight on the side of their ${CREATURES[requiredSide].name} Allies`)
+      }
+      if (action.side === 'none') {
+        newState.gameLog.push(`${player.name} stays out of the battle.`)
+        return finishResolution()
+      }
+      const side = action.side
+      const addsDie = action.rifleIndex !== undefined
+      if (!requiredSide && !addsDie) {
+        throw new Error('Intervening takes one clip of Rifle ammunition')
+      }
+      if (addsDie) consumeRifleAmmo(player, action.rifleIndex!)
+      if (player.tools.length > 0 && (!action.lostToolId || !player.tools.includes(action.lostToolId))) {
+        throw new Error('Choose the Tool to lose if your side does not win')
       }
 
-      if (action.aidMethod === 'rifle') {
-        consumeRifleAmmo(player, action.rifleIndex ?? 0)
+      const hexId = player.pawnHexId
+      const indians = rollCreatureBattle(newState, 'indians', hexId, random)
+      const apemen = rollCreatureBattle(newState, 'apemen', hexId, random)
+      const expeditionDie = addsDie ? rollSingleDie(random) : 0
+      const sideTotal = (side === 'indians' ? indians.strength : apemen.strength) + expeditionDie
+      const otherTotal = side === 'indians' ? apemen.strength : indians.strength
+      const describeSide = (fighter: 'indians' | 'apemen', rolled: { base: number; roll: number }) => {
+        const joined = fighter === side && addsDie
+        const dice = joined ? [rolled.roll, expeditionDie] : [rolled.roll]
+        return `${CREATURES[fighter].name} ${describeStrength(rolled.base, dice)}${joined ? ` (with ${player.name}'s Rifle)` : ''}`
       }
+      newState.gameLog.push(`${describeSide('indians', indians)} vs ${describeSide('apemen', apemen)}.`)
 
-      const opposingAlly = action.chosenSide === 'indians' ? 'apemenAlly' : 'indianAlly'
+      // Regardless of the outcome the expedition may never ally with the other side.
+      const opposingAlly = side === 'indians' ? 'apemenAlly' : 'indianAlly'
       if (!player.blockedAllies.includes(opposingAlly)) {
         player.blockedAllies.push(opposingAlly)
       }
 
-      if (action.outcome === 'win') {
-        const gainedAlly = action.chosenSide === 'indians' ? 'indianAlly' : 'apemenAlly'
-        grantAlly(player, gainedAlly)
+      if (sideTotal > otherTotal) {
+        grantAlly(player, side === 'indians' ? 'indianAlly' : 'apemenAlly')
+        newState.gameLog.push(`${player.name}'s side wins the battle.`)
       } else {
-        if (!action.lostToolId && player.tools.length > 0) {
-          throw new Error('A Tool must be lost after losing or tying the battle')
-        }
+        newState.gameLog.push(`${player.name}'s side ${sideTotal === otherTotal ? 'ties' : 'loses'} the battle.`)
         removeToolOrEndSolitaire(newState, resolution.playerIndex, action.lostToolId)
         if (newState.gameOver) return finishResolution()
         sendPlayerToCamp(newState, resolution.playerIndex, true)
@@ -684,6 +798,9 @@ export function resolvePendingEvent(
       }
 
       const target = newState.players[action.targetPlayerIndex]
+      if (!target || action.targetPlayerIndex === resolution.playerIndex) {
+        throw new Error('Choose another expedition to raid')
+      }
       if (
         target.pawnHexId !== player.pawnHexId ||
         target.pawnInCamp ||
@@ -710,10 +827,12 @@ export function resolvePendingEvent(
         player.tools.push(toolId)
       }
 
-      const stolenVP = Math.min(action.vpRoll, target.victoryPoints)
+      const vpRoll = rollSingleDie(random)
+      const stolenVP = Math.min(vpRoll, target.victoryPoints)
       target.victoryPoints -= stolenVP
       player.victoryPoints += stolenVP
       target.lostTurn = true
+      newState.gameLog.push(`${player.name} rolls ${vpRoll} and steals ${stolenVP} VP from ${target.name}.`)
 
       return finishResolution()
     }
@@ -723,24 +842,27 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
-      // A failed or abandoned rescue keeps the card in hand. An Apemen ally
-      // with no Tool to trade must be able to back out, or the event would
-      // have no legal resolution.
-      if (action.outcome !== 'win') {
+      // An abandoned rescue keeps the card in hand, so an Apemen ally with no
+      // Tool to trade always has a legal way out.
+      if (action.choice === 'keepCard') {
         player.eventCards.push(resolution.cardId)
         return finishResolution(false)
       }
       if (player.allies.includes('apemenAlly')) {
-        if (!action.tradedToolId || !player.tools.includes(action.tradedToolId)) {
+        if (action.choice !== 'tradeTool' || !player.tools.includes(action.tradedToolId)) {
           throw new Error('A Tool must be traded to rescue the Indian prince')
         }
         removeToolOrVP(player, action.tradedToolId)
+        settleIndianPrinceRescue(newState, resolution.playerIndex, true)
+        return finishResolution(false)
       }
-
-      grantAlly(player, 'indianAlly')
-      if (!player.escapeItems.includes(resolution.cardId)) {
-        player.escapeItems.push(resolution.cardId)
+      if (action.choice !== 'battleApemen') {
+        throw new Error('Without an Apemen alliance the prince must be won in battle')
       }
+      // The card rides on the battle and is settled when it ends (continueCombat).
+      startEventCreatureBattle(newState, resolution.playerIndex, 'apemen', 'evt_22')
+      newState.hasDeclaredAttackThisTurn = true
+      newState.gameLog.push(`${player.name} attacks the Apemen to rescue the Indian prince.`)
       return finishResolution(false)
     }
 
@@ -770,22 +892,46 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
-      if (action.aidMethod === 'rifle') {
-        consumeRifleAmmo(player, action.rifleIndex ?? 0)
-      } else if (action.aidMethod === 'gasBomb') {
+      // Saves from before the attacker was rolled on draw roll it now.
+      const attackerId = (resolution.attackerCreatureId
+        ?? rollIndiansAttacker(newState, resolution.playerIndex, random)) as CreatureId | null
+      if (!attackerId || action.aid === 'none') {
+        if (attackerId) newState.gameLog.push(`${player.name} leaves the Indians to their fate.`)
+        return finishResolution()
+      }
+
+      if (action.aid === 'gasBomb') {
         const gasBombIdx = player.tools.indexOf('gasBomb')
         if (gasBombIdx === -1) {
           throw new Error('Player does not have a Gas Bomb')
         }
         player.tools.splice(gasBombIdx, 1)
-      }
-
-      if (action.outcome === 'win') {
         grantAlly(player, 'indianAlly')
+        newState.gameLog.push(`${player.name}'s Gas Bomb drives off the ${CREATURES[attackerId].name}.`)
         return finishResolution()
       }
 
-      const chased = initializeChase(newState, resolution.playerIndex, action.creatureId)
+      if (action.rifleIndex === undefined) {
+        throw new Error('Aiding the Indians takes one clip of Rifle ammunition')
+      }
+      consumeRifleAmmo(player, action.rifleIndex)
+      const hexId = player.pawnHexId
+      const indians = rollCreatureBattle(newState, 'indians', hexId, random)
+      const expeditionDie = rollSingleDie(random)
+      const attacker = rollCreatureBattle(newState, attackerId, hexId, random)
+      const indiansTotal = indians.strength + expeditionDie
+      newState.gameLog.push(
+        `Indians ${describeStrength(indians.base, [indians.roll, expeditionDie])} (with ${player.name}'s Rifle) vs ` +
+        `${CREATURES[attackerId].name} ${describeStrength(attacker.base, [attacker.roll])}.`,
+      )
+
+      if (indiansTotal > attacker.strength) {
+        grantAlly(player, 'indianAlly')
+        newState.gameLog.push(`The ${CREATURES[attackerId].name} is driven off.`)
+        return finishResolution()
+      }
+
+      const chased = initializeChase(newState, resolution.playerIndex, attackerId)
       chased.pendingEventResolution = null
       chased.pendingEventResumePhase = null
       if (!chased.eventDiscard.includes(resolution.cardId)) {
@@ -804,7 +950,9 @@ export function resolvePendingEvent(
         sendPlayerToCamp(newState, resolution.playerIndex, true)
         newState.turnPhase = 'endTurn'
       } else {
-        switch (action.dieRoll) {
+        const dieRoll = rollSingleDie(random)
+        newState.gameLog.push(`${player.name} rolls ${dieRoll}.`)
+        switch (dieRoll) {
           case 2:
           case 4:
             player.victoryPoints += 1
@@ -831,7 +979,7 @@ export function resolvePendingEvent(
             newState.combatCreatureDieRoll = null
             break
           default:
-            throw new Error(`Unsupported evt_29 die roll ${action.dieRoll}`)
+            throw new Error(`Unsupported evt_29 die roll ${dieRoll}`)
         }
       }
 
@@ -861,7 +1009,10 @@ export function resolvePendingEvent(
         throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
       }
 
-      player.victoryPoints = Math.max(0, player.victoryPoints - action.dieRoll)
+      const dieRoll = rollSingleDie(random)
+      const lost = Math.min(dieRoll, player.victoryPoints)
+      player.victoryPoints -= lost
+      newState.gameLog.push(`${player.name} rolls ${dieRoll} and loses ${lost} VP.`)
       return finishResolution()
     }
   }
@@ -879,6 +1030,123 @@ function sendPlayerToCamp(
   player.protectedFromAttacksIn = []
   if (loseTurn) {
     player.lostTurn = true
+  }
+}
+
+function startEventCreatureBattle(
+  state: GameState,
+  playerIndex: number,
+  creatureId: string,
+  rescueCardId?: 'evt_22',
+): void {
+  state.pendingCreatureAttack = { creatureId, playerIndex, ...(rescueCardId ? { rescueCardId } : {}) }
+  state.turnPhase = 'combat'
+  state.combatSubPhase = 'creatureRoll'
+  state.combatCreatureDieRoll = null
+}
+
+/** One Creature's battle strength in `hexId`: base (home if it lives there, §16.6) + one die. */
+function rollCreatureBattle(
+  state: GameState,
+  creatureId: CreatureId,
+  hexId: string,
+  random: RandomSource,
+): { base: number; roll: number; strength: number } {
+  const creature = CREATURES[creatureId]
+  const isHome = getCreatureHomeHex(state, creatureId) === hexId
+  const roll = rollSingleDie(random)
+  const base = calculateCreatureStrength(creature, 0, isHome)
+  return { base, roll, strength: base + roll }
+}
+
+/** "5 + 3 + 6 = 14" for a journal line. */
+function describeStrength(base: number, dice: number[]): string {
+  return `${[base, ...dice].join(' + ')} = ${dice.reduce((total, die) => total + die, base)}`
+}
+
+/** Two dice on the Creature Chart: 2-9 name a Creature, 10 is Indians or Apemen, 11-12 nothing. */
+function rollCreatureChart(random: RandomSource): {
+  roll: number
+  creatureId: CreatureId | null
+  indiansOrApemen: boolean
+} {
+  const [first, second] = rollDice(random)
+  const roll = first + second
+  return roll === 10
+    ? { roll, creatureId: null, indiansOrApemen: true }
+    : { roll, creatureId: getCreatureByDiceRoll(roll), indiansOrApemen: false }
+}
+
+/**
+ * Rule 16.7: on a Creature Chart 10 the roller picks the Indians or Apemen,
+ * unless allied with one of them, in which case the other one comes. An
+ * expedition allied with both cannot be attacked by either (§8.53).
+ */
+function chooseIndiansOrApemenForPlayer(
+  player: GameState['players'][number],
+): 'indians' | 'apemen' | 'choose' | null {
+  const alliedIndians = player.allies.includes('indianAlly')
+  const alliedApemen = player.allies.includes('apemenAlly')
+  if (alliedIndians && alliedApemen) return null
+  if (alliedIndians) return 'apemen'
+  if (alliedApemen) return 'indians'
+  return 'choose'
+}
+
+/**
+ * evt_26: the Creature attacking the Indians, rolled on the Creature Chart. A
+ * 10 can only be the Apemen, since the Indians are the ones under attack; 11-12
+ * means nothing attacks and the card has no effect.
+ */
+function rollIndiansAttacker(
+  state: GameState,
+  playerIndex: number,
+  random: RandomSource,
+): CreatureId | null {
+  const chart = rollCreatureChart(random)
+  const attacker = chart.indiansOrApemen ? 'apemen' : chart.creatureId
+  const name = state.players[playerIndex].name
+  state.gameLog.push(attacker
+    ? `${name} rolls ${chart.roll} on the Creature Chart: the ${CREATURES[attacker].name} attacks the Indians.`
+    : `${name} rolls ${chart.roll} on the Creature Chart: nothing attacks the Indians.`)
+  return attacker
+}
+
+/**
+ * Creatures the Primeval Struggle card (evt_01-03) can summon against the
+ * current attacker: any other Creature on the plateau within the card's range
+ * of the landmark that can enter it.
+ */
+export function getSummonableDefenders(
+  state: GameState,
+  playerIndex: number,
+  cardId: string,
+): CreatureId[] {
+  const card = getEventCard(cardId)
+  const attack = state.pendingCreatureAttack
+  if (card.effect.type !== 'summonDefenderCreature' || !attack) return []
+  const maxDistance = card.effect.maxDistance
+  const hexId = state.players[playerIndex].pawnHexId
+  return (Object.entries(state.creaturePositions) as Array<[CreatureId, string]>)
+    .filter(([creatureId, creatureHex]) => {
+      const distance = hexDistance(creatureHex, hexId)
+      return creatureId !== attack.creatureId &&
+        distance >= 0 && distance <= maxDistance &&
+        canCreatureEnterHex(creatureId, hexId)
+    })
+    .map(([creatureId]) => creatureId)
+}
+
+/** evt_22 after its battle (or Tool trade): grant the rescue on success, return the card otherwise. */
+export function settleIndianPrinceRescue(state: GameState, playerIndex: number, rescued: boolean): void {
+  const player = state.players[playerIndex]
+  if (rescued) {
+    grantAlly(player, 'indianAlly')
+    if (!player.escapeItems.includes('evt_22')) player.escapeItems.push('evt_22')
+    state.gameLog.push(`${player.name} rescues the Indian prince.`)
+  } else {
+    player.eventCards.push('evt_22')
+    state.gameLog.push(`${player.name} fails to rescue the Indian prince and keeps the card.`)
   }
 }
 
@@ -941,7 +1209,16 @@ export function canPlayEventCard(
 
   switch (card.effect.type) {
     case 'summonDefenderCreature':
-      return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
+      // "If you are attacked ... you may first summon": only against a Creature
+      // attack on this expedition, before the attacker's strength is rolled.
+      return (
+        isPlayerAtRequiredHex(state, player, card.effect.requiredHex) &&
+        state.turnPhase === 'combat' &&
+        state.combatSubPhase === 'creatureRoll' &&
+        state.pendingCreatureAttack?.playerIndex === playerIndex &&
+        !state.pendingCreatureAttack.rescueCardId &&
+        getSummonableDefenders(state, playerIndex, cardId).length > 0
+      )
     case 'adventureMoveBonus':
       return (
         state.turnPhase === 'adventure' &&
@@ -989,6 +1266,11 @@ export function canPlayEventCard(
       if (card.id === 'evt_22' && player.allies.includes('apemenAlly') && player.tools.length === 0) {
         return false
       }
+      // Fighting the Apemen for the prince is the expedition's attack this
+      // turn, so a failed rescue can't be retried until a later turn.
+      if (card.id === 'evt_22' && !player.allies.includes('apemenAlly') && state.hasDeclaredAttackThisTurn) {
+        return false
+      }
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
     case 'craftBattleBonus':
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex) && playerHasNoRifleAmmo(player)
@@ -1033,7 +1315,7 @@ function assertPlayableEventCard(
     case 'conditionalGainVP':
       throw new Error('Card requires completed adventures A and K in a Lakeshore hex')
     case 'summonDefenderCreature':
-      throw new Error('Card can only be played at the matching primeval struggle landmark')
+      throw new Error('Card can only be played at its landmark when a Creature attacks and another Creature is in range')
     case 'conditionalGainVPWithTool':
       throw new Error('Card requires the correct tool and a matching capture hex')
     case 'gainChosenToolAtHex':

@@ -24,6 +24,7 @@ import {
   playEventCard,
   playExperienceCard,
   resolvePendingEvent,
+  settleIndianPrinceRescue,
   type PendingEventResolutionAction,
 } from './cards'
 import {
@@ -430,6 +431,9 @@ export function advanceTurn(
         // Win or draw outside an adventure — end the turn.
         next.turnPhase = 'endTurn'
       }
+      if (next.pendingCreatureAttack.rescueCardId) {
+        settleIndianPrinceRescue(next, fightingPlayerIndex, next.lastCombatResult?.outcome === 'win')
+      }
       next.combatSubPhase = null
       next.combatResumePhase = null
       next.combatCreatureDieRoll = null
@@ -649,7 +653,7 @@ export function advanceTurn(
           random,
         ).state
       }
-      return resolvePendingEvent(next, action.action)
+      return resolvePendingEvent(next, action.action, random)
     }
 
     case 'playEventCard': {

@@ -205,3 +205,30 @@ describe('ActionPanel Climb a Tree', () => {
     expect(onResolveTrackAction).toHaveBeenCalledOnce()
   })
 })
+
+describe('ActionPanel Primeval Struggle result', () => {
+  it('shows a summoned Creature calling off the attack', () => {
+    const onContinueCombat = vi.fn()
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="combat"
+        combatSubPhase="result"
+        pendingCreatureAttack={{ creatureId: 'tyrannosaurus', playerIndex: 0 }}
+        lastCombatResult={{
+          outcome: 'draw',
+          creatureStrength: 7,
+          expeditionStrength: 0,
+          summonedDefender: { creatureId: 'stegosaurus', strength: 11 },
+        }}
+        onContinueCombat={onContinueCombat}
+      />,
+    )
+
+    expect(screen.getByText('Attack Called Off!')).toBeInTheDocument()
+    expect(screen.getByText('Stegosaurus: 11')).toBeInTheDocument()
+    expect(screen.getByText('Tyrannosaurus: 7')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(onContinueCombat).toHaveBeenCalledOnce()
+  })
+})
