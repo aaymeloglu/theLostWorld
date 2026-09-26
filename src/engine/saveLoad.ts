@@ -67,8 +67,34 @@ const TURN_PHASES: TurnPhase[] = [
   'endTurn',
 ]
 
-function getDefaultStorage(): StorageBackend {
-  return window.localStorage
+/** In-memory stand-in for when the browser blocks site storage. */
+export function createMemoryStorage(): StorageBackend {
+  const items = new Map<string, string>()
+  return {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => { items.set(key, value) },
+    removeItem: (key) => { items.delete(key) },
+  }
+}
+
+let memoryStorage: StorageBackend | null = null
+
+/**
+ * localStorage, or an in-memory fallback when reading it throws (e.g. a
+ * SecurityError with site data blocked). Saves then last only for the tab's
+ * lifetime, but the app still runs instead of rendering a blank page.
+ */
+export function getDefaultStorage(
+  getLocalStorage: () => Storage = () => window.localStorage,
+): StorageBackend {
+  try {
+    const storage = getLocalStorage()
+    storage.getItem(AUTOSAVE_KEY)
+    return storage
+  } catch {
+    memoryStorage ??= createMemoryStorage()
+    return memoryStorage
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -310,6 +336,14 @@ export function autoSave(state: GameState, storage: StorageBackend = getDefaultS
     storage.setItem(AUTOSAVE_KEY, JSON.stringify(savedGame))
   } catch {
     console.error('Failed to auto-save game state')
+  }
+}
+
+export function clearAutoSave(storage: StorageBackend = getDefaultStorage()): void {
+  try {
+    storage.removeItem(AUTOSAVE_KEY)
+  } catch {
+    console.error('Failed to clear the auto-save')
   }
 }
 

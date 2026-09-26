@@ -12,6 +12,8 @@ import {
   SAVE_SCHEMA_VERSION,
   loadAutoSaveResult,
   loadFromSlotResult,
+  clearAutoSave,
+  getDefaultStorage,
   type StorageBackend,
 } from '../saveLoad'
 import { createInitialGameState, type GameState } from '../gameState'
@@ -289,5 +291,39 @@ describe('Save/Load Engine', () => {
       saveToSlot(makeTestState(), 2, 'Test', storage)
       expect(hasSaveData(storage)).toBe(true)
     })
+  })
+})
+
+describe('blocked site storage', () => {
+  it('falls back to in-memory storage when localStorage access throws', () => {
+    const blocked = () => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+    const storage = getDefaultStorage(blocked)
+
+    expect(hasSaveData(storage)).toBe(false)
+    autoSave(createInitialGameState({ playerCount: 2, aiPlayers: [] }), storage)
+    expect(loadAutoSave(storage)?.players).toHaveLength(2)
+    // The same fallback is reused, so saves last for the whole session.
+    expect(getDefaultStorage(blocked)).toBe(storage)
+  })
+
+  it('uses localStorage when it is readable', () => {
+    const storage = createMockStorage()
+    expect(getDefaultStorage(() => storage as unknown as Storage)).toBe(storage)
+  })
+})
+
+describe('clearAutoSave', () => {
+  it('removes only the auto-save', () => {
+    const storage = createMockStorage()
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    autoSave(state, storage)
+    saveToSlot(state, 1, 'Keep me', storage)
+
+    clearAutoSave(storage)
+
+    expect(loadAutoSave(storage)).toBeNull()
+    expect(loadFromSlot(1, storage)).not.toBeNull()
   })
 })

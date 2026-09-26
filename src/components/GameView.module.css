@@ -134,10 +134,10 @@
 }
 
 .gameOverView {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
+  display: flex;
+  height: 100%;
   padding: 32px;
+  overflow-y: auto;
   color: var(--color-dark-brown);
   background:
     radial-gradient(circle at top, rgba(230, 198, 118, 0.28), transparent 48%),
@@ -146,6 +146,7 @@
 
 .gameOverCard {
   width: min(620px, 100%);
+  margin: auto;
   padding: 40px;
   text-align: center;
   background: rgba(250, 241, 219, 0.94);

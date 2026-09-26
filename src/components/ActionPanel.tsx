@@ -46,6 +46,8 @@ interface ActionPanelProps {
   onSolitaireCreatureChoice?: (choice: 'indians' | 'apemen') => void
   isClimbTree?: boolean
   climbTreePeek?: ClimbTreePeek | null
+  /** False once every Unexplored Site has been revealed. */
+  climbTreeHasTargets?: boolean
   trackSquareType?: MovementTrackSquareType
   pawnInCamp?: boolean
   isMoveCreature?: boolean
@@ -255,6 +257,7 @@ export function ActionPanel({
   onSolitaireCreatureChoice,
   isClimbTree,
   climbTreePeek,
+  climbTreeHasTargets = true,
   trackSquareType,
   pawnInCamp,
   isMoveCreature,
@@ -336,10 +339,19 @@ export function ActionPanel({
           )
         }
         if (isClimbTree) {
+          // Climbing is optional (§5.31), so the player can always move on —
+          // and must be able to once no Unexplored Sites remain.
           return (
-            <div className={styles.instruction}>
-              Select an unexplored tile on the map to peek at
-            </div>
+            <>
+              <div className={styles.instruction}>
+                {climbTreeHasTargets
+                  ? 'Select an unexplored tile on the map to peek at'
+                  : 'Every site has been explored — there is nothing left to see'}
+              </div>
+              <button className={styles.actionButton} onClick={onResolveTrackAction}>
+                {climbTreeHasTargets ? "Don't Peek" : 'Continue'}
+              </button>
+            </>
           )
         }
         if (pawnInCamp) {

@@ -170,3 +170,38 @@ describe('ActionPanel combat entry actions', () => {
     expect(onMoveCreatureAttack).toHaveBeenCalledWith(1, true)
   })
 })
+
+describe('ActionPanel Climb a Tree', () => {
+  it('lets the player decline to peek', () => {
+    const onResolveTrackAction = vi.fn()
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="resolveTrackAction"
+        isClimbTree
+        onResolveTrackAction={onResolveTrackAction}
+      />,
+    )
+
+    expect(screen.getByText(/select an unexplored tile/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: "Don't Peek" }))
+    expect(onResolveTrackAction).toHaveBeenCalledOnce()
+  })
+
+  it('offers a way on once every site has been explored', () => {
+    const onResolveTrackAction = vi.fn()
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="resolveTrackAction"
+        isClimbTree
+        climbTreeHasTargets={false}
+        onResolveTrackAction={onResolveTrackAction}
+      />,
+    )
+
+    expect(screen.getByText(/every site has been explored/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(onResolveTrackAction).toHaveBeenCalledOnce()
+  })
+})

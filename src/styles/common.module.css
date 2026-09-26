@@ -2,17 +2,25 @@
  * Shared styles composed into component CSS modules via `composes`.
  */
 
-/* Full-screen centered container with dark brown gradient background */
+/*
+ * Full-screen menu backdrop. The body never scrolls, so this screen does:
+ * `margin: auto` centres the card when it fits and, unlike flex centring,
+ * keeps its top reachable when a short viewport makes it overflow.
+ */
 .centeredScreen {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
+  height: 100%;
+  padding: 24px 12px;
+  overflow-y: auto;
   background:
     radial-gradient(circle at 50% 42%, rgba(201, 168, 76, 0.12), transparent 34%),
     repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 5px),
     linear-gradient(135deg, var(--color-dark-brown) 0%, #3d2b10 50%, var(--color-dark-brown) 100%);
   font-family: var(--font-body);
+}
+
+.centeredScreen > * {
+  margin: auto;
 }
 
 /* Parchment card with gold double border */
