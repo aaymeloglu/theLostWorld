@@ -232,3 +232,22 @@ describe('ActionPanel Primeval Struggle result', () => {
     expect(onContinueCombat).toHaveBeenCalledOnce()
   })
 })
+
+describe('ActionPanel Crevices Offer Refuge result', () => {
+  it('shows an avoided attack instead of a 0-0 draw', () => {
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="combat"
+        combatSubPhase="result"
+        pendingCreatureAttack={{ creatureId: 'tyrannosaurus', playerIndex: 0 }}
+        lastCombatResult={{ outcome: 'draw', creatureStrength: 0, expeditionStrength: 0, avoided: true }}
+        onContinueCombat={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('Attack Avoided!')).toBeInTheDocument()
+    expect(screen.getByText('The Tyrannosaurus cannot reach you in the crevices.')).toBeInTheDocument()
+    expect(screen.queryByText('Stand Your Ground!')).toBeNull()
+  })
+})

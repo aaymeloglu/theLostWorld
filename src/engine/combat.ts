@@ -278,9 +278,10 @@ export function resolveCombat(
     }
   }
 
-  if (
-    player.protectedFromAttacksIn.includes(player.pawnHexId)
-  ) {
+  // Saves from before evt_25 became a one-attack response hold a standing
+  // protection; honour it once, then clear it.
+  if (player.protectedFromAttacksIn.includes(player.pawnHexId)) {
+    player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter((hexId) => hexId !== player.pawnHexId)
     return {
       state: newState,
       outcome: 'draw',
