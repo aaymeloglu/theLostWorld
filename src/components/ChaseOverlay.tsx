@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { CREATURES, type CreatureId } from '../engine/creatures'
 import type { ChaseState, PlayerState } from '../engine/gameState'
-import { CHASE_TRACK_LENGTH, CHASE_SPECIAL_SPACES } from '../engine/combat'
+import {
+  CHASE_TRACK_LENGTH,
+  CHASE_SPECIAL_SPACES,
+  getChaseDropOptions,
+  type ChaseDropChoice,
+} from '../engine/combat'
+import { getExperienceCard } from '../engine/cards'
+import { TOOLS, type ToolId } from '../engine/tools'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
 import type { ChaseResult } from '../hooks/useGameController'
 import { ExperienceSpecialControls } from './ExperienceSpecialControls'
@@ -20,6 +27,8 @@ interface ChaseOverlayProps {
   ) => void
   onAutoResolve: () => void
   onDismissResult: () => void
+  /** The caught expedition's choice of what to abandon (§9.2). */
+  onAbandonItem: (choice: ChaseDropChoice) => void
 }
 
 export function ChaseOverlay({
@@ -29,6 +38,7 @@ export function ChaseOverlay({
   onRollChaseDice,
   onAutoResolve,
   onDismissResult,
+  onAbandonItem,
 }: ChaseOverlayProps) {
   const [rolls, setRolls] = useState<{
     expeditionDieRoll: number
@@ -113,6 +123,24 @@ export function ChaseOverlay({
           Expedition: space {chaseState.expeditionPosition} | {creature.name}: space {Math.max(0, chaseState.creaturePosition)}
         </div>
 
+        {chaseState.awaitingDrop && fleeingPlayer ? (
+          <div className={styles.dropChoice}>
+            <p className={styles.resultMessage}>
+              The {creature.name} catches up! Choose what to abandon.
+            </p>
+            <div className={styles.dropOptions}>
+              {getChaseDropOptions(fleeingPlayer).map((option) => (
+                <button
+                  key={option.kind === 'tool' ? `tool-${option.toolIndex}` : `card-${option.cardId}`}
+                  className={styles.dropButton}
+                  onClick={() => onAbandonItem(option)}
+                >
+                  {describeDrop(fleeingPlayer, option)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
         <div className={styles.actions}>
           <button
             className={styles.actionButton}
@@ -139,6 +167,7 @@ export function ChaseOverlay({
             Auto-Resolve
           </button>
         </div>
+        )}
         {rolls && (
           <div className={styles.roundInfo}>
             Rolled — Expedition: {rolls.expeditionDieRoll} | Creature: {rolls.creatureDieRoll}
@@ -156,4 +185,17 @@ export function ChaseOverlay({
       </div>
     </div>
   )
+}
+
+function describeDrop(player: PlayerState, option: ChaseDropChoice): string {
+  if (option.kind === 'experience') {
+    return `Experience: ${getExperienceCard(option.cardId).name}`
+  }
+  const toolId = player.tools[option.toolIndex]
+  if (toolId === 'rifle') {
+    const ordinal = player.tools.slice(0, option.toolIndex).filter((id) => id === 'rifle').length
+    const clips = player.rifleAmmo[ordinal] ?? 0
+    return `Rifle (${clips} ${clips === 1 ? 'clip' : 'clips'})`
+  }
+  return TOOLS[toolId as ToolId]?.name ?? toolId
 }

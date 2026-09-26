@@ -8,6 +8,8 @@ import {
   takeExpeditionCombatLoot,
   initializeChase,
   advanceChase,
+  abandonChaseItem,
+  getChaseDropOptions,
   getChaseEndReason,
   CHASE_SPECIAL_SPACES,
 } from '../combat'
@@ -815,7 +817,7 @@ describe('Chase Track', () => {
       expect(result.experienceDiscard).toEqual(expect.arrayContaining(['exp_01', 'exp_02']))
     })
 
-    it('drops a caught Rifle together with its ammunition', () => {
+    function caughtNextRoll(tools: string[], rifleAmmo: number[], experienceCards: string[] = []): GameState {
       const state = makeTestState()
       state.chaseState = {
         fleeingPlayerId: 0,
@@ -824,30 +826,57 @@ describe('Chase Track', () => {
         creaturePosition: 1,
       }
       state.turnPhase = 'chase'
-      state.players[0].tools = ['rifle', 'rifle', 'machete']
-      state.players[0].rifleAmmo = [2, 5]
+      state.players[0].tools = tools
+      state.players[0].rifleAmmo = rifleAmmo
+      state.players[0].experienceCards = experienceCards
+      // Expedition 2 + 1 = 3; creature 1 + 5 = 6 catches it.
+      return advanceChase(state, 1, 5)
+    }
 
-      const result = advanceChase(state, 1, 5)
-      const player = result.players[0]
+    it('waits for the owner to choose what to abandon (§9.2)', () => {
+      const caught = caughtNextRoll(['rifle', 'machete'], [5], ['exp_01'])
 
-      expect(player.tools).toEqual(['rifle', 'machete'])
-      expect(player.rifleAmmo).toEqual([5])
-      expect(result.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Rifle.')
+      expect(caught.chaseState?.awaitingDrop).toBe(true)
+      expect(caught.players[0].tools).toEqual(['rifle', 'machete'])
+      expect(caught.players[0].experienceCards).toEqual(['exp_01'])
+      expect(getChaseDropOptions(caught.players[0])).toEqual([
+        { kind: 'tool', toolIndex: 0 },
+        { kind: 'tool', toolIndex: 1 },
+        { kind: 'experience', cardId: 'exp_01' },
+      ])
+      expect(caught.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice must abandon a Tool or Experience Card.')
+      expect(() => advanceChase(caught, 1, 1)).toThrow('Choose what to abandon')
+
+      const dropped = abandonChaseItem(caught, { kind: 'tool', toolIndex: 1 })
+      expect(dropped.players[0].tools).toEqual(['rifle'])
+      expect(dropped.players[0].rifleAmmo).toEqual([5])
+      expect(dropped.chaseState?.awaitingDrop).toBe(false)
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Machete.')
+      expect(() => advanceChase(dropped, 1, 1)).not.toThrow()
+    })
+
+    it('discards an abandoned Experience Card without naming it in the journal', () => {
+      const caught = caughtNextRoll(['machete'], [], ['exp_01', 'exp_02'])
+      const dropped = abandonChaseItem(caught, { kind: 'experience', cardId: 'exp_02' })
+
+      expect(dropped.players[0].experienceCards).toEqual(['exp_01'])
+      expect(dropped.experienceDiscard).toContain('exp_02')
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice loses an Experience Card.')
+    })
+
+    it('drops a caught Rifle together with its ammunition', () => {
+      const caught = caughtNextRoll(['rifle', 'rifle', 'machete'], [2, 5])
+      const dropped = abandonChaseItem(caught, { kind: 'tool', toolIndex: 0 })
+
+      expect(dropped.players[0].tools).toEqual(['rifle', 'machete'])
+      expect(dropped.players[0].rifleAmmo).toEqual([5])
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Rifle.')
     })
 
     it('leaves no phantom Rifle to fire after the last one is dropped', () => {
-      const state = makeTestState()
-      state.chaseState = {
-        fleeingPlayerId: 0,
-        pursuingCreatureId: 'tyrannosaurus',
-        expeditionPosition: 2,
-        creaturePosition: 1,
-      }
-      state.turnPhase = 'chase'
-      state.players[0].tools = ['rifle', 'machete']
-      state.players[0].rifleAmmo = [5]
-
-      const caught = advanceChase(state, 1, 5)
+      const caught = caughtNextRoll(['rifle'], [5])
+      expect(caught.chaseState?.awaitingDrop).toBeFalsy() // one option: dropped at once
+      expect(caught.players[0].tools).toEqual([])
       expect(caught.players[0].rifleAmmo).toEqual([])
 
       expect(() => resolveCombat(
@@ -858,6 +887,20 @@ describe('Chase Track', () => {
         1,
         [6, 6],
       )).toThrow('Invalid Rifle declaration')
+    })
+
+    it('never abandons Escape items, and rejects items that are not options', () => {
+      const escapeOnly = caughtNextRoll(['rope', 'tarpaulin'], [])
+      expect(escapeOnly.players[0].tools).toEqual(['rope', 'tarpaulin'])
+      expect(escapeOnly.chaseState?.awaitingDrop).toBeFalsy()
+
+      const caught = caughtNextRoll(['rope', 'machete'], [], ['exp_01'])
+      expect(() => abandonChaseItem(caught, { kind: 'tool', toolIndex: 0 })).toThrow('cannot be abandoned')
+      expect(() => abandonChaseItem(caught, { kind: 'experience', cardId: 'exp_09' })).toThrow('cannot be abandoned')
+      expect(() => abandonChaseItem(
+        abandonChaseItem(caught, { kind: 'tool', toolIndex: 1 }),
+        { kind: 'experience', cardId: 'exp_01' },
+      )).toThrow('has not been caught')
     })
 
     it('discards a caught Experience Card instead of leaking it from the deck', () => {

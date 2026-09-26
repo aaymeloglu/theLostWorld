@@ -397,14 +397,24 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
 
   const autoResolveChase = useCallback(() => {
     setGameState((prev) => {
-      if (!prev || prev.gameOver || prev.turnPhase !== 'chase' || !prev.chaseState) return prev
+      if (
+        !prev || prev.gameOver || prev.turnPhase !== 'chase' ||
+        !prev.chaseState || prev.chaseState.awaitingDrop
+      ) return prev
       let current = prev
       let rounds = 0
       const maxRounds = 30
       let endingExpeditionRoll = 0
       let endingPrevPosition = prev.chaseState.expeditionPosition
       const pursuingCreatureId = prev.chaseState.pursuingCreatureId
-      while (current.turnPhase === 'chase' && current.chaseState && rounds < maxRounds) {
+      // Stops early when the expedition is caught with a choice of what to
+      // abandon (§9.2); the player picks, then can roll on or auto-resolve again.
+      while (
+        current.turnPhase === 'chase' &&
+        current.chaseState &&
+        !current.chaseState.awaitingDrop &&
+        rounds < maxRounds
+      ) {
         const expeditionDieRoll = rollSingleDie()
         const creatureDieRoll = rollSingleDie()
         endingPrevPosition = current.chaseState.expeditionPosition

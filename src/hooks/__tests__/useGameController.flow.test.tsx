@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode, type ReactNode } from 'react'
 import { AI_ACTION_DELAY_MS, useGameController } from '../useGameController'
 import { getNeighbors } from '../../engine/hexMap'
+import { createInitialGameState } from '../../engine/gameState'
 
 let diceRolls: Array<[number, number]> = []
 let singleDieRolls: number[] = []
@@ -32,6 +33,34 @@ describe('useGameController flow scenarios', () => {
       },
     })
     vi.restoreAllMocks()
+  })
+
+  it('stops auto-resolving a chase when the caught expedition must choose what to abandon', () => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'chase'
+    state.chaseState = {
+      fleeingPlayerId: 0,
+      pursuingCreatureId: 'tyrannosaurus',
+      expeditionPosition: 2,
+      creaturePosition: 1,
+    }
+    state.players[0].tools = ['rifle', 'machete']
+    state.players[0].rifleAmmo = [5]
+    // Expedition rolls 1 (to 3), creature rolls 5 (to 6): caught on the first round.
+    singleDieRolls = [1, 5]
+    const { result } = renderHook(() => useGameController())
+    act(() => result.current.loadGame(state))
+
+    act(() => result.current.autoResolveChase())
+
+    expect(result.current.gameState?.turnPhase).toBe('chase')
+    expect(result.current.gameState?.chaseState?.awaitingDrop).toBe(true)
+    expect(result.current.gameState?.players[0].tools).toEqual(['rifle', 'machete'])
+    expect(result.current.chaseResult).toBeNull()
+
+    act(() => result.current.dispatch({ type: 'abandonChaseItem', choice: { kind: 'tool', toolIndex: 1 } }))
+    expect(result.current.gameState?.players[0].tools).toEqual(['rifle'])
+    expect(result.current.gameState?.chaseState?.awaitingDrop).toBe(false)
   })
 
   it('schedules one readable AI action at a time under StrictMode', () => {

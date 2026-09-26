@@ -14,11 +14,11 @@ import type { GameState, PlayerState } from './gameState'
 import tileData from './tiles.json'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { TOOLS, type ToolId } from './tools'
-import type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
+import type { ChaseDropChoice, ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 import { consumeAllyUse } from './allies'
 import { removeToolOrVP } from './losses'
 
-export type { ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
+export type { ChaseDropChoice, ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -666,6 +666,9 @@ export function advanceChase(
   const newState = structuredClone(state)
   const chase = newState.chaseState!
   const player = newState.players[chase.fleeingPlayerId]
+  if (chase.awaitingDrop) {
+    throw new Error('Choose what to abandon before fleeing further')
+  }
 
   // 1. Move expedition
   chase.expeditionPosition += expeditionDieRoll
@@ -698,32 +701,77 @@ export function advanceChase(
     chase.creaturePosition = chase.expeditionPosition
 
     // Rule 9.2: the caught Expedition abandons one Tool or Experience Card (never
-    // an Event Card or Escape item); with neither, it forfeits 1 VP. Log every
-    // outcome and send caught Experience Cards to the discard pile so the deck is
-    // conserved through reshuffles (#51).
+    // an Event Card or Escape item) of the owner's choice; with neither, it
+    // forfeits 1 VP. With more than one option the chase waits for the choice.
     const creatureName = CREATURES[chase.pursuingCreatureId as CreatureId]?.name ?? 'The creature'
-    const loseableToolIdx = player.tools.findIndex(
-      (t) => t !== 'rope' && t !== 'tarpaulin', // not escape items
-    )
+    const options = getChaseDropOptions(player)
 
-    if (loseableToolIdx !== -1) {
-      // Through the shared loss helper so a dropped Rifle takes its ammunition
-      // with it; a raw splice left a fireable "phantom" Rifle behind.
-      const lost = removeToolOrVP(player, undefined, loseableToolIdx)
-      const lostName = lost.kind === 'tool' ? TOOLS[lost.toolId as ToolId]?.name ?? lost.toolId : 'a Tool'
-      newState.gameLog.push(`${creatureName} catches up — ${player.name} drops the ${lostName}.`)
-    } else if (player.experienceCards.length > 0) {
-      const lost = player.experienceCards.shift()!
-      newState.experienceDiscard.push(lost)
-      newState.gameLog.push(`${creatureName} catches up — ${player.name} loses an Experience Card.`)
-    } else {
-      // No loseable items — lose 1 VP (min 0)
+    if (options.length === 0) {
       player.victoryPoints = Math.max(0, player.victoryPoints - 1)
       newState.gameLog.push(`${creatureName} catches up — ${player.name} loses 1 VP.`)
+    } else if (options.length === 1) {
+      dropChaseItem(newState, chase.fleeingPlayerId, options[0], creatureName)
+    } else {
+      chase.awaitingDrop = true
+      newState.gameLog.push(`${creatureName} catches up — ${player.name} must abandon a Tool or Experience Card.`)
     }
   }
 
   return newState
+}
+
+/** The Tools and Experience Cards a caught expedition may abandon (§9.2). */
+export function getChaseDropOptions(player: PlayerState): ChaseDropChoice[] {
+  return [
+    ...player.tools.flatMap((toolId, toolIndex): ChaseDropChoice[] =>
+      // Rope and Tarpaulin serve as Escape items, which are never abandoned.
+      toolId === 'rope' || toolId === 'tarpaulin' ? [] : [{ kind: 'tool', toolIndex }]),
+    ...player.experienceCards.map((cardId): ChaseDropChoice => ({ kind: 'experience', cardId })),
+  ]
+}
+
+/** The owner of a caught expedition picks what to abandon; the chase then continues. */
+export function abandonChaseItem(state: GameState, choice: ChaseDropChoice): GameState {
+  const chase = state.chaseState
+  if (!chase?.awaitingDrop) {
+    throw new Error('The expedition has not been caught')
+  }
+  const player = state.players[chase.fleeingPlayerId]
+  const isOption = getChaseDropOptions(player).some((option) =>
+    option.kind === choice.kind &&
+    (option.kind === 'tool'
+      ? option.toolIndex === (choice as { toolIndex: number }).toolIndex
+      : option.cardId === (choice as { cardId: string }).cardId))
+  if (!isOption) {
+    throw new Error('That item cannot be abandoned')
+  }
+
+  const newState = structuredClone(state)
+  newState.chaseState!.awaitingDrop = false
+  const creatureName = CREATURES[chase.pursuingCreatureId as CreatureId]?.name ?? 'The creature'
+  dropChaseItem(newState, chase.fleeingPlayerId, choice, creatureName)
+  return newState
+}
+
+function dropChaseItem(
+  state: GameState,
+  playerIndex: number,
+  choice: ChaseDropChoice,
+  creatureName: string,
+): void {
+  const player = state.players[playerIndex]
+  if (choice.kind === 'tool') {
+    // Through the shared loss helper so a dropped Rifle takes its ammunition with it.
+    const lost = removeToolOrVP(player, undefined, choice.toolIndex)
+    const lostName = lost.kind === 'tool' ? TOOLS[lost.toolId as ToolId]?.name ?? lost.toolId : 'a Tool'
+    state.gameLog.push(`${creatureName} catches up — ${player.name} drops the ${lostName}.`)
+  } else {
+    // Discarded, not destroyed, so the deck is conserved through reshuffles (#51).
+    player.experienceCards.splice(player.experienceCards.indexOf(choice.cardId), 1)
+    state.experienceDiscard.push(choice.cardId)
+    // Experience Cards are hidden: the journal only says one was lost.
+    state.gameLog.push(`${creatureName} catches up — ${player.name} loses an Experience Card.`)
+  }
 }
 
 /**

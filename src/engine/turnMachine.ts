@@ -28,6 +28,7 @@ import {
   type PendingEventResolutionAction,
 } from './cards'
 import {
+  abandonChaseItem,
   advanceChase as advanceChaseEngine,
   assertValidExpeditionWeapons,
   canDeclareExpeditionAttack,
@@ -46,7 +47,7 @@ import { resolveTrackAction as resolveTrackSquare, type TrackActionChoice } from
 import type { RandomSource } from './utils'
 import { getInteractionPlayerIndex } from './interaction'
 import { calculateTrackMovement } from './movement'
-import type { ExperienceSpecialPlay } from './combatTypes'
+import type { ChaseDropChoice, ExperienceSpecialPlay } from './combatTypes'
 import { getSquare } from './board'
 import {
   applyTradeInPlace,
@@ -91,6 +92,7 @@ export type TurnAction =
     experienceSpecial?: ExperienceSpecialPlay
   }
   | { type: 'continueCombat' }
+  | { type: 'abandonChaseItem'; choice: ChaseDropChoice }
   | { type: 'declareExpeditionAttack'; defenderIndex: number }
   | { type: 'selectExpeditionAttackerWeapons'; weaponChoices: WeaponChoice[] }
   | {
@@ -126,6 +128,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   revealCreatureStrength: ['combat'],
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
+  abandonChaseItem: ['chase'],
   continueCombat: ['combat'],
   declareExpeditionAttack: ['endTurn'],
   selectExpeditionAttackerWeapons: ['combat'],
@@ -687,6 +690,9 @@ export function advanceTurn(
       )
       return afterChase
     }
+
+    case 'abandonChaseItem':
+      return abandonChaseItem(next, action.choice)
 
     case 'endAdventure': {
       const adventureId = player.currentAdventure

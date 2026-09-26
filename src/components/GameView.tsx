@@ -481,6 +481,7 @@ export function GameView({
           onRollChaseDice={onRollChaseDice}
           onAutoResolve={onAutoResolveChase}
           onDismissResult={onDismissChaseResult}
+          onAbandonItem={(choice) => onDispatch({ type: 'abandonChaseItem', choice })}
         />
       )}
 
