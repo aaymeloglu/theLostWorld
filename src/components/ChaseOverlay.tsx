@@ -8,7 +8,7 @@ import {
   type ChaseDropChoice,
 } from '../engine/combat'
 import { getExperienceCard } from '../engine/cards'
-import { TOOLS, type ToolId } from '../engine/tools'
+import { getToolLotAt } from '../engine/tools'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
 import type { ChaseResult } from '../hooks/useGameController'
 import { ExperienceSpecialControls } from './ExperienceSpecialControls'
@@ -197,5 +197,5 @@ function describeDrop(player: PlayerState, option: ChaseDropChoice): string {
     const clips = player.rifleAmmo[ordinal] ?? 0
     return `Rifle (${clips} ${clips === 1 ? 'clip' : 'clips'})`
   }
-  return TOOLS[toolId as ToolId]?.name ?? toolId
+  return getToolLotAt(player.tools, option.toolIndex)?.label ?? toolId
 }

@@ -263,6 +263,65 @@ export function expandToolMarker(markerId: ToolId): ToolId[] {
   return partner ? [markerId, partner] : [markerId]
 }
 
+/**
+ * One Tool unit as the rules count it. A combined marker (Food Stores &
+ * Flashlight, Hose & Protective Clothing) is a single Tool (§2.61), so its two
+ * halves are lost, stolen, looted, and traded together. `anchorIndex` is the
+ * index used to name the lot.
+ */
+export interface ToolLot {
+  anchorIndex: number
+  indices: number[]
+  toolIds: ToolId[]
+  label: string
+}
+
+/** Group a tool list into lots, pairing each combined-marker half with a partner. */
+export function groupToolLots(tools: readonly string[]): ToolLot[] {
+  const claimed = new Set<number>()
+  const lots: ToolLot[] = []
+  tools.forEach((toolId, index) => {
+    if (claimed.has(index)) return
+    claimed.add(index)
+    const indices = [index]
+    const partnerId = TOOLS[toolId as ToolId]?.setWith
+    if (partnerId) {
+      const partnerIndex = tools.findIndex(
+        (candidate, i) => candidate === partnerId && !claimed.has(i),
+      )
+      if (partnerIndex >= 0) {
+        claimed.add(partnerIndex)
+        indices.push(partnerIndex)
+      }
+    }
+    const toolIds = indices.map((i) => tools[i] as ToolId)
+    lots.push({
+      anchorIndex: index,
+      indices,
+      toolIds,
+      label: toolIds.map((id) => TOOLS[id]?.name ?? id).join(' & '),
+    })
+  })
+  return lots
+}
+
+/** The lot that contains the tool at `index`, if any. */
+export function getToolLotAt(tools: readonly string[], index: number): ToolLot | undefined {
+  return groupToolLots(tools).find((lot) => lot.indices.includes(index))
+}
+
+/**
+ * Remove the lot containing `tools[index]` and return its tools. For moving
+ * non-weapon Tools between expeditions; losses go through `removeToolOrVP`,
+ * which also keeps Rifle ammunition in step.
+ */
+export function spliceToolLot(tools: string[], index: number): ToolId[] {
+  const lot = getToolLotAt(tools, index)
+  if (!lot) return []
+  for (const i of [...lot.indices].sort((a, b) => b - a)) tools.splice(i, 1)
+  return lot.toolIds
+}
+
 /** Return the label printed on a physical marker. */
 export function getToolMarkerName(markerId: ToolId): string {
   const tool = TOOLS[markerId]

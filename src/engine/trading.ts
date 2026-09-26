@@ -12,7 +12,7 @@
 
 import type { GameState, PlayerState } from './gameState'
 import { getEscapeItemName, MAX_EXPERIENCE_HAND_SIZE } from './cards'
-import { TOOLS, type ToolId } from './tools'
+import { groupToolLots, type ToolId, type ToolLot } from './tools'
 
 /** What the proposer hands over. Tools are identified by lot anchor index. */
 export interface TradeGive {
@@ -40,44 +40,11 @@ export interface PendingTrade extends TradeOffer {
   proposerIndex: number
 }
 
-/**
- * One tradeable Tool unit. A combined marker (Food Stores & Flashlight,
- * Hose & Protective Clothing) counts as a single Tool, so both halves travel
- * together. `anchorIndex` is the index offers use to name the lot.
- */
-export interface ToolLot {
-  anchorIndex: number
-  indices: number[]
-  toolIds: ToolId[]
-  label: string
-}
+export type { ToolLot } from './tools'
 
+/** One tradeable Tool unit per lot: combined markers travel together (§2.61). */
 export function getToolLots(player: PlayerState): ToolLot[] {
-  const claimed = new Set<number>()
-  const lots: ToolLot[] = []
-  player.tools.forEach((toolId, index) => {
-    if (claimed.has(index)) return
-    claimed.add(index)
-    const indices = [index]
-    const partnerId = TOOLS[toolId as ToolId]?.setWith
-    if (partnerId) {
-      const partnerIndex = player.tools.findIndex(
-        (candidate, i) => candidate === partnerId && !claimed.has(i),
-      )
-      if (partnerIndex >= 0) {
-        claimed.add(partnerIndex)
-        indices.push(partnerIndex)
-      }
-    }
-    const toolIds = indices.map((i) => player.tools[i] as ToolId)
-    lots.push({
-      anchorIndex: index,
-      indices,
-      toolIds,
-      label: toolIds.map((id) => TOOLS[id]?.name ?? id).join(' & '),
-    })
-  })
-  return lots
+  return groupToolLots(player.tools)
 }
 
 /** Whether the current player may open a new trade offer right now. */

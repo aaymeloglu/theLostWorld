@@ -495,6 +495,20 @@ describe('resolveExpeditionCombat', () => {
     ])
   })
 
+  it('loots a combined marker whole (§2.61)', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, { tools: ['net'] })
+    state = equipPlayer(state, 1, { tools: ['protectiveClothing', 'camera', 'hose'] })
+
+    expect(getExpeditionCombatLootOptions(state, 1)).toEqual([
+      { type: 'nonWeaponTool', itemId: 'protectiveClothing' },
+      { type: 'nonWeaponTool', itemId: 'camera' },
+    ])
+    const looted = takeExpeditionCombatLoot(state, 0, 1, { type: 'nonWeaponTool', itemId: 'protectiveClothing' })
+    expect(looted.players[0].tools).toEqual(['net', 'protectiveClothing', 'hose'])
+    expect(looted.players[1].tools).toEqual(['camera'])
+  })
+
   it('rejects hidden Event Cards and weapons as loot', () => {
     let state = makeTestState()
     state = equipPlayer(state, 1, {
@@ -887,6 +901,18 @@ describe('Chase Track', () => {
         1,
         [6, 6],
       )).toThrow('Invalid Rifle declaration')
+    })
+
+    it('offers and abandons a combined marker as one Tool (§2.61)', () => {
+      const caught = caughtNextRoll(['foodStores', 'camera', 'flashlight'], [])
+      expect(getChaseDropOptions(caught.players[0])).toEqual([
+        { kind: 'tool', toolIndex: 0 },
+        { kind: 'tool', toolIndex: 1 },
+      ])
+
+      const dropped = abandonChaseItem(caught, { kind: 'tool', toolIndex: 0 })
+      expect(dropped.players[0].tools).toEqual(['camera'])
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Food Stores & Flashlight.')
     })
 
     it('never abandons Escape items, and rejects items that are not options', () => {

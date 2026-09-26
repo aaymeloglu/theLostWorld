@@ -11,7 +11,7 @@ import type { GameState, PendingEventResolution, TurnPhase } from './gameState'
 import eventCardsData from './eventCards.json'
 import { calculateCreatureStrength, getCreatureHomeHex, initializeChase, returnCreatureHome } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
-import { expandToolMarker, SELECTABLE_TOOLS, type ToolId } from './tools'
+import { expandToolMarker, SELECTABLE_TOOLS, spliceToolLot, type ToolId } from './tools'
 import { removeToolOrEndSolitaire, removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
@@ -704,7 +704,7 @@ export function resolvePendingEvent(
         return finishResolution()
       }
 
-      player.tools.splice(toolIdx, 1)
+      removeToolOrVP(player, undefined, toolIdx)
       return finishResolution()
     }
 
@@ -823,8 +823,8 @@ export function resolvePendingEvent(
         if (toolIdx === -1) {
           throw new Error(`Target does not have non-weapon tool ${action.stolenToolId}`)
         }
-        const [toolId] = target.tools.splice(toolIdx, 1)
-        player.tools.push(toolId)
+        // A combined marker is stolen whole (§2.61).
+        player.tools.push(...spliceToolLot(target.tools, toolIdx))
       }
 
       const vpRoll = rollSingleDie(random)

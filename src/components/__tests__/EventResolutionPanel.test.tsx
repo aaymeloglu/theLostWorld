@@ -131,3 +131,17 @@ describe('EventResolutionPanel never asks the player for a roll or an outcome', 
     expect(onResolve).toHaveBeenCalledWith({ type: 'resolveRescueIndianPrince', choice: 'battleApemen' })
   })
 })
+
+describe('EventResolutionPanel combined markers', () => {
+  it('offers a combined marker as one Tool', () => {
+    const state = withPendingEvent({ kind: 'loseNonWeaponTool', cardId: 'evt_15', playerIndex: 0 })
+    state.players[0].tools = ['hose', 'camera', 'protectiveClothing', 'rifle']
+    const onResolve = vi.fn()
+    render(<EventResolutionPanel gameState={state} onResolve={onResolve} />)
+
+    expect(screen.getAllByRole('button', { name: /^Lose / }).map((button) => button.textContent))
+      .toEqual(['Lose Hose & Protective Clothing', 'Lose Camera'])
+    fireEvent.click(screen.getByRole('button', { name: 'Lose Hose & Protective Clothing' }))
+    expect(onResolve).toHaveBeenCalledWith({ type: 'resolveLoseNonWeaponTool', toolId: 'hose' })
+  })
+})

@@ -297,8 +297,8 @@ export function resolvePendingAdventure(
       if (player.tools[itemIndex] !== action.itemId) {
         throw new Error(`Player does not have tool ${action.itemId}`)
       }
-      removeToolOrEndSolitaire(next, resolution.playerIndex, action.itemId, itemIndex)
-      next.gameLog.push(`${player.name} chooses to lose ${action.itemId}.`)
+      const lost = removeToolOrEndSolitaire(next, resolution.playerIndex, action.itemId, itemIndex)
+      next.gameLog.push(`${player.name} chooses to lose ${lost.kind === 'tool' ? `the ${lost.label}` : action.itemId}.`)
     } else {
       const cardIndex = action.itemIndex ?? player.experienceCards.indexOf(action.itemId)
       if (cardIndex === -1) {

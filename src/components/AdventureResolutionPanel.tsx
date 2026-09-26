@@ -2,7 +2,7 @@ import type { GameState } from '../engine/gameState'
 import type { PendingAdventureResolutionAction } from '../engine/adventures'
 import { getAdventure } from '../engine/adventureData'
 import { getExperienceCard } from '../engine/cards'
-import { TOOLS, type ToolId } from '../engine/tools'
+import { groupToolLots } from '../engine/tools'
 import styles from './AdventureResolutionPanel.module.css'
 
 interface AdventureResolutionPanelProps {
@@ -37,14 +37,15 @@ export function AdventureResolutionPanel({
 
         {resolution.kind === 'loseAdventureItem' ? (
           <div className={styles.choices}>
-            {resolution.itemTypes.includes('tool') && player.tools.map((toolId, index) => (
-              <button key={`tool-${toolId}-${index}`} onClick={() => onResolve({
+            {/* One choice per Tool: a combined marker is one Tool (§2.61). */}
+            {resolution.itemTypes.includes('tool') && groupToolLots(player.tools).map((lot) => (
+              <button key={`tool-${lot.anchorIndex}`} onClick={() => onResolve({
                 type: 'resolveAdventureItemLoss',
                 itemType: 'tool',
-                itemId: toolId,
-                itemIndex: index,
+                itemId: lot.toolIds[0],
+                itemIndex: lot.anchorIndex,
               })}>
-                Lose {TOOLS[toolId as ToolId]?.name ?? toolId}
+                Lose {lot.label}
               </button>
             ))}
             {resolution.itemTypes.includes('experienceCard') && player.experienceCards.map((cardId, index) => (
