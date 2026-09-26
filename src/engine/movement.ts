@@ -44,13 +44,6 @@ export function canPassCorner(
   return player.victoryPoints >= corner.vpRequired
 }
 
-function isInitialDepartureFromStart(state: GameState, playerIndex: number): boolean {
-  const player = state.players[playerIndex]
-  return player.movementTrackPosition === 0
-    && state.turnNumber === 1
-    && player.cornersUnlocked.length === 0
-}
-
 /**
  * Simulate stepping along the track, handling corner reversal logic.
  * Returns the path of squares traversed (not including the starting square).
@@ -85,14 +78,21 @@ export function calculateTrackMovement(
       && player.victoryPoints >= corner.vpRequired
   }
 
-  // If the player is already standing on a corner they can't pass,
-  // they must reverse immediately (they landed here on a previous turn).
-  // Exception: the Start square's VP gate only applies when wrapping around
-  // the board, not when departing it at game start.
+  // The stored direction already reflects any bounce made when the figure
+  // arrived here, so it is kept as-is with one exception: a figure that landed
+  // on the next corner with enough VP to pass it, then lost VP before moving
+  // on, must now reverse. A figure standing on Start or on a corner it has
+  // already passed while facing forward got there by bouncing off it moving
+  // backward; turning it around again would carry it back past that wall onto
+  // an earlier side, or wrap it from Start onto the final side.
   const currentSquare = getSquare(current)
-  if (currentSquare.isStart && isInitialDepartureFromStart(state, playerIndex)) {
-    direction = 1
-  } else if (currentSquare.isCorner && direction === 1 && !canPass(current)) {
+  if (
+    direction === 1
+    && currentSquare.isCorner
+    && !currentSquare.isStart
+    && !passedCorners.has(current)
+    && player.victoryPoints < currentSquare.vpRequired
+  ) {
     direction = -1
   }
 
