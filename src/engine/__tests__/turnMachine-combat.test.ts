@@ -80,6 +80,50 @@ describe('resolveCombat action', () => {
     expect(next.experienceDiscard).toContain('exp_01')
   })
 
+  it('lets an Add card push a high roll past 6 without failing dice validation', () => {
+    const state = combatReadyState()
+    state.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: 0 }
+    state.combatCreatureDieRoll = 1
+    state.players[0].experienceCards = ['exp_01']
+
+    const next = advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [{ type: 'rifle', rifleIndex: 0 }],
+      expeditionDieRolls: [5, 6],
+      experienceSpecial: { cardId: 'exp_01' },
+    })
+
+    // 5 + 6 + 3 (Jungle Path) = 14 against Tyrannosaurus 8 + 1 = 9.
+    expect(next.lastCombatResult).toMatchObject({ outcome: 'win', expeditionStrength: 14 })
+  })
+
+  it('rejects a second Fight once the battle is resolved', () => {
+    const afterFight = advanceTurn(combatReadyState(), {
+      type: 'resolveCombat',
+      weaponChoices: [{ type: 'rifle', rifleIndex: 0 }],
+      expeditionDieRolls: [1, 1],
+    })
+
+    expect(() => advanceTurn(afterFight, {
+      type: 'resolveCombat',
+      weaponChoices: [{ type: 'rifle', rifleIndex: 0 }],
+      expeditionDieRolls: [6, 6],
+    })).toThrow(/not awaiting weapons/i)
+    expect(afterFight.players[0].rifleAmmo).toEqual([4])
+  })
+
+  it('rejects a Fight before the creature has rolled for strength', () => {
+    const state = combatReadyState()
+    state.combatSubPhase = 'creatureRoll'
+    state.combatCreatureDieRoll = null
+
+    expect(() => advanceTurn(state, {
+      type: 'resolveCombat',
+      weaponChoices: [],
+      expeditionDieRolls: [6],
+    })).toThrow(/not awaiting weapons/i)
+  })
+
   it('rejects resolveCombat in wrong phase', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     state.turnPhase = 'rollDice'
@@ -160,6 +204,30 @@ describe('continueCombat action', () => {
     const afterContinue = advanceTurn(afterFight, { type: 'continueCombat' })
     expect(afterContinue.turnPhase).toBe('chase')
     expect(afterContinue.chaseState).not.toBeNull()
+  })
+})
+
+describe('continueCombat sub-phase guard', () => {
+  it('cannot skip a battle that has not been fought', () => {
+    const state = combatReadyState()
+    state.combatSubPhase = 'creatureRoll'
+    state.combatCreatureDieRoll = null
+
+    expect(() => advanceTurn(state, { type: 'continueCombat' })).toThrow(/result is not ready/i)
+    expect(() => advanceTurn(combatReadyState(), { type: 'continueCombat' }))
+      .toThrow(/result is not ready/i)
+  })
+
+  it('cannot end an expedition battle', () => {
+    let state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'endTurn'
+    for (const player of state.players) {
+      player.pawnHexId = 'pinnacle'
+      player.pawnInCamp = false
+    }
+    state = advanceTurn(state, { type: 'declareExpeditionAttack', defenderIndex: 1 })
+
+    expect(() => advanceTurn(state, { type: 'continueCombat' })).toThrow(/result is not ready/i)
   })
 })
 

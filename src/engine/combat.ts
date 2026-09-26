@@ -246,6 +246,9 @@ export function revealCreatureStrength(state: GameState, dieRoll: number): GameS
 
 /**
  * Resolve combat between an expedition and a creature.
+ *
+ * `expeditionStrengthBonus` is added to the strength total, not to a die, so an
+ * "Add" Experience Card can push a 5 past 6 without failing dice validation.
  */
 export function resolveCombat(
   state: GameState,
@@ -254,6 +257,7 @@ export function resolveCombat(
   weaponChoices: WeaponChoice[],
   creatureDieRoll: number,
   expeditionDieRolls: number[],
+  expeditionStrengthBonus = 0,
 ): CombatResult {
   const creature = CREATURES[attackingCreatureId as CreatureId]
   let newState = structuredClone(state)
@@ -310,7 +314,8 @@ export function resolveCombat(
   const isHome = isCreatureAtHome(state, attackingCreatureId)
   const creatureStrength = calculateCreatureStrength(creature, creatureDieRoll, isHome)
   assertValidCombatDice(expeditionDieRolls, weaponChoices)
-  const expeditionStrength = calculateExpeditionStrength(player, expeditionDieRolls, weaponChoices)
+  const expeditionStrength =
+    calculateExpeditionStrength(player, expeditionDieRolls, weaponChoices) + expeditionStrengthBonus
 
   // Consume ammo/weapons
   consumeWeapons(player, weaponChoices)
@@ -352,7 +357,8 @@ export function resolveCombat(
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve combat between two expeditions.
+ * Resolve combat between two expeditions. Strength bonuses (from "Add"
+ * Experience Cards) are added to each side's total, not to a die.
  */
 export function resolveExpeditionCombat(
   state: GameState,
@@ -362,6 +368,8 @@ export function resolveExpeditionCombat(
   defenderWeapons: WeaponChoice[],
   attackerDice: number[],
   defenderDice: number[],
+  attackerStrengthBonus = 0,
+  defenderStrengthBonus = 0,
 ): ExpeditionCombatResult {
   const newState = structuredClone(state)
   const attacker = newState.players[attackerIndex]
@@ -371,8 +379,10 @@ export function resolveExpeditionCombat(
   assertValidCombatDice(attackerDice, attackerWeapons)
   assertValidCombatDice(defenderDice, defenderWeapons)
 
-  const attackerStrength = calculateExpeditionStrength(attacker, attackerDice, attackerWeapons)
-  const defenderStrength = calculateExpeditionStrength(defender, defenderDice, defenderWeapons)
+  const attackerStrength =
+    calculateExpeditionStrength(attacker, attackerDice, attackerWeapons) + attackerStrengthBonus
+  const defenderStrength =
+    calculateExpeditionStrength(defender, defenderDice, defenderWeapons) + defenderStrengthBonus
 
   // Consume ammo
   consumeWeapons(attacker, attackerWeapons)

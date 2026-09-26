@@ -283,8 +283,7 @@ export function chooseAIAction(
   if (!player) return null
 
   const playableEventCard = player.eventCards.find((cardId) =>
-    canPlayEventCardNow(state, playerIndex, cardId) &&
-    canAIResolveEventCard(state, playerIndex, cardId),
+    canPlayEventCardNow(state, playerIndex, cardId),
   )
   if (playableEventCard) {
     return { type: 'playEventCard', cardId: playableEventCard, playerIndex }
@@ -416,17 +415,6 @@ export function chooseAIAction(
     default:
       return null
   }
-}
-
-/** Avoid playing an optional card if its resulting choice has no legal AI resolution. */
-function canAIResolveEventCard(
-  state: GameState,
-  playerIndex: number,
-  cardId: string,
-): boolean {
-  if (cardId !== 'evt_22') return true
-  const player = state.players[playerIndex]
-  return !player.allies.includes('apemenAlly') || player.tools.length > 0
 }
 
 function choosePendingEventAction(
@@ -605,6 +593,37 @@ function chooseCombatAction(
     default:
       return null
   }
+}
+
+/** Dry-run `action`: the engine's rejection message, or null if it would be accepted. */
+export function getAIActionRejection(state: GameState, action: TurnAction): string | null {
+  try {
+    advanceTurn(state, action)
+    return null
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e)
+  }
+}
+
+const FALLBACK_ATTEMPTS = 8
+
+/**
+ * Recovery when an AI's planned action is missing or would be rejected: ask a
+ * synchronous fallback (RandomAI) for an action the engine accepts. Without
+ * this, a rejected AI action leaves the game waiting on a seat that never
+ * * moves again.
+ */
+export function chooseFallbackAIAction(
+  state: GameState,
+  fallback: AIDecision,
+  random: RandomSource = Math.random,
+): TurnAction | null {
+  for (let attempt = 0; attempt < FALLBACK_ATTEMPTS; attempt++) {
+    const action = chooseAIAction(state, fallback, random)
+    if (!action || isPromiseLike(action)) return null
+    if (getAIActionRejection(state, action) === null) return action
+  }
+  return null
 }
 
 const MAX_AI_TURN_STEPS = 128

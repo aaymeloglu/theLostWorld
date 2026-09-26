@@ -1121,14 +1121,57 @@ describe('playEventCard', () => {
       pawnInCamp: false,
       allies: ['apemenAlly'],
       allyUses: { indianAlly: 0, apemenAlly: 3 },
-      tools: [],
+      tools: ['shovel'],
     })
 
     const pending = playEventCard(state, 0, 'evt_22')
     expect(() => resolvePendingEvent(pending, {
       type: 'resolveRescueIndianPrince',
       outcome: 'win',
+      tradedToolId: 'camera',
     })).toThrow('A Tool must be traded')
+  })
+
+  it('cannot play evt_22 as an Apemen ally with no Tool to trade', () => {
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_22'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+      allies: ['apemenAlly'],
+      allyUses: { indianAlly: 0, apemenAlly: 3 },
+      tools: [],
+    })
+
+    expect(canPlayEventCard(state, 0, 'evt_22')).toBe(false)
+  })
+
+  it('lets an Apemen ally abandon an unaffordable evt_22 rescue and keep the card', () => {
+    // Saves made before the play check can already hold this pending rescue.
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = withPlayerCards(state, 0, {
+      eventCards: [],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+      allies: ['apemenAlly'],
+      allyUses: { indianAlly: 0, apemenAlly: 3 },
+      tools: [],
+    })
+    state = {
+      ...state,
+      turnPhase: 'resolveEvent',
+      pendingEventResumePhase: 'endTurn',
+      pendingEventResolution: { kind: 'rescueIndianPrince', cardId: 'evt_22', playerIndex: 0 },
+    }
+
+    const result = resolvePendingEvent(state, { type: 'resolveRescueIndianPrince', outcome: 'lose' })
+
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.turnPhase).toBe('endTurn')
+    expect(result.players[0].eventCards).toEqual(['evt_22'])
+    expect(result.players[0].allies).not.toContain('indianAlly')
   })
 
   it('stores two Bamboo Brake bow uses when evt_28 is played in the Bamboo Brake with no rifle ammunition', () => {

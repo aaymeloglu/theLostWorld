@@ -208,6 +208,35 @@ describe('missing combat routes', () => {
     expect(state.turnPhase).toBe('endTurn')
   })
 
+  it('lets an Add card push an expedition battle roll past 6', () => {
+    let state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.turnPhase = 'endTurn'
+    for (const player of state.players) {
+      player.pawnHexId = 'pinnacle'
+      player.pawnInCamp = false
+    }
+    state.players[0].experienceCards = ['exp_01']
+    state.players[1].experienceCards = ['exp_04']
+
+    state = advanceTurn(state, { type: 'declareExpeditionAttack', defenderIndex: 1 })
+    state = advanceTurn(state, { type: 'selectExpeditionAttackerWeapons', weaponChoices: [] })
+    state = advanceTurn(state, {
+      type: 'resolveExpeditionCombat',
+      defenderWeapons: [],
+      attackerDice: [5],
+      defenderDice: [6],
+      attackerExperienceSpecial: { cardId: 'exp_01' },
+      defenderExperienceSpecial: { cardId: 'exp_04' },
+    })
+
+    // 5 + 3 (Jungle Path) against 6 + 2 (Cave Discovery): a draw at 8.
+    expect(state.pendingExpeditionCombat?.result).toMatchObject({
+      outcome: 'draw',
+      attackerStrength: 8,
+      defenderStrength: 8,
+    })
+  })
+
   it('applies each expedition\'s declared Experience Card special to battle', () => {
     let state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     state.turnPhase = 'endTurn'

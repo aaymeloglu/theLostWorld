@@ -347,6 +347,11 @@ export function advanceTurn(
     case 'resolveCombat': {
       const attack = next.pendingCreatureAttack
       if (!attack) throw new Error('No pending creature attack')
+      // A second Fight (e.g. a double-click) must not re-roll a resolved battle,
+      // and the creature's strength roll has to come first.
+      if (next.combatSubPhase !== 'weaponSelect' || next.combatCreatureDieRoll === null) {
+        throw new Error('Creature combat is not awaiting weapons')
+      }
       const combatState = structuredClone(next)
       const expeditionSpecial = applyExperienceCardSpecialInPlace(
         combatState,
@@ -360,10 +365,9 @@ export function advanceTurn(
         attack.creatureId,
         attack.playerIndex,
         action.weaponChoices,
-        state.combatCreatureDieRoll!,
-        expeditionSpecial.bonus > 0
-          ? [expeditionSpecial.rolls[0] + expeditionSpecial.bonus, ...expeditionSpecial.rolls.slice(1)]
-          : expeditionSpecial.rolls,
+        next.combatCreatureDieRoll,
+        expeditionSpecial.rolls,
+        expeditionSpecial.bonus,
       )
       const afterCombat = result.state
       if (isSevenOrDoubles(expeditionSpecial.rolls)) {
@@ -398,6 +402,13 @@ export function advanceTurn(
 
     case 'continueCombat': {
       // Player has seen the combat result, now transition appropriately
+      if (
+        !next.pendingCreatureAttack ||
+        next.combatSubPhase !== 'result' ||
+        next.pendingExpeditionCombat
+      ) {
+        throw new Error('Creature combat result is not ready')
+      }
       const fightingPlayerIndex = next.pendingCreatureAttack?.playerIndex ?? next.currentPlayerIndex
       const fightingPlayer = next.players[fightingPlayerIndex]
       if (next.lastCombatResult?.outcome === 'lose') {
@@ -488,12 +499,10 @@ export function advanceTurn(
         combat.defenderIndex,
         combat.attackerWeapons,
         action.defenderWeapons,
-        attackerSpecial.bonus > 0
-          ? [attackerSpecial.rolls[0] + attackerSpecial.bonus, ...attackerSpecial.rolls.slice(1)]
-          : attackerSpecial.rolls,
-        defenderSpecial.bonus > 0
-          ? [defenderSpecial.rolls[0] + defenderSpecial.bonus, ...defenderSpecial.rolls.slice(1)]
-          : defenderSpecial.rolls,
+        attackerSpecial.rolls,
+        defenderSpecial.rolls,
+        attackerSpecial.bonus,
+        defenderSpecial.bonus,
       )
       const resolvedState = resolution.state
       if (
