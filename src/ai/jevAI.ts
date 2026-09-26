@@ -361,7 +361,7 @@ export class JevAI implements AIDecision {
     }
     if (hasAllies) {
       nouls.commitAllies = {
-        instructions: 'The expedition should commit its allies to this battle (each ally adds one die but is lost afterwards).',
+        instructions: 'The expedition should commit an ally to this battle (it adds one die and has limited uses).',
       }
     }
 
@@ -386,8 +386,9 @@ export class JevAI implements AIDecision {
         return [{ type: 'gasBomb' }]
       }
       if (hasAllies && (answers.commitAllies ?? 0) >= 0.5) {
-        player.allies.forEach((_, i) => choices.push({ type: 'ally', allyIndex: i }))
-        this.note(`commits allies to the fight (${pct(answers.commitAllies)})`)
+        // Rule 8.53: at most one Allies weapon per battle.
+        choices.push({ type: 'ally', allyIndex: 0 })
+        this.note(`commits an ally to the fight (${pct(answers.commitAllies)})`)
       } else {
         this.note(`fights with ${choices.length ? `${choices.length} rifle(s)` : 'bare hands'}`)
       }

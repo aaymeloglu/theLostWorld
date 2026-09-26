@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   RandomAI,
   chooseAIAction,
+  chooseFallbackAIAction,
   executeAITurn,
+  getAIActionRejection,
   isCurrentPlayerAI,
   isInteractionPlayerAI,
 } from '../aiPlayer'
@@ -566,5 +568,27 @@ describe('executeAITurn', () => {
     expect(state.winnerId).not.toBeNull()
     expect(state.turnNumber).toBeGreaterThan(20)
     expect(completedTurns).toBeLessThan(1_000)
+  })
+})
+
+describe('AI action recovery', () => {
+  function rollDiceState(): GameState {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    return state
+  }
+
+  it('reports the engine rejection for an illegal action without applying it', () => {
+    const state = rollDiceState()
+    expect(getAIActionRejection(state, { type: 'endTurn' })).toMatch(/Invalid action "endTurn"/)
+    expect(getAIActionRejection(state, { type: 'rollDice', diceRoll: [3, 4] })).toBeNull()
+    expect(state.turnPhase).toBe('rollDice')
+  })
+
+  it('finds a legal fallback action for an AI seat', () => {
+    const state = rollDiceState()
+    const action = chooseFallbackAIAction(state, new RandomAI(() => 0.3), () => 0.3)
+    expect(action).not.toBeNull()
+    expect(getAIActionRejection(state, action!)).toBeNull()
   })
 })

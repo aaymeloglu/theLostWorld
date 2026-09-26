@@ -79,6 +79,46 @@ describe('useGameController with an injected AI', () => {
     expect(window.localStorage.getItem('lost-world-autosave')).toContain('"currentPlayerIndex":1')
   })
 
+  it('recovers when the AI plans an action the engine rejects', async () => {
+    // Like JevAI committing two Allies: the engine throws, and without a
+    // fallback the AI seat would never act again.
+    const ai = new SlowAI(() => 0.5)
+    ai.chooseTrackMove = () => -1
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { result } = renderHook(() => useGameController({ ai, aiActionDelayMs: 0 }))
+
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [0], playerNames: ['Bot', 'Human'] })
+    })
+
+    await waitFor(() => {
+      expect(result.current.gameState?.currentPlayerIndex).toBe(1)
+    }, { timeout: 4000 })
+    expect(warn).toHaveBeenCalledWith('AI action rejected, using fallback:', expect.any(String), expect.anything())
+    warn.mockRestore()
+  })
+
+  it('recovers when an async AI decision rejects', async () => {
+    const ai = new SlowAI(() => 0.5)
+    ai.chooseHexMove = async () => {
+      throw new Error('Jev unavailable')
+    }
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { result } = renderHook(() => useGameController({ ai, aiActionDelayMs: 0 }))
+
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [0], playerNames: ['Bot', 'Human'] })
+    })
+
+    await waitFor(() => {
+      expect(result.current.gameState?.currentPlayerIndex).toBe(1)
+    }, { timeout: 4000 })
+    expect(result.current.aiThinking).toBe(false)
+    error.mockRestore()
+    warn.mockRestore()
+  })
+
   it('defaults to RandomAI when no AI is supplied', async () => {
     const { result } = renderHook(() => useGameController({ aiActionDelayMs: 0 }))
     act(() => {

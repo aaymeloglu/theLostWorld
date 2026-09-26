@@ -24,7 +24,14 @@ import {
 import { rollSingleDie } from '../engine/dice'
 import { getExperienceCard } from '../engine/cards'
 import type { ExperienceSpecialIntent, ExperienceSpecialPlay } from '../engine/combatTypes'
-import { chooseAIAction, isInteractionPlayerAI, RandomAI, type AIDecision } from '../ai/aiPlayer'
+import {
+  chooseAIAction,
+  chooseFallbackAIAction,
+  getAIActionRejection,
+  isInteractionPlayerAI,
+  RandomAI,
+  type AIDecision,
+} from '../ai/aiPlayer'
 
 export const AI_ACTION_DELAY_MS = 400
 
@@ -96,6 +103,8 @@ export interface GameControllerOptions {
 export function useGameController(options: GameControllerOptions = {}): GameController {
   const { aiActionDelayMs = AI_ACTION_DELAY_MS } = options
   const ai = useMemo<AIDecision>(() => options.ai ?? new RandomAI(), [options.ai])
+  // Plays for an AI seat whose own decision is missing or rejected by the engine.
+  const fallbackAI = useMemo(() => new RandomAI(), [])
   const [gameState, setGameState] = useState<GameState | null>(null)
   const [aiThinking, setAiThinking] = useState(false)
   const [revealEvent, setRevealEvent] = useState<RevealEvent | null>(null)
@@ -120,6 +129,25 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
     setRevealEvent(null)
     setChaseResult(null)
     setGameState(state)
+  }, [])
+
+  const showRulesError = useCallback((description: string) => {
+    const event: RevealEvent = {
+      id: revealEventId.current,
+      title: 'Action failed',
+      description,
+      eyebrow: 'Rules Error',
+      variant: 'event-bad',
+    }
+    revealEventId.current += 1
+    setRevealEvent(event)
+    if (revealEventTimer.current !== null) {
+      window.clearTimeout(revealEventTimer.current)
+    }
+    revealEventTimer.current = window.setTimeout(() => {
+      setRevealEvent((current) => (current?.id === event.id ? null : current))
+      revealEventTimer.current = null
+    }, 5000)
   }, [])
 
   const dispatch = useCallback((action: TurnAction, logLines?: string[]) => {
@@ -202,26 +230,11 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
         return next
       } catch (e) {
         console.error('Action failed:', e)
-        const event: RevealEvent = {
-          id: revealEventId.current,
-          title: 'Action failed',
-          description: e instanceof Error ? e.message : 'The action could not be completed.',
-          eyebrow: 'Rules Error',
-          variant: 'event-bad',
-        }
-        revealEventId.current += 1
-        setRevealEvent(event)
-        if (revealEventTimer.current !== null) {
-          window.clearTimeout(revealEventTimer.current)
-        }
-        revealEventTimer.current = window.setTimeout(() => {
-          setRevealEvent((current) => (current?.id === event.id ? null : current))
-          revealEventTimer.current = null
-        }, 5000)
+        showRulesError(e instanceof Error ? e.message : 'The action could not be completed.')
         return prev
       }
     })
-  }, [])
+  }, [showRulesError])
 
   useEffect(() => {
     const generation = ++aiGeneration.current
@@ -238,16 +251,41 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
       if (aiGeneration.current !== generation) return
 
       const random = Math.random
-      const planned = chooseAIAction(gameState, ai, random)
       const apply = (action: TurnAction | null) => {
         if (aiGeneration.current !== generation) return
-        if (action) dispatch(action, ai.drainNotes?.())
+        const notes = ai.drainNotes?.() ?? []
+        const rejection = action ? getAIActionRejection(gameState, action) : 'no action chosen'
+        if (rejection === null) {
+          dispatch(action!, notes)
+          return
+        }
+        // A rejected or missing AI action must never leave the seat idle: the
+        // game would wait on it forever. Discard its notes (they describe the
+        // rejected plan) and play a legal fallback move instead.
+        console.warn('AI action rejected, using fallback:', rejection, action)
+        const fallback = chooseFallbackAIAction(gameState, fallbackAI, random)
+        if (fallback) {
+          dispatch(fallback)
+          return
+        }
+        console.error('AI has no legal action in phase', gameState.turnPhase)
+        showRulesError('The computer player could not find a legal move.')
+      }
+      let planned: ReturnType<typeof chooseAIAction>
+      try {
+        planned = chooseAIAction(gameState, ai, random)
+      } catch (e) {
+        console.error('AI decision failed:', e)
+        planned = null
       }
       if (planned instanceof Promise) {
         // Async AI (e.g. Jev): show the thinking indicator while it decides.
         setAiThinking(true)
         planned
-          .then(apply, (e: unknown) => console.error('AI decision failed:', e))
+          .then(apply, (e: unknown) => {
+            console.error('AI decision failed:', e)
+            apply(null)
+          })
           .finally(() => {
             if (aiGeneration.current === generation) setAiThinking(false)
           })
@@ -262,7 +300,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
         aiActionTimer.current = null
       }
     }
-  }, [ai, dispatch, gameState, aiActionDelayMs])
+  }, [ai, fallbackAI, dispatch, gameState, aiActionDelayMs, showRulesError])
 
   const materializeExperienceSpecial = useCallback((
     intent?: ExperienceSpecialIntent | null,
