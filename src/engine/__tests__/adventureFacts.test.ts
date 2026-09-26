@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { getAdventure } from '../adventureData'
+import { ADVENTURES, getAdventure } from '../adventureData'
+import { TOOLS, type ToolId } from '../tools'
 
 describe('Adventure source facts', () => {
   it('Adventure A frame 1 preserves the source text and battle target', () => {
@@ -224,5 +225,32 @@ describe('Adventure source facts', () => {
     expect(frame.effects).toContainEqual({
       type: 'completeAdventure',
     })
+  })
+})
+
+describe('Adventure Tool checks', () => {
+  it('check the Tool that each frame prints', () => {
+    const mismatches: string[] = []
+    const visit = (value: unknown, frameText: string, where: string) => {
+      if (Array.isArray(value)) {
+        value.forEach((item) => visit(item, frameText, where))
+      } else if (value && typeof value === 'object') {
+        const record = value as Record<string, unknown>
+        if (record.type === 'conditionalTool') {
+          const name = TOOLS[record.requiredTool as ToolId]?.name ?? String(record.requiredTool)
+          if (!frameText.toLowerCase().includes(name.toLowerCase())) {
+            mismatches.push(`${where} checks ${name}: "${frameText}"`)
+          }
+        }
+        Object.values(record).forEach((child) => visit(child, frameText, where))
+      }
+    }
+    for (const adventure of Object.values(ADVENTURES)) {
+      for (const frame of adventure.frames) {
+        visit(frame.effects, frame.description, `${adventure.id}${frame.number}`)
+      }
+    }
+
+    expect(mismatches).toEqual([])
   })
 })

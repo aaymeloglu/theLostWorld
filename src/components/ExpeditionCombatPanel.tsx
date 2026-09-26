@@ -297,11 +297,13 @@ export function ExpeditionCombatPanel({
     <section className={styles.container} aria-label="Expedition combat result">
       <div className={styles.content}>
         <strong className={styles.outcome}>
-          {result?.outcome === 'draw'
-            ? 'The battle is a draw'
-            : `${gameState.players[result?.winnerIndex ?? combat.attackerIndex].name} wins`}
+          {result?.avoided
+            ? `${defender.name} takes refuge in the crevices`
+            : result?.outcome === 'draw'
+              ? 'The battle is a draw'
+              : `${gameState.players[result?.winnerIndex ?? combat.attackerIndex].name} wins`}
         </strong>
-        {result && (
+        {result && !result.avoided && (
           <div className={styles.strengths}>
             <span>{attacker.name}: {result.attackerStrength}</span>
             <span>vs</span>

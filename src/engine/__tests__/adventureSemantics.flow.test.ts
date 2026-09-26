@@ -52,6 +52,23 @@ describe('remaining Adventure semantics through advanceTurn', () => {
     expect(withMachete.players[0].adventureMoveRequirement).toBeNull()
   })
 
+  it.each([6, 11])('keeps a Protective Cage holder in the Pterodactyl Rookery at J%d', (frameNumber) => {
+    const withCage = advanceTurn(
+      beforeFrame('J', frameNumber, { tools: ['protectiveCage'] }),
+      { type: 'rollAdventureDie', dieRoll: 1 },
+    )
+    expect(withCage.players[0].currentAdventure).toBe('J')
+    expect(withCage.players[0].currentAdventureFrame).toBe(frameNumber)
+    expect(withCage.turnPhase).toBe('adventure')
+
+    // The Hose & Protective Clothing set is not a Protective Cage.
+    const withClothing = advanceTurn(
+      beforeFrame('J', frameNumber, { tools: ['hose', 'protectiveClothing'] }),
+      { type: 'rollAdventureDie', dieRoll: 1 },
+    )
+    expect(withClothing.turnPhase).toBe('adventureEnd')
+  })
+
   it('moves backward by the next roll and exits when that movement passes frame 1', () => {
     let state = advanceTurn(
       beforeFrame('G', 6),

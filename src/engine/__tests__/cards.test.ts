@@ -844,19 +844,72 @@ describe('playEventCard', () => {
     )
   })
 
-  it('applies Rocky Tract attack protection when evt_25 is played there', () => {
+  it('plays evt_25 only to avoid an attack in progress in the Rocky Tract', () => {
     let state = makeTestState()
-    state = withPlayerCards(state, 0, {
-      eventCards: ['evt_25'],
-      pawnHexId: 'rockyTract',
-      pawnInCamp: false,
+    state = withPlayerCards(state, 0, { eventCards: ['evt_25'], pawnHexId: 'rockyTract', pawnInCamp: false })
+
+    expect(canPlayEventCard(state, 0, 'evt_25')).toBe(false)
+    const attacked: GameState = {
+      ...state,
+      turnPhase: 'combat',
+      combatSubPhase: 'creatureRoll',
+      pendingCreatureAttack: { creatureId: 'tyrannosaurus', playerIndex: 0 },
+    }
+    expect(canPlayEventCard(attacked, 0, 'evt_25')).toBe(true)
+    expect(canPlayEventCard({ ...attacked, combatSubPhase: 'result' }, 0, 'evt_25')).toBe(false)
+    expect(canPlayEventCard(
+      { ...attacked, pendingCreatureAttack: { creatureId: 'apemen', playerIndex: 0, rescueCardId: 'evt_22' } },
+      0,
+      'evt_25',
+    )).toBe(false)
+    expect(canPlayEventCard(
+      withPlayerCards(attacked, 0, { pawnHexId: 'marsh' }),
+      0,
+      'evt_25',
+    )).toBe(false)
+  })
+
+  it('avoids just the attack evt_25 is played against', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { eventCards: ['evt_25'], pawnHexId: 'rockyTract', pawnInCamp: false })
+    state = {
+      ...state,
+      turnPhase: 'combat',
+      combatSubPhase: 'weaponSelect',
+      combatCreatureDieRoll: 4,
+      pendingCreatureAttack: { creatureId: 'tyrannosaurus', playerIndex: 0 },
+    }
+
+    const avoided = playEventCard(state, 0, 'evt_25')
+    expect(avoided.combatSubPhase).toBe('result')
+    expect(avoided.lastCombatResult).toMatchObject({ outcome: 'draw', avoided: true })
+    expect(avoided.players[0].protectedFromAttacksIn).toEqual([])
+    expect(avoided.eventDiscard).toContain('evt_25')
+
+    // The next attack in the Rocky Tract is fought as normal.
+    const nextAttack = advanceTurn(
+      { ...advanceTurn(avoided, { type: 'continueCombat' }), turnPhase: 'combat', combatSubPhase: 'weaponSelect', combatCreatureDieRoll: 6, pendingCreatureAttack: { creatureId: 'tyrannosaurus', playerIndex: 0 } },
+      { type: 'resolveCombat', weaponChoices: [], expeditionDieRolls: [1] },
+    )
+    expect(nextAttack.lastCombatResult?.outcome).toBe('lose')
+  })
+
+  it('avoids an attack by another expedition with evt_25', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { pawnHexId: 'rockyTract', pawnInCamp: false })
+    state = withPlayerCards(state, 1, { eventCards: ['evt_25'], pawnHexId: 'rockyTract', pawnInCamp: false })
+    state = { ...state, turnPhase: 'endTurn' }
+    state = advanceTurn(state, { type: 'declareExpeditionAttack', defenderIndex: 1 })
+    state = advanceTurn(state, { type: 'selectExpeditionAttackerWeapons', weaponChoices: [] })
+
+    const avoided = advanceTurn(state, { type: 'playEventCard', cardId: 'evt_25', playerIndex: 1 })
+    expect(avoided.pendingExpeditionCombat).toMatchObject({
+      subPhase: 'result',
+      result: { outcome: 'draw', winnerIndex: null, loserIndex: null, avoided: true },
     })
-
-    const result = playEventCard(state, 0, 'evt_25')
-
-    expect(result.players[0].eventCards).not.toContain('evt_25')
-    expect(result.players[0].protectedFromAttacksIn).toContain('rockyTract')
-    expect(result.eventDiscard).toContain('evt_25')
+    const after = advanceTurn(avoided, { type: 'continueExpeditionCombat' })
+    expect(after.pendingExpeditionCombat).toBeNull()
+    expect(after.players[1].pawnHexId).toBe('rockyTract')
   })
 
   it('only allows evt_08 while in the Lava Pit adventure', () => {

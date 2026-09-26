@@ -176,4 +176,22 @@ describe('ExpeditionCombatPanel', () => {
     expect(screen.getByText('Alice: 6')).toBeInTheDocument()
     expect(screen.getByText('Bob: 1')).toBeInTheDocument()
   })
+
+  it('reports an attack avoided with Crevices Offer Refuge instead of a 0-0 draw', () => {
+    const state = combatState('result')
+    state.pendingExpeditionCombat!.result = {
+      outcome: 'draw',
+      attackerStrength: 0,
+      defenderStrength: 0,
+      winnerIndex: null,
+      loserIndex: null,
+      avoided: true,
+    }
+
+    render(<ExpeditionCombatPanel gameState={state} {...noops} />)
+
+    expect(screen.getByText('Bob takes refuge in the crevices')).toBeInTheDocument()
+    expect(screen.queryByText('The battle is a draw')).toBeNull()
+    expect(screen.queryByText('Alice: 0')).toBeNull()
+  })
 })

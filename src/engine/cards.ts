@@ -1165,6 +1165,54 @@ function playerHasNoRifleAmmo(player: GameState['players'][number]): boolean {
   return player.rifleAmmo.length === 0 || player.rifleAmmo.every((ammo) => ammo <= 0)
 }
 
+/**
+ * Whether a Creature or rival expedition is attacking this expedition and the
+ * battle has not been fought yet. A battle the expedition started itself (the
+ * evt_22 rescue) is not an attack on it.
+ */
+function isAttackPending(state: GameState, playerIndex: number): boolean {
+  const attack = state.pendingCreatureAttack
+  if (
+    state.turnPhase === 'combat' &&
+    attack?.playerIndex === playerIndex &&
+    !attack.rescueCardId &&
+    (state.combatSubPhase === 'creatureRoll' || state.combatSubPhase === 'weaponSelect')
+  ) {
+    return true
+  }
+  const combat = state.pendingExpeditionCombat
+  return combat?.defenderIndex === playerIndex &&
+    (combat.subPhase === 'attackerWeapons' || combat.subPhase === 'defenderWeapons')
+}
+
+/** evt_25: the pending attack is called off; the battle goes to its result as a no-contest. */
+function avoidPendingAttack(state: GameState, playerIndex: number): void {
+  const player = state.players[playerIndex]
+  const attack = state.pendingCreatureAttack
+  if (attack?.playerIndex === playerIndex && state.turnPhase === 'combat') {
+    state.combatSubPhase = 'result'
+    state.lastCombatResult = { outcome: 'draw', creatureStrength: 0, expeditionStrength: 0, avoided: true }
+    const creatureName = CREATURES[attack.creatureId as CreatureId]?.name ?? 'The creature'
+    state.gameLog.push(`${player.name} takes refuge in the crevices; the ${creatureName} cannot reach them.`)
+    return
+  }
+  const combat = state.pendingExpeditionCombat
+  if (combat?.defenderIndex === playerIndex) {
+    combat.subPhase = 'result'
+    combat.result = {
+      outcome: 'draw',
+      attackerStrength: 0,
+      defenderStrength: 0,
+      winnerIndex: null,
+      loserIndex: null,
+      avoided: true,
+    }
+    state.gameLog.push(
+      `${player.name} takes refuge in the crevices; ${state.players[combat.attackerIndex].name} cannot reach them.`,
+    )
+  }
+}
+
 function isPlayerAtRequiredHex(state: GameState, player: GameState['players'][number], requiredHex: string): boolean {
   return player.pawnHexId === requiredHex || state.revealedHexes[player.pawnHexId] === requiredHex
 }
@@ -1275,7 +1323,9 @@ export function canPlayEventCard(
     case 'craftBattleBonus':
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex) && playerHasNoRifleAmmo(player)
     case 'avoidAttackWhileInRegion':
-      return player.pawnHexId === card.effect.regionHex
+      // "Play this card to avoid any attack while in the Rocky Tract hex": a
+      // response to one attack in progress, not a standing immunity.
+      return player.pawnHexId === card.effect.regionHex && isAttackPending(state, playerIndex)
     default:
       return true
   }
@@ -1337,7 +1387,7 @@ function assertPlayableEventCard(
     case 'craftBattleBonus':
       throw new Error('Card can only be played in Bamboo Brake with no rifle ammunition')
     case 'avoidAttackWhileInRegion':
-      throw new Error('Card can only be played in Rocky Tract')
+      throw new Error('Card can only be played in Rocky Tract while the expedition is under attack')
     default:
       throw new Error(`Card ${card.id} cannot be played in the current state`)
   }
@@ -1672,9 +1722,7 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       }
       break
     case 'avoidAttackWhileInRegion':
-      if (!player.protectedFromAttacksIn.includes(card.effect.regionHex)) {
-        player.protectedFromAttacksIn.push(card.effect.regionHex)
-      }
+      avoidPendingAttack(state, playerIndex)
       break
     case 'craftBattleBonus':
       player.craftedBattleBonus = {

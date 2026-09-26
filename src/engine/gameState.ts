@@ -222,6 +222,8 @@ export interface GameState {
     expeditionStrength: number
     /** Primeval Struggle (evt_01-03): a summoned Creature fought the attacker instead of the Expedition. */
     summonedDefender?: { creatureId: string; strength: number }
+    /** Crevices Offer Refuge (evt_25): the attack was avoided without a battle. */
+    avoided?: boolean
   } | null
   pendingExpeditionCombat: PendingExpeditionCombat | null
   pendingTrade: PendingTrade | null  // open §11 trade offer awaiting the partner's answer

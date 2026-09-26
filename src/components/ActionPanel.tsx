@@ -491,6 +491,20 @@ export function ActionPanel({
           )
         }
 
+        if (combatSubPhase === 'result' && lastCombatResult?.avoided) {
+          return (
+            <div className={styles.combatPanel}>
+              <div className={styles.outcomeDraw}>Attack Avoided!</div>
+              <div className={styles.combatStrength}>
+                <span>The {creature.name} cannot reach you in the crevices.</span>
+              </div>
+              <button className={styles.actionButton} onClick={onContinueCombat}>
+                Continue
+              </button>
+            </div>
+          )
+        }
+
         if (combatSubPhase === 'result' && lastCombatResult?.summonedDefender) {
           const summoned = lastCombatResult.summonedDefender
           return (

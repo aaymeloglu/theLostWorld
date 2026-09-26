@@ -114,19 +114,18 @@ describe('missing combat routes', () => {
       cardId: 'evt_25',
       playerIndex: 1,
     })
-    expect(state.players[1].protectedFromAttacksIn).toContain('rockyTract')
-    state.combatCreatureDieRoll = 6
-    state.combatSubPhase = 'weaponSelect'
-    state = advanceTurn(state, {
-      type: 'resolveCombat',
-      weaponChoices: [],
-      expeditionDieRolls: [1],
-    })
+    // The Ankylosaurus attack is called off without a battle.
+    expect(state.combatSubPhase).toBe('result')
     expect(state.lastCombatResult).toEqual({
       outcome: 'draw',
       creatureStrength: 0,
       expeditionStrength: 0,
+      avoided: true,
     })
+    expect(state.players[1].protectedFromAttacksIn).toEqual([])
+    state = advanceTurn(state, { type: 'continueCombat' })
+    expect(state.turnPhase).toBe('moveOnPlateau')
+    expect(state.pendingCreatureAttack).toBeNull()
   })
 
   it('rejects a creature attack unless the target expedition is in its final hex', () => {

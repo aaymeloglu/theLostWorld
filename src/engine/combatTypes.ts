@@ -36,5 +36,7 @@ export interface PendingExpeditionCombat {
     defenderStrength: number
     winnerIndex: number | null
     loserIndex: number | null
+    /** Crevices Offer Refuge (evt_25): the defender avoided the attack. */
+    avoided?: boolean
   } | null
 }

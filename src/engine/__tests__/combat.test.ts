@@ -479,6 +479,16 @@ describe('resolveExpeditionCombat', () => {
     ).toThrow(/gas bomb/i)
   })
 
+  it('honours an old standing evt_25 protection once, then clears it', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 0, { pawnHexId: 'rockyTract', pawnInCamp: false, protectedFromAttacksIn: ['rockyTract'] })
+
+    const first = resolveCombat(state, 'tyrannosaurus', 0, [], 6, [1])
+    expect(first.attackAvoided).toBe(true)
+    expect(first.state.players[0].protectedFromAttacksIn).toEqual([])
+    expect(resolveCombat(first.state, 'tyrannosaurus', 0, [], 6, [1]).outcome).toBe('lose')
+  })
+
   it('offers only Experience Cards, non-weapon Tools, and declared escape Event Cards as loot', () => {
     let state = makeTestState()
     state = equipPlayer(state, 1, {
