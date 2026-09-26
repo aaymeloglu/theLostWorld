@@ -4,6 +4,7 @@ import {
   getEscapeItemName,
   getEventCard,
   getExperienceCard,
+  getSummonableDefenders,
   type PendingEventResolutionAction,
 } from '../engine/cards'
 import { CREATURES } from '../engine/creatures'
@@ -16,13 +17,11 @@ interface EventResolutionPanelProps {
   onResolve: (action: PendingEventResolutionAction) => void
 }
 
-type RecordedOutcome = 'win' | 'tie' | 'lose'
-
 export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPanelProps) {
   const resolution = gameState.pendingEventResolution
-  const [outcome, setOutcome] = useState<RecordedOutcome>('win')
-  const [vpRoll, setVpRoll] = useState(1)
   const [selectedHexes, setSelectedHexes] = useState<string[]>([])
+  const [rifleChoice, setRifleChoice] = useState<number | null>(null)
+  const [lostToolChoice, setLostToolChoice] = useState<ToolId | null>(null)
 
   if (!resolution) return null
 
@@ -32,16 +31,24 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
     toolId !== 'rifle' && toolId !== 'gasBomb',
   )
 
-  const outcomePicker = (
+  // Rifles with a clip left, for the cards that let the expedition add one die.
+  const loadedRifles = player.rifleAmmo.flatMap((ammo, index) => (ammo > 0 ? [index] : []))
+  const rifleIndex = rifleChoice !== null && loadedRifles.includes(rifleChoice)
+    ? rifleChoice
+    : loadedRifles[0]
+  const riflePicker = loadedRifles.length > 1 && (
     <label className={styles.field}>
-      Recorded battle outcome
-      <select value={outcome} onChange={(event) => setOutcome(event.target.value as RecordedOutcome)}>
-        <option value="win">Win</option>
-        <option value="tie">Tie</option>
-        <option value="lose">Loss</option>
+      Rifle to fire
+      <select value={rifleIndex} onChange={(event) => setRifleChoice(Number(event.target.value))}>
+        {loadedRifles.map((index) => (
+          <option key={index} value={index}>Rifle {index + 1} ({player.rifleAmmo[index]} clips)</option>
+        ))}
       </select>
     </label>
   )
+  const lostToolId = lostToolChoice !== null && player.tools.includes(lostToolChoice)
+    ? lostToolChoice
+    : player.tools[0] as ToolId | undefined
 
   const renderChoices = () => {
     switch (resolution.kind) {
@@ -67,6 +74,22 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
         )
 
       case 'choiceReturnToCampOrBattleCreature':
+        if (resolution.awaitingIndiansOrApemen) {
+          return (
+            <div className={styles.choices}>
+              <p>The Creature Chart rolled a 10: choose who is tracking you.</p>
+              {(['indians', 'apemen'] as const).map((creatureId) => (
+                <button key={creatureId} onClick={() => onResolve({
+                  type: 'resolveChoiceReturnToCampOrBattleCreature',
+                  choice: 'chooseIndiansOrApemen',
+                  creatureId,
+                })}>
+                  Battle the {CREATURES[creatureId].name}
+                </button>
+              ))}
+            </div>
+          )
+        }
         return (
           <div className={styles.choices}>
             <button onClick={() => onResolve({
@@ -75,18 +98,12 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
             })}>
               Return to Camp and lose a turn
             </button>
-            <p>After consulting the Creature Chart, select the creature rolled:</p>
-            <div className={styles.choiceGrid}>
-              {Object.values(CREATURES).filter((creature) => creature.diceRoll !== null).map((creature) => (
-                <button key={creature.id} onClick={() => onResolve({
-                  type: 'resolveChoiceReturnToCampOrBattleCreature',
-                  choice: 'battleCreature',
-                  creatureId: creature.id,
-                })}>
-                  Battle {creature.name}
-                </button>
-              ))}
-            </div>
+            <button onClick={() => onResolve({
+              type: 'resolveChoiceReturnToCampOrBattleCreature',
+              choice: 'battleCreature',
+            })}>
+              Roll on the Creature Chart and fight
+            </button>
           </div>
         )
 
@@ -110,10 +127,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
 
       case 'forcedCreatureBattleLoseFutureAlliance':
         return (
-          <button onClick={() => onResolve({
-            type: 'resolveForcedCreatureBattleLoseFutureAlliance',
-            outcome: 'win',
-          })}>
+          <button onClick={() => onResolve({ type: 'resolveForcedCreatureBattleLoseFutureAlliance' })}>
             Face the Indians
           </button>
         )
@@ -127,36 +141,20 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
             })}>
               Return to Camp and lose a turn
             </button>
-            <p>Roll one die, then choose the matching result:</p>
-            <div className={styles.dieChoices}>
-              {[1, 2, 3, 4, 5, 6].map((dieRoll) => (
-                <button key={dieRoll} onClick={() => onResolve({
-                  type: 'resolveChoiceReturnToCampOrRollEncounter',
-                  choice: 'rollEncounter',
-                  dieRoll,
-                })}>
-                  {dieRoll}
-                </button>
-              ))}
-            </div>
+            <button onClick={() => onResolve({
+              type: 'resolveChoiceReturnToCampOrRollEncounter',
+              choice: 'rollEncounter',
+            })}>
+              Roll the die and face it
+            </button>
           </div>
         )
 
       case 'randomLoseVP':
         return (
-          <div className={styles.choices}>
-            <p>Roll one die, then choose the result:</p>
-            <div className={styles.dieChoices}>
-              {[1, 2, 3, 4, 5, 6].map((dieRoll) => (
-                <button key={dieRoll} onClick={() => onResolve({
-                  type: 'resolveRandomLoseVP',
-                  dieRoll,
-                })}>
-                  {dieRoll}
-                </button>
-              ))}
-            </div>
-          </div>
+          <button onClick={() => onResolve({ type: 'resolveRandomLoseVP' })}>
+            Roll the die
+          </button>
         )
 
       case 'forcedExpeditionMovement':
@@ -193,28 +191,56 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
         )
       }
 
-      case 'interveneInAllyBattle':
+      case 'interveneInAllyBattle': {
+        const alliedIndians = player.allies.includes('indianAlly')
+        const alliedApemen = player.allies.includes('apemenAlly')
+        const stayOut = (
+          <button onClick={() => onResolve({ type: 'resolveInterveneInAllyBattle', side: 'none' })}>
+            Stay out of the battle
+          </button>
+        )
+        if (alliedIndians && alliedApemen) {
+          return <div className={styles.choices}><p>You are allied to both sides.</p>{stayOut}</div>
+        }
+        const requiredSide: 'indians' | 'apemen' | null = alliedIndians ? 'indians' : alliedApemen ? 'apemen' : null
+        const sides: Array<'indians' | 'apemen'> = requiredSide ? [requiredSide] : ['indians', 'apemen']
+        const fight = (side: 'indians' | 'apemen', withRifle: boolean) => onResolve({
+          type: 'resolveInterveneInAllyBattle',
+          side,
+          ...(withRifle ? { rifleIndex } : {}),
+          ...(lostToolId ? { lostToolId } : {}),
+        })
         return (
           <div className={styles.choices}>
-            {outcomePicker}
-            {(['indians', 'apemen'] as const).flatMap((chosenSide) => {
-              const losses = outcome === 'win' || player.tools.length === 0
-                ? [undefined]
-                : player.tools
-              return losses.map((lostToolId, index) => (
-                <button key={`${chosenSide}-${lostToolId ?? 'vp'}-${index}`} onClick={() => onResolve({
-                  type: 'resolveInterveneInAllyBattle',
-                  chosenSide,
-                  outcome,
-                  lostToolId: lostToolId as ToolId | undefined,
-                })}>
-                  Resolve for {chosenSide === 'indians' ? 'Indians' : 'Apemen'}
-                  {outcome !== 'win' && ` — lose ${lostToolId ? TOOLS[lostToolId as ToolId]?.name ?? lostToolId : '1 VP'}`}
+            {requiredSide && <p>You must fight alongside your {CREATURES[requiredSide].name} Allies.</p>}
+            {!requiredSide && loadedRifles.length === 0 && <p>Intervening takes a clip of Rifle ammunition.</p>}
+            {riflePicker}
+            {(requiredSide || loadedRifles.length > 0) && player.tools.length > 0 && (
+              <label className={styles.field}>
+                Tool lost if your side loses or ties
+                <select value={lostToolId} onChange={(event) => setLostToolChoice(event.target.value as ToolId)}>
+                  {player.tools.map((toolId, index) => (
+                    <option key={`${toolId}-${index}`} value={toolId}>{TOOLS[toolId as ToolId]?.name ?? toolId}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {sides.flatMap((side) => [
+              ...(requiredSide ? [(
+                <button key={`${side}-bare`} onClick={() => fight(side, false)}>
+                  Fight for the {CREATURES[side].name}
                 </button>
-              ))
-            })}
+              )] : []),
+              ...(loadedRifles.length > 0 ? [(
+                <button key={`${side}-rifle`} onClick={() => fight(side, true)}>
+                  Fire a Rifle for the {CREATURES[side].name}
+                </button>
+              )] : []),
+            ])}
+            {!requiredSide && stayOut}
           </div>
         )
+      }
 
       case 'chooseAdventureMove':
         return (
@@ -230,75 +256,84 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
           </div>
         )
 
-      case 'rescueIndianPrince':
+      case 'rescueIndianPrince': {
+        const keepCard = (
+          <button onClick={() => onResolve({ type: 'resolveRescueIndianPrince', choice: 'keepCard' })}>
+            Keep the card for later
+          </button>
+        )
         if (player.allies.includes('apemenAlly')) {
           return (
             <div className={styles.choices}>
               {player.tools.length === 0 && <p>A Tool is required to make the trade.</p>}
               {player.tools.map((toolId, index) => (
-                <button key={`${toolId ?? 'vp'}-${index}`} onClick={() => onResolve({
+                <button key={`${toolId}-${index}`} onClick={() => onResolve({
                   type: 'resolveRescueIndianPrince',
-                  outcome: 'win',
+                  choice: 'tradeTool',
                   tradedToolId: toolId as ToolId,
                 })}>
                   Trade {TOOLS[toolId as ToolId]?.name ?? toolId}
                 </button>
               ))}
-              <button onClick={() => onResolve({
-                type: 'resolveRescueIndianPrince',
-                outcome: 'lose',
-              })}>
-                Keep the card for later
-              </button>
+              {keepCard}
             </div>
           )
         }
         return (
           <div className={styles.choices}>
-            {outcomePicker}
-            <button onClick={() => onResolve({
-              type: 'resolveRescueIndianPrince',
-              outcome,
-            })}>
-              Resolve Apemen battle
+            <button onClick={() => onResolve({ type: 'resolveRescueIndianPrince', choice: 'battleApemen' })}>
+              Attack the Apemen
+            </button>
+            {keepCard}
+          </div>
+        )
+      }
+
+      case 'aidIndiansUnderAttack': {
+        const attacker = resolution.attackerCreatureId
+          ? CREATURES[resolution.attackerCreatureId as keyof typeof CREATURES]
+          : null
+        return (
+          <div className={styles.choices}>
+            <p>
+              {attacker
+                ? `The ${attacker.name} is attacking the Indians.`
+                : 'A Creature is attacking the Indians.'}
+            </p>
+            {riflePicker}
+            {loadedRifles.length > 0 && (
+              <button onClick={() => onResolve({ type: 'resolveAidIndiansUnderAttack', aid: 'rifle', rifleIndex })}>
+                Fire a Rifle for the Indians
+              </button>
+            )}
+            {player.tools.includes('gasBomb') && (
+              <button onClick={() => onResolve({ type: 'resolveAidIndiansUnderAttack', aid: 'gasBomb' })}>
+                Use a Gas Bomb (automatic victory)
+              </button>
+            )}
+            <button onClick={() => onResolve({ type: 'resolveAidIndiansUnderAttack', aid: 'none' })}>
+              Stay out of the battle
             </button>
           </div>
         )
-
-      case 'aidIndiansUnderAttack':
-        return (
-          <div className={styles.choices}>
-            {outcomePicker}
-            <p>After consulting the Creature Chart, select the attacker:</p>
-            <div className={styles.choiceGrid}>
-              {Object.values(CREATURES).filter((creature) => creature.diceRoll !== null).map((creature) => (
-                <button key={creature.id} onClick={() => onResolve({
-                  type: 'resolveAidIndiansUnderAttack',
-                  creatureId: creature.id,
-                  outcome,
-                })}>
-                  {creature.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )
+      }
 
       case 'summonDefenderCreature':
         return (
           <div className={styles.choices}>
-            {outcomePicker}
             <div className={styles.choiceGrid}>
-              {Object.values(CREATURES).map((creature) => (
-                <button key={creature.id} onClick={() => onResolve({
+              {getSummonableDefenders(gameState, resolution.playerIndex, resolution.cardId).map((creatureId) => (
+                <button key={creatureId} onClick={() => onResolve({
                   type: 'resolveSummonDefenderCreature',
-                  defenderCreatureId: creature.id,
-                  outcome,
+                  defenderCreatureId: creatureId,
                 })}>
-                  {creature.name}
+                  Summon the {CREATURES[creatureId].name}
                 </button>
               ))}
             </div>
+            <button onClick={() => onResolve({ type: 'resolveSummonDefenderCreature', defenderCreatureId: null })}>
+              Keep the card for later
+            </button>
           </div>
         )
 
@@ -322,17 +357,11 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
         )
         return (
           <div className={styles.choices}>
-            <label className={styles.field}>
-              VP die roll
-              <select value={vpRoll} onChange={(event) => setVpRoll(Number(event.target.value))}>
-                {[1, 2, 3, 4, 5, 6].map((roll) => <option key={roll}>{roll}</option>)}
-              </select>
-            </label>
+            <p>You also roll one die and steal up to that many VP.</p>
             {targets.flatMap((target) => [
               <button key={`${target.id}-vp-only`} onClick={() => onResolve({
                 type: 'resolveStealFromExpedition',
                 targetPlayerIndex: gameState.players.indexOf(target),
-                vpRoll,
               })}>
                 Take only VP from {target.name}
               </button>,
@@ -341,8 +370,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
                   type: 'resolveStealFromExpedition',
                   targetPlayerIndex: gameState.players.indexOf(target),
                   stolenToolId: toolId,
-                  vpRoll,
-                })}>
+                  })}>
                   Take {TOOLS[toolId as ToolId]?.name ?? toolId} from {target.name}
                 </button>
               )),
@@ -351,8 +379,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
                   type: 'resolveStealFromExpedition',
                   targetPlayerIndex: gameState.players.indexOf(target),
                   stolenEscapeItemId: itemId,
-                  vpRoll,
-                })}>
+                  })}>
                   Take {getEscapeItemName(itemId)} from {target.name}
                 </button>
               )),

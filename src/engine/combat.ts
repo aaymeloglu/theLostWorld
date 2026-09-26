@@ -421,7 +421,7 @@ function assertValidCombatDice(
   }
 }
 
-function returnCreatureHome(state: GameState, creatureId: string): void {
+export function returnCreatureHome(state: GameState, creatureId: string): void {
   state.creaturePositions[creatureId] = getCreatureHomeHex(state, creatureId) ?? ''
 }
 

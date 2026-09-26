@@ -12,8 +12,10 @@ import {
   playEventCard,
   resolvePendingEvent,
   applyExperienceCardSpecialInPlace,
+  getSummonableDefenders,
 } from '../cards'
 import { createInitialGameState, type GameState, type PlayerState } from '../gameState'
+import { advanceTurn } from '../turnMachine'
 import { getHex, getHexesByLandmarkId, getNeighbors } from '../hexMap'
 import { revealTile } from '../exploration'
 
@@ -40,6 +42,23 @@ function withPlayerCards(
     i === playerIndex ? { ...p, ...overrides } : p,
   )
   return { ...state, players }
+}
+
+/** Random source that rolls the given die faces in order, repeating the last one. */
+function dice(...faces: number[]): () => number {
+  let next = 0
+  return () => (faces[Math.min(next++, faces.length - 1)] - 0.5) / 6
+}
+
+/** A Tyrannosaurus attacking player 0, waiting on its strength roll. */
+function primevalStruggleAttack(state: GameState): GameState {
+  return {
+    ...state,
+    turnPhase: 'combat',
+    combatSubPhase: 'creatureRoll',
+    combatCreatureDieRoll: null,
+    pendingCreatureAttack: { creatureId: 'tyrannosaurus', playerIndex: 0 },
+  }
 }
 
 function revealTileAt(state: GameState, hexId: string, tileId: string): GameState {
@@ -578,12 +597,13 @@ describe('drawEventCard', () => {
     let state = makeTestState()
     state = { ...state, eventDeck: ['evt_26'] }
 
-    const result = drawEventCard(state, 0)
+    const result = drawEventCard(state, 0, dice(1, 1))
 
     expect(result.pendingEventResolution).toEqual({
       kind: 'aidIndiansUnderAttack',
       cardId: 'evt_26',
       playerIndex: 0,
+      attackerCreatureId: 'pterodactyl',
     })
   })
 
@@ -1035,13 +1055,14 @@ describe('playEventCard', () => {
 
   it('creates a pending defender resolution when evt_01 is played at its landmark', () => {
     let state = makeTestState()
-    state = revealTileAt(state, 'hex_2_0', 'landmark-triceratops-hatchery')
+    state = revealTileAt(state, 'hex_0_-2', 'landmark-triceratops-hatchery')
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_01'],
-      pawnHexId: 'hex_2_0',
+      pawnHexId: 'hex_0_-2',
       pawnInCamp: false,
     })
-    const result = playEventCard(state, 0, 'evt_01')
+    state = { ...state, creaturePositions: { ...state.creaturePositions, stegosaurus: 'hex_1_-2' } }
+    const result = playEventCard(primevalStruggleAttack(state), 0, 'evt_01')
 
     expect(result.pendingEventResolution).toEqual({
       kind: 'summonDefenderCreature',
@@ -1082,7 +1103,7 @@ describe('playEventCard', () => {
 
     const result = resolvePendingEvent(pending, {
       type: 'resolveRescueIndianPrince',
-      outcome: 'win',
+      choice: 'tradeTool',
       tradedToolId: 'shovel',
     })
 
@@ -1092,7 +1113,7 @@ describe('playEventCard', () => {
     expect(result.players[0].escapeItems).toContain('evt_22')
   })
 
-  it('keeps evt_22 unplayed when the Apemen battle is not won', () => {
+  it('fights a real battle for evt_22 and keeps the card when the Apemen win', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
     state = withPlayerCards(state, 0, {
@@ -1102,14 +1123,102 @@ describe('playEventCard', () => {
     })
 
     const pending = playEventCard(state, 0, 'evt_22')
-    const result = resolvePendingEvent(pending, {
-      type: 'resolveRescueIndianPrince',
-      outcome: 'tie',
-    })
+    let battle = resolvePendingEvent(pending, { type: 'resolveRescueIndianPrince', choice: 'battleApemen' })
+    expect(battle.turnPhase).toBe('combat')
+    expect(battle.combatSubPhase).toBe('creatureRoll')
+    expect(battle.pendingCreatureAttack).toEqual({ creatureId: 'apemen', playerIndex: 0, rescueCardId: 'evt_22' })
+    // The card rides on the battle: neither in hand nor discarded yet.
+    expect(battle.players[0].eventCards).not.toContain('evt_22')
+    expect(battle.eventDiscard).not.toContain('evt_22')
 
+    battle = advanceTurn(battle, { type: 'revealCreatureStrength', dieRoll: 6 })
+    battle = advanceTurn(battle, { type: 'resolveCombat', weaponChoices: [], expeditionDieRolls: [1] })
+    const result = advanceTurn(battle, { type: 'continueCombat' })
+
+    expect(result.turnPhase).toBe('chase')
     expect(result.players[0].eventCards).toContain('evt_22')
     expect(result.players[0].escapeItems).not.toContain('evt_22')
+    expect(result.players[0].allies).not.toContain('indianAlly')
     expect(result.eventDiscard).not.toContain('evt_22')
+  })
+
+  it('rescues the prince when the evt_22 battle is won', () => {
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = withPlayerCards(state, 0, {
+      eventCards: ['evt_22'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+      tools: ['rifle', 'rifle'],
+      rifleAmmo: [5, 5],
+    })
+
+    let battle = resolvePendingEvent(
+      playEventCard(state, 0, 'evt_22'),
+      { type: 'resolveRescueIndianPrince', choice: 'battleApemen' },
+    )
+    battle = advanceTurn(battle, { type: 'revealCreatureStrength', dieRoll: 1 })
+    battle = advanceTurn(battle, {
+      type: 'resolveCombat',
+      weaponChoices: [{ type: 'rifle', rifleIndex: 0 }, { type: 'rifle', rifleIndex: 1 }],
+      expeditionDieRolls: [6, 6, 6],
+    })
+    expect(battle.lastCombatResult?.outcome).toBe('win')
+    const result = advanceTurn(battle, { type: 'continueCombat' })
+
+    expect(result.players[0].allies).toContain('indianAlly')
+    expect(result.players[0].escapeItems).toContain('evt_22')
+    expect(result.players[0].eventCards).not.toContain('evt_22')
+  })
+
+  it('allows one evt_22 rescue battle per turn', () => {
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = withPlayerCards(state, 0, { eventCards: ['evt_22'], pawnHexId: 'hex_2_0', pawnInCamp: false })
+
+    let battle = resolvePendingEvent(
+      playEventCard(state, 0, 'evt_22'),
+      { type: 'resolveRescueIndianPrince', choice: 'battleApemen' },
+    )
+    expect(battle.hasDeclaredAttackThisTurn).toBe(true)
+    // A failed rescue puts the card back in hand, but not for another try this turn.
+    battle = advanceTurn(battle, { type: 'revealCreatureStrength', dieRoll: 1 })
+    battle = advanceTurn(battle, { type: 'resolveCombat', weaponChoices: [], expeditionDieRolls: [1] })
+    const afterBattle = advanceTurn(battle, { type: 'continueCombat' })
+
+    expect(afterBattle.players[0].eventCards).toContain('evt_22')
+    expect(canPlayEventCard(afterBattle, 0, 'evt_22')).toBe(false)
+    expect(canPlayEventCard({ ...afterBattle, hasDeclaredAttackThisTurn: false }, 0, 'evt_22')).toBe(true)
+  })
+
+  it('matches the evt_22 rescue route to the Apemen alliance', () => {
+    let allied = makeTestState()
+    allied = revealTileAt(allied, 'hex_2_0', 'landmark-apetown')
+    allied = withPlayerCards(allied, 0, {
+      eventCards: ['evt_22'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+      tools: ['shovel'],
+      allies: ['apemenAlly'],
+      allyUses: { indianAlly: 0, apemenAlly: 3 },
+    })
+    expect(() => resolvePendingEvent(
+      playEventCard(allied, 0, 'evt_22'),
+      { type: 'resolveRescueIndianPrince', choice: 'battleApemen' },
+    )).toThrow('A Tool must be traded')
+
+    let unallied = makeTestState()
+    unallied = revealTileAt(unallied, 'hex_2_0', 'landmark-apetown')
+    unallied = withPlayerCards(unallied, 0, {
+      eventCards: ['evt_22'],
+      pawnHexId: 'hex_2_0',
+      pawnInCamp: false,
+      tools: ['shovel'],
+    })
+    expect(() => resolvePendingEvent(
+      playEventCard(unallied, 0, 'evt_22'),
+      { type: 'resolveRescueIndianPrince', choice: 'tradeTool', tradedToolId: 'shovel' },
+    )).toThrow('must be won in battle')
   })
 
   it('requires an actual Tool for the evt_22 Apemen-allied trade', () => {
@@ -1127,7 +1236,7 @@ describe('playEventCard', () => {
     const pending = playEventCard(state, 0, 'evt_22')
     expect(() => resolvePendingEvent(pending, {
       type: 'resolveRescueIndianPrince',
-      outcome: 'win',
+      choice: 'tradeTool',
       tradedToolId: 'camera',
     })).toThrow('A Tool must be traded')
   })
@@ -1166,7 +1275,7 @@ describe('playEventCard', () => {
       pendingEventResolution: { kind: 'rescueIndianPrince', cardId: 'evt_22', playerIndex: 0 },
     }
 
-    const result = resolvePendingEvent(state, { type: 'resolveRescueIndianPrince', outcome: 'lose' })
+    const result = resolvePendingEvent(state, { type: 'resolveRescueIndianPrince', choice: 'keepCard' })
 
     expect(result.pendingEventResolution).toBeNull()
     expect(result.turnPhase).toBe('endTurn')
@@ -1313,32 +1422,159 @@ describe('resolvePendingEvent', () => {
     expect(result.players[0].tools).toEqual(['hose', 'protectiveClothing'])
   })
 
-  it('resolves evt_01 by avoiding the next attack when the summoned defender wins', () => {
+  it('does not let evt_01 be played unless a Creature is attacking at the Hatchery', () => {
     let state = makeTestState()
-    state = revealTileAt(state, 'hex_2_0', 'landmark-triceratops-hatchery')
-    state = withPlayerCards(state, 0, {
-      eventCards: ['evt_01'],
-      pawnHexId: 'hex_2_0',
-      pawnInCamp: false,
-    })
-    state = {
-      ...state,
-      creaturePositions: {
-        ...state.creaturePositions,
-        stegosaurus: 'hex_2_1',
-      },
-    }
+    state = revealTileAt(state, 'hex_0_-2', 'landmark-triceratops-hatchery')
+    state = withPlayerCards(state, 0, { eventCards: ['evt_01'], pawnHexId: 'hex_0_-2', pawnInCamp: false })
+    state = { ...state, creaturePositions: { ...state.creaturePositions, stegosaurus: 'hex_1_-2' } }
+
+    expect(canPlayEventCard(state, 0, 'evt_01')).toBe(false)
+    expect(canPlayEventCard(primevalStruggleAttack(state), 0, 'evt_01')).toBe(true)
+  })
+
+  it('calls off the attack when the evt_01 summoned Creature wins', () => {
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_0_-2', 'landmark-triceratops-hatchery')
+    state = withPlayerCards(state, 0, { eventCards: ['evt_01'], pawnHexId: 'hex_0_-2', pawnInCamp: false })
+    state = { ...state, creaturePositions: { ...state.creaturePositions, stegosaurus: 'hex_1_-2' } }
+    state = primevalStruggleAttack(state)
 
     const pending = playEventCard(state, 0, 'evt_01')
+    // Stegosaurus 5 + 6 = 11 against Tyrannosaurus 6 + 1 = 7.
     const result = resolvePendingEvent(pending, {
       type: 'resolveSummonDefenderCreature',
       defenderCreatureId: 'stegosaurus',
-      outcome: 'win',
-    })
+    }, dice(6, 1))
 
-    expect(result.players[0].avoidNextAttack).toBe(true)
-    expect(result.pendingEventResolution).toBeNull()
+    expect(result.turnPhase).toBe('combat')
+    expect(result.combatSubPhase).toBe('result')
+    expect(result.lastCombatResult).toEqual({
+      outcome: 'draw',
+      creatureStrength: 7,
+      expeditionStrength: 0,
+      summonedDefender: { creatureId: 'stegosaurus', strength: 11 },
+    })
+    expect(result.creaturePositions.stegosaurus).toBe('hex_0_-2')
+    expect(result.players[0].avoidNextAttack).toBe(false)
     expect(result.eventDiscard).toContain('evt_01')
+    expect(advanceTurn(result, { type: 'continueCombat' }).turnPhase).toBe('endTurn')
+  })
+
+  it('lets the attack go ahead when the evt_01 summoned Creature loses', () => {
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_0_-2', 'landmark-triceratops-hatchery')
+    state = withPlayerCards(state, 0, { eventCards: ['evt_01'], pawnHexId: 'hex_0_-2', pawnInCamp: false })
+    state = { ...state, creaturePositions: { ...state.creaturePositions, stegosaurus: 'hex_1_-2' } }
+
+    const result = resolvePendingEvent(
+      playEventCard(primevalStruggleAttack(state), 0, 'evt_01'),
+      { type: 'resolveSummonDefenderCreature', defenderCreatureId: 'stegosaurus' },
+      dice(1, 6),
+    )
+
+    expect(result.combatSubPhase).toBe('creatureRoll')
+    expect(result.pendingCreatureAttack?.creatureId).toBe('tyrannosaurus')
+    expect(result.creaturePositions.stegosaurus).not.toBe('hex_0_-2')
+  })
+
+  it('returns an evt_01 played outside an attack (older saves) to the hand', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { eventCards: [], pawnHexId: 'hex_0_-2', pawnInCamp: false })
+    state = {
+      ...state,
+      turnPhase: 'resolveEvent',
+      pendingEventResumePhase: 'moveOnPlateau',
+      pendingEventResolution: { kind: 'summonDefenderCreature', cardId: 'evt_01', playerIndex: 0 },
+      eventDiscard: ['evt_01'],
+    }
+
+    expect(getSummonableDefenders(state, 0, 'evt_01')).toEqual([])
+    const result = resolvePendingEvent(state, { type: 'resolveSummonDefenderCreature', defenderCreatureId: null })
+
+    expect(result.players[0].eventCards).toEqual(['evt_01'])
+    expect(result.eventDiscard).not.toContain('evt_01')
+    expect(result.turnPhase).toBe('moveOnPlateau')
+  })
+
+  it('only summons evt_01 Creatures within range that are not the attacker', () => {
+    let state = makeTestState()
+    state = revealTileAt(state, 'hex_0_-2', 'landmark-triceratops-hatchery')
+    state = withPlayerCards(state, 0, { eventCards: ['evt_01'], pawnHexId: 'hex_0_-2', pawnInCamp: false })
+    state = { ...state, creaturePositions: { ...state.creaturePositions, stegosaurus: 'hex_1_-2' } }
+    const pending = playEventCard(primevalStruggleAttack(state), 0, 'evt_01')
+
+    expect(getSummonableDefenders(pending, 0, 'evt_01')).toContain('stegosaurus')
+    expect(getSummonableDefenders(pending, 0, 'evt_01')).not.toContain('tyrannosaurus')
+    expect(() => resolvePendingEvent(pending, {
+      type: 'resolveSummonDefenderCreature',
+      defenderCreatureId: 'tyrannosaurus',
+    })).toThrow('cannot be summoned')
+  })
+
+  it('rolls the evt_10 Creature on the Creature Chart and starts a real battle', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { pawnHexId: 'hex_1_0', pawnInCamp: false })
+    state = { ...state, eventDeck: ['evt_10'] }
+
+    const result = resolvePendingEvent(
+      drawEventCard(state, 0),
+      { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'battleCreature' },
+      dice(3, 4),
+    )
+
+    expect(result.turnPhase).toBe('combat')
+    expect(result.combatSubPhase).toBe('creatureRoll')
+    expect(result.pendingCreatureAttack).toEqual({ creatureId: 'stegosaurus', playerIndex: 0 })
+    expect(result.gameLog).toContain('Alice rolls 7 on the Creature Chart: the Stegosaurus attacks!')
+  })
+
+  it('asks for Indians or Apemen when evt_10 rolls a 10, unless an alliance decides it', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { pawnHexId: 'hex_1_0', pawnInCamp: false })
+    state = { ...state, eventDeck: ['evt_10'] }
+    const pending = drawEventCard(state, 0)
+
+    const choosing = resolvePendingEvent(
+      pending,
+      { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'battleCreature' },
+      dice(5, 5),
+    )
+    expect(choosing.pendingEventResolution).toMatchObject({ awaitingIndiansOrApemen: true })
+    expect(() => resolvePendingEvent(choosing, {
+      type: 'resolveChoiceReturnToCampOrBattleCreature',
+      choice: 'returnToCamp',
+    })).toThrow('Choose whether the Indians or the Apemen')
+    const battle = resolvePendingEvent(choosing, {
+      type: 'resolveChoiceReturnToCampOrBattleCreature',
+      choice: 'chooseIndiansOrApemen',
+      creatureId: 'apemen',
+    })
+    expect(battle.pendingCreatureAttack).toEqual({ creatureId: 'apemen', playerIndex: 0 })
+
+    const allied = structuredClone(pending)
+    allied.players[0].allies = ['indianAlly']
+    allied.players[0].allyUses.indianAlly = 3
+    expect(resolvePendingEvent(
+      allied,
+      { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'battleCreature' },
+      dice(5, 5),
+    ).pendingCreatureAttack).toEqual({ creatureId: 'apemen', playerIndex: 0 })
+  })
+
+  it('has nothing to fight when evt_10 rolls 11 or 12', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { pawnHexId: 'hex_1_0', pawnInCamp: false })
+    state = { ...state, eventDeck: ['evt_10'] }
+
+    const result = resolvePendingEvent(
+      drawEventCard(state, 0),
+      { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'battleCreature' },
+      dice(6, 6),
+    )
+
+    expect(result.pendingCreatureAttack).toBeNull()
+    expect(result.pendingEventResolution).toBeNull()
+    expect(result.eventDiscard).toContain('evt_10')
   })
 
   it('resolves evt_10 by returning to camp and losing a turn', () => {
@@ -1407,8 +1643,7 @@ describe('resolvePendingEvent', () => {
       type: 'resolveStealFromExpedition',
       targetPlayerIndex: 1,
       stolenEscapeItemId: 'evt_21',
-      vpRoll: 4,
-    })
+    }, dice(4))
 
     expect(result.players[0].escapeItems).toContain('evt_21')
     expect(result.players[0].victoryPoints).toBe(6)
@@ -1416,6 +1651,10 @@ describe('resolvePendingEvent', () => {
     expect(result.players[1].lostTurn).toBe(true)
     expect(result.pendingEventResolution).toBeNull()
     expect(result.eventDiscard).toContain('evt_27')
+    expect(() => resolvePendingEvent(pending, {
+      type: 'resolveStealFromExpedition',
+      targetPlayerIndex: 0,
+    })).toThrow('Choose another expedition')
   })
 
   it('resolves evt_27 as a VP-only steal when the target has no eligible item', () => {
@@ -1439,8 +1678,7 @@ describe('resolvePendingEvent', () => {
     const result = resolvePendingEvent(pending, {
       type: 'resolveStealFromExpedition',
       targetPlayerIndex: 1,
-      vpRoll: 5,
-    })
+    }, dice(5))
 
     expect(result.players[0].victoryPoints).toBe(3)
     expect(result.players[1].victoryPoints).toBe(0)
@@ -1458,56 +1696,93 @@ describe('resolvePendingEvent', () => {
     state = { ...state, eventDeck: ['evt_17'] }
 
     const pending = drawEventCard(state, 0)
+    // Indians 5 + 1 + 1 (rifle) = 7 against Apemen 5 + 6 = 11.
     const result = resolvePendingEvent(pending, {
       type: 'resolveInterveneInAllyBattle',
-      chosenSide: 'indians',
-      outcome: 'lose',
-      aidMethod: 'rifle',
+      side: 'indians',
       rifleIndex: 0,
       lostToolId: 'rifle',
-    })
+    }, dice(1, 6, 1))
 
     expect(result.players[0].pawnHexId).toBe('camp')
     expect(result.players[0].lostTurn).toBe(true)
+    expect(result.players[0].tools).toEqual([])
     expect(result.players[0].blockedAllies).toContain('apemenAlly')
     expect(result.eventDiscard).toContain('evt_17')
   })
 
-  it('requires evt_17 losers to lose a Tool, with the rule 16.3 VP fallback', () => {
-    let withTool = makeTestState()
-    withTool = withPlayerCards(withTool, 0, { tools: ['camera'] })
-    withTool = { ...withTool, eventDeck: ['evt_17'] }
-    const toolPending = drawEventCard(withTool, 0)
+  it('grants the chosen side as Allies when it wins evt_17', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { tools: ['rifle'], rifleAmmo: [5], pawnHexId: 'hex_1_0', pawnInCamp: false })
+    state = { ...state, eventDeck: ['evt_17'] }
 
-    expect(() => resolvePendingEvent(toolPending, {
+    const result = resolvePendingEvent(drawEventCard(state, 0), {
       type: 'resolveInterveneInAllyBattle',
-      chosenSide: 'indians',
-      outcome: 'tie',
-    })).toThrow('A Tool must be lost')
+      side: 'apemen',
+      rifleIndex: 0,
+      lostToolId: 'rifle',
+    }, dice(6, 1, 6))
 
-    let withoutTool = makeTestState()
-    withoutTool = withPlayerCards(withoutTool, 0, { tools: [], victoryPoints: 2 })
-    withoutTool = { ...withoutTool, eventDeck: ['evt_17'] }
-    const vpPending = drawEventCard(withoutTool, 0)
-    const result = resolvePendingEvent(vpPending, {
-      type: 'resolveInterveneInAllyBattle',
-      chosenSide: 'indians',
-      outcome: 'lose',
-    })
-
-    expect(result.players[0].victoryPoints).toBe(1)
+    expect(result.players[0].allies).toEqual(['apemenAlly'])
+    expect(result.players[0].blockedAllies).toContain('indianAlly')
+    expect(result.players[0].rifleAmmo).toEqual([4])
+    expect(result.players[0].pawnHexId).toBe('hex_1_0')
+    expect(result.gameLog).toContain("Indians 5 + 6 = 11 vs Apemen 5 + 1 + 6 = 12 (with Alice's Rifle).")
   })
 
-  it('rejects Gas Bomb use for evt_17', () => {
-    const state = { ...makeTestState(), eventDeck: ['evt_17'] }
+  it('lets an unallied expedition stay out of evt_17, but only with ammunition can it join', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { tools: ['camera'], rifleAmmo: [], pawnHexId: 'hex_1_0', pawnInCamp: false })
+    state = { ...state, eventDeck: ['evt_17'] }
     const pending = drawEventCard(state, 0)
 
     expect(() => resolvePendingEvent(pending, {
       type: 'resolveInterveneInAllyBattle',
-      chosenSide: 'indians',
-      outcome: 'win',
-      aidMethod: 'gasBomb',
-    } as never)).toThrow('Only Rifle ammunition')
+      side: 'indians',
+      lostToolId: 'camera',
+    })).toThrow('one clip of Rifle ammunition')
+
+    const result = resolvePendingEvent(pending, { type: 'resolveInterveneInAllyBattle', side: 'none' })
+    expect(result.players[0].tools).toEqual(['camera'])
+    expect(result.players[0].blockedAllies).toEqual([])
+    expect(result.pendingEventResolution).toBeNull()
+  })
+
+  it('makes an allied expedition fight evt_17 for its Allies', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, {
+      tools: [],
+      victoryPoints: 2,
+      allies: ['apemenAlly'],
+      allyUses: { indianAlly: 0, apemenAlly: 3 },
+      pawnHexId: 'hex_1_0',
+      pawnInCamp: false,
+    })
+    state = { ...state, eventDeck: ['evt_17'] }
+    const pending = drawEventCard(state, 0)
+
+    expect(() => resolvePendingEvent(pending, { type: 'resolveInterveneInAllyBattle', side: 'none' }))
+      .toThrow('must fight on the side of their Apemen Allies')
+    expect(() => resolvePendingEvent(pending, { type: 'resolveInterveneInAllyBattle', side: 'indians' }))
+      .toThrow('must fight on the side of their Apemen Allies')
+
+    // Without a Rifle the Apemen fight alone: 5 + 1 against the Indians' 5 + 6.
+    // With no Tool to lose, rule 16.3 takes a VP instead.
+    const result = resolvePendingEvent(pending, { type: 'resolveInterveneInAllyBattle', side: 'apemen' }, dice(6, 1))
+    expect(result.players[0].victoryPoints).toBe(1)
+    expect(result.players[0].pawnHexId).toBe('camp')
+  })
+
+  it('requires the Tool at risk to be chosen before an evt_17 battle', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { tools: ['camera', 'rifle'], rifleAmmo: [5], pawnHexId: 'hex_1_0', pawnInCamp: false })
+    state = { ...state, eventDeck: ['evt_17'] }
+
+    expect(() => resolvePendingEvent(drawEventCard(state, 0), {
+      type: 'resolveInterveneInAllyBattle',
+      side: 'indians',
+      rifleIndex: 0,
+    })).toThrow('Choose the Tool to lose')
   })
 
   it('resolves evt_19 by starting a forced Indian battle and blocking future Indian alliances', () => {
@@ -1520,7 +1795,6 @@ describe('resolvePendingEvent', () => {
     const pending = drawEventCard(state, 0)
     const result = resolvePendingEvent(pending, {
       type: 'resolveForcedCreatureBattleLoseFutureAlliance',
-      outcome: 'win',
     })
 
     expect(result.players[0].allies).not.toContain('indianAlly')
@@ -1533,6 +1807,19 @@ describe('resolvePendingEvent', () => {
     expect(result.eventDiscard).toContain('evt_19')
   })
 
+  it('rolls the evt_26 attacker when the card is drawn', () => {
+    const state = { ...makeTestState(), eventDeck: ['evt_26'] }
+
+    expect(drawEventCard(state, 0, dice(3, 4)).pendingEventResolution)
+      .toMatchObject({ kind: 'aidIndiansUnderAttack', attackerCreatureId: 'stegosaurus' })
+    // A 10 can only be the Apemen: the Indians are the ones under attack.
+    expect(drawEventCard(state, 0, dice(5, 5)).pendingEventResolution)
+      .toMatchObject({ attackerCreatureId: 'apemen' })
+    const nothing = drawEventCard(state, 0, dice(6, 5))
+    expect(nothing.pendingEventResolution).toBeNull()
+    expect(nothing.eventDiscard).toContain('evt_26')
+  })
+
   it('resolves evt_26 with a win by spending rifle ammo and gaining Indian allies', () => {
     let state = makeTestState()
     state = withPlayerCards(state, 0, {
@@ -1541,20 +1828,36 @@ describe('resolvePendingEvent', () => {
     })
     state = { ...state, eventDeck: ['evt_26'] }
 
-    const pending = drawEventCard(state, 0)
+    const pending = drawEventCard(state, 0, dice(3, 4))
+    // Indians 5 + 6 + 6 (rifle) = 17 against Stegosaurus 5 + 1 = 6.
     const result = resolvePendingEvent(pending, {
       type: 'resolveAidIndiansUnderAttack',
-      creatureId: 'stegosaurus',
-      outcome: 'win',
-      aidMethod: 'rifle',
+      aid: 'rifle',
       rifleIndex: 0,
-    })
+    }, dice(6, 6, 1))
 
     expect(result.players[0].allies).toContain('indianAlly')
     expect(result.players[0].allyUses.indianAlly).toBe(3)
     expect(result.players[0].rifleAmmo).toEqual([4])
     expect(result.pendingEventResolution).toBeNull()
     expect(result.eventDiscard).toContain('evt_26')
+  })
+
+  it('wins evt_26 outright with a Gas Bomb, or stays out without risk', () => {
+    let state = makeTestState()
+    state = withPlayerCards(state, 0, { tools: ['gasBomb'], rifleAmmo: [] })
+    state = { ...state, eventDeck: ['evt_26'] }
+    const pending = drawEventCard(state, 0, dice(3, 4))
+
+    const bombed = resolvePendingEvent(pending, { type: 'resolveAidIndiansUnderAttack', aid: 'gasBomb' })
+    expect(bombed.players[0].tools).toEqual([])
+    expect(bombed.players[0].allies).toContain('indianAlly')
+
+    const stayedOut = resolvePendingEvent(pending, { type: 'resolveAidIndiansUnderAttack', aid: 'none' })
+    expect(stayedOut.players[0].tools).toEqual(['gasBomb'])
+    expect(stayedOut.players[0].allies).toEqual([])
+    expect(() => resolvePendingEvent(pending, { type: 'resolveAidIndiansUnderAttack', aid: 'rifle' }))
+      .toThrow('one clip of Rifle ammunition')
   })
 
   it('resolves evt_26 with a loss by entering chase', () => {
@@ -1567,14 +1870,13 @@ describe('resolvePendingEvent', () => {
     })
     state = { ...state, eventDeck: ['evt_26'] }
 
-    const pending = drawEventCard(state, 0)
+    const pending = drawEventCard(state, 0, dice(3, 4))
+    // Indians 5 + 1 + 1 (rifle) = 7 against Stegosaurus 5 + 6 = 11.
     const result = resolvePendingEvent(pending, {
       type: 'resolveAidIndiansUnderAttack',
-      creatureId: 'stegosaurus',
-      outcome: 'lose',
-      aidMethod: 'rifle',
+      aid: 'rifle',
       rifleIndex: 0,
-    })
+    }, dice(1, 1, 6))
 
     expect(result.turnPhase).toBe('chase')
     expect(result.chaseState?.fleeingPlayerId).toBe(0)
@@ -1593,12 +1895,23 @@ describe('resolvePendingEvent', () => {
     const result = resolvePendingEvent(pending, {
       type: 'resolveChoiceReturnToCampOrRollEncounter',
       choice: 'rollEncounter',
-      dieRoll: 6,
-    })
+    }, dice(6))
 
     expect(result.players[0].victoryPoints).toBe(2)
     expect(result.pendingEventResolution).toBeNull()
     expect(result.eventDiscard).toContain('evt_29')
+  })
+
+  it('starts a real battle when the evt_29 roll names a Creature', () => {
+    const state = { ...makeTestState(), eventDeck: ['evt_29'] }
+
+    const result = resolvePendingEvent(drawEventCard(state, 0), {
+      type: 'resolveChoiceReturnToCampOrRollEncounter',
+      choice: 'rollEncounter',
+    }, dice(3))
+
+    expect(result.turnPhase).toBe('combat')
+    expect(result.pendingCreatureAttack).toEqual({ creatureId: 'stegosaurus', playerIndex: 0 })
   })
 
   it('resolves evt_31 after privately inspecting up to five unexplored sites', () => {
@@ -1622,10 +1935,7 @@ describe('resolvePendingEvent', () => {
     state = { ...state, eventDeck: ['evt_33'] }
 
     const pending = drawEventCard(state, 0)
-    const result = resolvePendingEvent(pending, {
-      type: 'resolveRandomLoseVP',
-      dieRoll: 4,
-    })
+    const result = resolvePendingEvent(pending, { type: 'resolveRandomLoseVP' }, dice(4))
 
     expect(result.players[0].victoryPoints).toBe(1)
     expect(result.pendingEventResolution).toBeNull()

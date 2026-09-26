@@ -28,42 +28,31 @@ function pendingActionFor(cardId: string): PendingEventResolutionAction | null {
         experienceCardId: 'exp_01',
       }
     case 'evt_10':
-      return {
-        type: 'resolveChoiceReturnToCampOrBattleCreature',
-        choice: 'battleCreature',
-        creatureId: 'pterodactyl',
-      }
+      return { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'battleCreature' }
     case 'evt_15':
       return { type: 'resolveLoseNonWeaponTool', toolId: 'camera' }
     case 'evt_17':
-      return {
-        type: 'resolveInterveneInAllyBattle',
-        chosenSide: 'indians',
-        outcome: 'win',
-      }
+      return { type: 'resolveInterveneInAllyBattle', side: 'none' }
     case 'evt_19':
-      return { type: 'resolveForcedCreatureBattleLoseFutureAlliance', outcome: 'win' }
+      return { type: 'resolveForcedCreatureBattleLoseFutureAlliance' }
     case 'evt_26':
-      return {
-        type: 'resolveAidIndiansUnderAttack',
-        creatureId: 'stegosaurus',
-        outcome: 'win',
-      }
+      return { type: 'resolveAidIndiansUnderAttack', aid: 'none' }
     case 'evt_29':
-      return {
-        type: 'resolveChoiceReturnToCampOrRollEncounter',
-        choice: 'rollEncounter',
-        dieRoll: 3,
-      }
+      return { type: 'resolveChoiceReturnToCampOrRollEncounter', choice: 'rollEncounter' }
     case 'evt_30':
       return { type: 'resolveForcedExpeditionMovement', targetHex: 'pinnacle' }
     case 'evt_31':
       return { type: 'resolvePeekUnexploredSites', hexIds: [] }
     case 'evt_33':
-      return { type: 'resolveRandomLoseVP', dieRoll: 2 }
+      return { type: 'resolveRandomLoseVP' }
     default:
       return null
   }
+}
+
+/** Random source that rolls the same die face every time. */
+function always(face: number): () => number {
+  return () => (face - 0.5) / 6
 }
 
 function stateOnEventTrackSquare(cardId: string): GameState {
@@ -85,14 +74,14 @@ function stateOnEventTrackSquare(cardId: string): GameState {
 
 describe('immediate Event Card integration', () => {
   it.each(IMMEDIATE_CARD_IDS)('draws and resolves %s through advanceTurn without losing a card', (cardId) => {
-    let state = advanceTurn(stateOnEventTrackSquare(cardId), { type: 'resolveTrackAction' })
+    let state = advanceTurn(stateOnEventTrackSquare(cardId), { type: 'resolveTrackAction' }, always(3))
 
     expect(countEventCards(state)).toBe(34)
     const pendingAction = pendingActionFor(cardId)
     if (pendingAction) {
       expect(state.turnPhase).toBe('resolveEvent')
       expect(state.pendingEventResolution?.cardId).toBe(cardId)
-      state = advanceTurn(state, { type: 'resolveEvent', action: pendingAction })
+      state = advanceTurn(state, { type: 'resolveEvent', action: pendingAction }, always(3))
       expect(state.pendingEventResolution).toBeNull()
     }
 
@@ -154,10 +143,7 @@ describe('immediate Event Card integration', () => {
     state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'wateringPlace' })
     expect(state.turnPhase).toBe('resolveEvent')
 
-    state = advanceTurn(state, {
-      type: 'resolveEvent',
-      action: { type: 'resolveRandomLoseVP', dieRoll: 2 },
-    })
+    state = advanceTurn(state, { type: 'resolveEvent', action: { type: 'resolveRandomLoseVP' } }, always(2))
 
     expect(state.turnPhase).toBe('endTurn')
     expect(state.players[0].victoryPoints).toBe(3)
@@ -165,14 +151,12 @@ describe('immediate Event Card integration', () => {
 
   it('enters a fully resolvable combat from evt_10', () => {
     let state = advanceTurn(stateOnEventTrackSquare('evt_10'), { type: 'resolveTrackAction' })
+    // Creature Chart 1 + 1 = 2: a Pterodactyl.
     state = advanceTurn(state, {
       type: 'resolveEvent',
-      action: {
-        type: 'resolveChoiceReturnToCampOrBattleCreature',
-        choice: 'battleCreature',
-        creatureId: 'pterodactyl',
-      },
-    })
+      action: { type: 'resolveChoiceReturnToCampOrBattleCreature', choice: 'battleCreature' },
+    }, always(1))
+    expect(state.pendingCreatureAttack?.creatureId).toBe('pterodactyl')
 
     state.combatSubPhase = 'weaponSelect'
     state.combatCreatureDieRoll = 1

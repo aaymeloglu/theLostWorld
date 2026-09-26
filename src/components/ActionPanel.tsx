@@ -3,7 +3,7 @@
  */
 
 import { useState } from 'react'
-import type { TurnPhase, PlayerState } from '../engine/gameState'
+import type { GameState, TurnPhase, PlayerState } from '../engine/gameState'
 import type { MovementTrackSquareType } from '../engine/board'
 import { CREATURES, type CreatureId, type Creature } from '../engine/creatures'
 import {
@@ -63,7 +63,7 @@ interface ActionPanelProps {
   combatCreatureDieRoll?: number | null
   pendingCreatureAttack?: { creatureId: string; playerIndex: number } | null
   combatCreatureIsHome?: boolean
-  lastCombatResult?: { outcome: 'win' | 'lose' | 'draw'; creatureStrength: number; expeditionStrength: number } | null
+  lastCombatResult?: GameState['lastCombatResult']
   currentPlayer?: PlayerState
   onRollCombatCreatureDie?: () => void
   onFightCombat?: (
@@ -488,6 +488,23 @@ export function ActionPanel({
               currentPlayer={currentPlayer}
               onFight={onFightCombat}
             />
+          )
+        }
+
+        if (combatSubPhase === 'result' && lastCombatResult?.summonedDefender) {
+          const summoned = lastCombatResult.summonedDefender
+          return (
+            <div className={styles.combatPanel}>
+              <div className={styles.outcomeDraw}>Attack Called Off!</div>
+              <div className={styles.combatStrength}>
+                <span>{creatureName(summoned.creatureId)}: {summoned.strength}</span>
+                <span className={styles.strengthVs}>vs</span>
+                <span>{creature.name}: {lastCombatResult.creatureStrength}</span>
+              </div>
+              <button className={styles.actionButton} onClick={onContinueCombat}>
+                Continue
+              </button>
+            </div>
           )
         }
 

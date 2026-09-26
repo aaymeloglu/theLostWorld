@@ -541,37 +541,39 @@ describe('executeAITurn', () => {
     expect(result.players[1].movementTrackPosition).not.toBe(0)
   })
 
-  it('runs a seeded four-AI game through many rounds to victory without stalling', () => {
-    // RandomAI only finishes about half of four-player games within the turn
-    // cap (it rarely explores), so this seed is picked to be one that does.
-    // Re-pick it if an engine change reroutes the game: seeds 170-229 finished
-    // 31/60 at the time of writing.
-    const random = deterministicRandom(200)
-    const ai = new RandomAI(random)
-    let state = createInitialGameState({
-      playerCount: 4,
-      aiPlayers: [0, 1, 2, 3],
-      toolSelections: Array.from({ length: 4 }, () => [...AI_DEFAULT_LOADOUT]),
-    }, random)
+  it('runs seeded four-AI games through many rounds to victory without stalling', { timeout: 30_000 }, () => {
+    // RandomAI finishes only about half of four-player games inside the turn
+    // cap (it rarely explores), and any rules change reroutes a given seed. So
+    // every game must advance without stalling, and the first seed that reaches
+    // a victory is checked for a proper finish. The range starts at a seed that
+    // finished quickly when written (15 of seeds 200-229 finished).
+    let finished: GameState | null = null
+    for (let seed = 207; seed < 227 && !finished; seed++) {
+      const random = deterministicRandom(seed)
+      const ai = new RandomAI(random)
+      let state = createInitialGameState({
+        playerCount: 4,
+        aiPlayers: [0, 1, 2, 3],
+        toolSelections: Array.from({ length: 4 }, () => [...AI_DEFAULT_LOADOUT]),
+      }, random)
 
-    let completedTurns = 0
-    while (!state.gameOver && completedTurns < 1_000) {
-      const previous = state
-      const previousTurn = `${previous.turnNumber}:${previous.currentPlayerIndex}`
-      state = executeAITurn(state, ai, random)
-      expect(state).not.toBe(previous)
-      expect(state.gameLog.length).toBeGreaterThan(previous.gameLog.length)
-      if (!state.gameOver) {
-        expect(state.turnPhase).toBe('rollDice')
-        expect(`${state.turnNumber}:${state.currentPlayerIndex}`).not.toBe(previousTurn)
+      for (let completedTurns = 0; !state.gameOver && completedTurns < 1_000; completedTurns++) {
+        const previous = state
+        const previousTurn = `${previous.turnNumber}:${previous.currentPlayerIndex}`
+        state = executeAITurn(state, ai, random)
+        expect(state).not.toBe(previous)
+        expect(state.gameLog.length).toBeGreaterThan(previous.gameLog.length)
+        if (!state.gameOver) {
+          expect(state.turnPhase).toBe('rollDice')
+          expect(`${state.turnNumber}:${state.currentPlayerIndex}`).not.toBe(previousTurn)
+        }
       }
-      completedTurns++
+      if (state.gameOver) finished = state
     }
 
-    expect(state.gameOver).toBe(true)
-    expect(state.winnerId).not.toBeNull()
-    expect(state.turnNumber).toBeGreaterThan(20)
-    expect(completedTurns).toBeLessThan(1_000)
+    expect(finished).not.toBeNull()
+    expect(finished!.winnerId).not.toBeNull()
+    expect(finished!.turnNumber).toBeGreaterThan(20)
   })
 })
 
