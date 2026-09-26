@@ -15,6 +15,11 @@ export interface ExperienceSpecialPlay extends ExperienceSpecialIntent {
   replacementRoll?: number
 }
 
+/** What a caught expedition abandons on the Chase Track (§9.2). */
+export type ChaseDropChoice =
+  | { kind: 'tool'; toolIndex: number }
+  | { kind: 'experience'; cardId: string }
+
 export type ExpeditionCombatLootChoice =
   | { type: 'experienceCard'; itemId: string }
   | { type: 'nonWeaponTool'; itemId: string }

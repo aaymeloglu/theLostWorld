@@ -598,3 +598,35 @@ describe('AI action recovery', () => {
     expect(getAIActionRejection(state, action!)).toBeNull()
   })
 })
+
+describe('AI chase drop choice', () => {
+  function caughtAI(tools: string[], rifleAmmo: number[], experienceCards: string[]): GameState {
+    const state = makeTestState()
+    state.currentPlayerIndex = 1
+    state.turnPhase = 'chase'
+    state.chaseState = {
+      fleeingPlayerId: 1,
+      pursuingCreatureId: 'tyrannosaurus',
+      expeditionPosition: 3,
+      creaturePosition: 3,
+      awaitingDrop: true,
+    }
+    state.players[1].tools = tools
+    state.players[1].rifleAmmo = rifleAmmo
+    state.players[1].experienceCards = experienceCards
+    return state
+  }
+
+  it('gives up its least useful item, keeping weapons for last', () => {
+    const ai = new RandomAI(() => 0.5)
+    expect(chooseAIAction(caughtAI(['rifle', 'camera'], [5], ['exp_06', 'exp_01']), ai)).toEqual({
+      type: 'abandonChaseItem', choice: { kind: 'experience', cardId: 'exp_01' },
+    })
+    expect(chooseAIAction(caughtAI(['rifle', 'camera'], [5], []), ai)).toEqual({
+      type: 'abandonChaseItem', choice: { kind: 'tool', toolIndex: 1 },
+    })
+    expect(chooseAIAction(caughtAI(['rifle', 'rifle'], [5, 1], []), ai)).toEqual({
+      type: 'abandonChaseItem', choice: { kind: 'tool', toolIndex: 1 },
+    })
+  })
+})

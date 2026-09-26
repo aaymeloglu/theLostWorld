@@ -19,6 +19,8 @@ import {
   getExpeditionCombatDiceCount,
   getExpeditionCombatLootOptions,
   type WeaponChoice,
+  getChaseDropOptions,
+  type ChaseDropChoice,
 } from '../engine/combat'
 import type { TrackActionChoice } from '../engine/trackActions'
 import { advanceTurn, type TurnAction } from '../engine/turnMachine'
@@ -37,6 +39,7 @@ import type { RandomSource } from '../engine/utils'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import {
   canPlayEventCardNow,
+  getExperienceCard,
   getSummonableDefenders,
   type PendingEventResolutionAction,
 } from '../engine/cards'
@@ -400,6 +403,9 @@ export function chooseAIAction(
     case 'combat':
       return chooseCombatAction(state, ai, random)
     case 'chase':
+      if (state.chaseState?.awaitingDrop) {
+        return { type: 'abandonChaseItem', choice: chooseChaseDrop(state.players[state.chaseState.fleeingPlayerId]) }
+      }
       return {
         type: 'advanceChase',
         expeditionDieRoll: rollSingleDie(random),
@@ -526,6 +532,29 @@ function choosePendingEventAction(
         ? { type: 'resolveRescueIndianPrince', choice: 'tradeTool', tradedToolId: player.tools[0] as ToolId }
         : { type: 'resolveRescueIndianPrince', choice: 'keepCard' }
   }
+}
+
+/**
+ * What a caught AI expedition abandons: its least useful Experience Card, then
+ * a non-weapon Tool, and only then a weapon (the Rifle with fewest clips).
+ */
+function chooseChaseDrop(player: GameState['players'][number]): ChaseDropChoice {
+  const options = getChaseDropOptions(player)
+  const cards = options.filter((option): option is Extract<ChaseDropChoice, { kind: 'experience' }> =>
+    option.kind === 'experience')
+  if (cards.length > 0) {
+    return cards.reduce((least, card) =>
+      getExperienceCard(card.cardId).movementValue < getExperienceCard(least.cardId).movementValue ? card : least)
+  }
+  const tools = options.filter((option): option is Extract<ChaseDropChoice, { kind: 'tool' }> =>
+    option.kind === 'tool')
+  const nonWeapon = tools.find((option) => TOOLS[player.tools[option.toolIndex] as ToolId]?.category === 'tool')
+  if (nonWeapon) return nonWeapon
+  const rifleAmmo = (option: { toolIndex: number }) =>
+    player.tools[option.toolIndex] === 'rifle'
+      ? player.rifleAmmo[player.tools.slice(0, option.toolIndex).filter((id) => id === 'rifle').length] ?? 0
+      : Infinity
+  return tools.reduce((least, tool) => (rifleAmmo(tool) < rifleAmmo(least) ? tool : least))
 }
 
 function chooseExpeditionWeapons(

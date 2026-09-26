@@ -88,6 +88,8 @@ export interface ChaseState {
   pursuingCreatureId: string
   expeditionPosition: number     // position on chase track
   creaturePosition: number       // position on chase track
+  /** Caught with a choice to make: the owner picks what to abandon before rolling on (§9.2). */
+  awaitingDrop?: boolean
 }
 
 export type PendingEventResolution =
