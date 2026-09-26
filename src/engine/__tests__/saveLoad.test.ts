@@ -14,6 +14,7 @@ import {
   loadFromSlotResult,
   clearAutoSave,
   getDefaultStorage,
+  repairRifleAmmo,
   type StorageBackend,
 } from '../saveLoad'
 import { createInitialGameState, type GameState } from '../gameState'
@@ -325,5 +326,41 @@ describe('clearAutoSave', () => {
 
     expect(loadAutoSave(storage)).toBeNull()
     expect(loadFromSlot(1, storage)).not.toBeNull()
+  })
+})
+
+describe('phantom Rifle repair', () => {
+  function withRifles(tools: string[], rifleAmmo: number[]): GameState {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [], playerNames: ['Ann', 'Bo'] })
+    state.players[0].tools = tools
+    state.players[0].rifleAmmo = rifleAmmo
+    return state
+  }
+
+  it('drops the counter a chase catch left behind when a save loads', () => {
+    const storage = createMockStorage()
+    autoSave(withRifles(['rifle', 'camera'], [2, 5]), storage)
+
+    const loaded = loadAutoSave(storage)!
+
+    expect(loaded.players[0].tools).toEqual(['rifle', 'camera'])
+    expect(loaded.players[0].rifleAmmo).toEqual([5])
+    expect(loaded.gameLog.at(-1)).toBe("Save repaired: Ann's Rifles now match their ammunition.")
+  })
+
+  it('clears a counter with no Rifle at all', () => {
+    expect(repairRifleAmmo(withRifles(['camera'], [3])).players[0].rifleAmmo).toEqual([])
+  })
+
+  it('discards empty Rifles and Rifles without a counter', () => {
+    expect(repairRifleAmmo(withRifles(['rifle', 'rifle', 'net'], [0, 4])).players[0])
+      .toMatchObject({ tools: ['rifle', 'net'], rifleAmmo: [4] })
+    expect(repairRifleAmmo(withRifles(['rifle', 'rifle'], [4])).players[0])
+      .toMatchObject({ tools: ['rifle'], rifleAmmo: [4] })
+  })
+
+  it('leaves a consistent save untouched', () => {
+    const state = withRifles(['rifle', 'rifle', 'camera'], [5, 1])
+    expect(repairRifleAmmo(state)).toBe(state)
   })
 })
