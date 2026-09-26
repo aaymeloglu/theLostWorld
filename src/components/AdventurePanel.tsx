@@ -29,6 +29,8 @@ interface AdventurePanelProps {
   usefulTools: ToolHint[]
   frames: AdventureFrame[]
   onStartAdventure: () => void
+  /** False during another seat's decision, or once movement dice are showing. */
+  canStartAdventure?: boolean
   onRollAdventureDie: () => void
   onUseExperienceCard: (cardId: string) => void
   onEndAdventure: () => void
@@ -42,6 +44,7 @@ export function AdventurePanel({
   description,
   isActive,
   isEnding,
+  canStartAdventure = true,
   pauseForCombat,
   pauseForChoice,
   experienceCards,
@@ -161,13 +164,21 @@ export function AdventurePanel({
               )}
             </div>
           </>
+        ) : frameNumber > 0 ? (
+          // Another seat is mid-Adventure: show where it is, without its controls.
+          <>
+            <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
+            <p className={styles.description}>{description}</p>
+          </>
         ) : (
           <>
             <div className={styles.frameMeta}>Landmark Ready</div>
             <p className={styles.description}>{description}</p>
-            <button className={styles.primaryButton} onClick={onStartAdventure}>
-              Have Adventure
-            </button>
+            {canStartAdventure && (
+              <button className={styles.primaryButton} onClick={onStartAdventure}>
+                Have Adventure
+              </button>
+            )}
           </>
         )}
       </div>

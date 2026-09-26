@@ -107,6 +107,7 @@ export function GameView({
   const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
   const [moveCreatureSelection, setMoveCreatureSelection] = useState<MoveCreatureSelection | null>(null)
   const [tradePartnerIndex, setTradePartnerIndex] = useState<number | null>(null)
+  const [movementDiceShown, setMovementDiceShown] = useState(false)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
   const activeAdventureId = currentPlayer.currentAdventure
@@ -135,6 +136,14 @@ export function GameView({
     ? gameState.players[gameState.pendingCreatureAttack.playerIndex] ?? currentPlayer
     : currentPlayer
   const interactionPlayerIndex = getInteractionPlayerIndex(gameState)
+  const aiStatus = isAITurn
+    ? { playerName: gameState.players[interactionPlayerIndex].name, thinking: aiThinking }
+    : null
+  // The expedition whose details this screen shows in full: the seat making the
+  // current decision, or while a computer seat decides, the next human seat, so
+  // the AI's hidden cards are never on show and never playable from here.
+  const viewerIndex = getViewerIndex(gameState, interactionPlayerIndex)
+  const viewerIsHuman = !gameState.players[viewerIndex].isAI
   const moveCreatureFinalHex = moveCreatureSelection?.targetHex ?? moveCreatureSelection?.fromHex
   const moveCreatureAttackTargets = moveCreatureFinalHex
     ? gameState.players
@@ -347,10 +356,11 @@ export function GameView({
             frameNumber={currentPlayer.currentAdventureFrame}
             description={
               currentFrame?.description
-                ?? `Your expedition is poised to enter ${visibleAdventure.name}.`
+                ?? `${isAITurn ? `${currentPlayer.name}'s` : 'Your'} expedition is poised to enter ${visibleAdventure.name}.`
             }
             isActive={inAdventurePhase && !isAITurn}
             isEnding={inAdventureEnd && !isAITurn}
+            canStartAdventure={gameState.turnPhase === 'rollDice' && !isAITurn && !movementDiceShown}
             pauseForCombat={inAdventureCombat}
             pauseForChoice={inAdventureResolution}
             experienceCards={adventureCards}
@@ -378,13 +388,14 @@ export function GameView({
         {/* Left panel: player info */}
         <PlayerPanel
           players={gameState.players}
-          currentPlayerIndex={interactionPlayerIndex}
+          currentPlayerIndex={viewerIndex}
+          canInspectCards={viewerIsHuman}
           canPlayEventCard={(cardId) =>
-            canPlayEventCardNow(gameState, interactionPlayerIndex, cardId)}
-          onPlayEventCard={(cardId) => onDispatch({
+            canPlayEventCardNow(gameState, viewerIndex, cardId)}
+          onPlayEventCard={isAITurn ? undefined : (cardId) => onDispatch({
             type: 'playEventCard',
             cardId,
-            playerIndex: interactionPlayerIndex,
+            playerIndex: viewerIndex,
           })}
         />
 
@@ -422,6 +433,7 @@ export function GameView({
           onChooseLoot={(choice) =>
             onDispatch({ type: 'chooseExpeditionCombatLoot', choice })}
           onContinue={() => onDispatch({ type: 'continueExpeditionCombat' })}
+          waitingFor={aiStatus}
         />
       ) : gameState.pendingTrade && !isAITurn ? (
         <TradeResponsePanel
@@ -466,9 +478,8 @@ export function GameView({
         onRollCombatCreatureDie={onRollCombatCreatureDie}
         onFightCombat={onFightCombat}
         onContinueCombat={onContinueCombat}
-        aiTurn={isAITurn
-          ? { playerName: gameState.players[interactionPlayerIndex].name, thinking: aiThinking }
-          : null}
+        aiTurn={aiStatus}
+        onMovementDiceShownChange={setMovementDiceShown}
       />}
 
       {!isAITurn && ((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
@@ -509,7 +520,9 @@ export function GameView({
         />
       )}
 
-      {gameState.pendingEventResolution && (
+      {/* A computer seat resolves its own cards; its choices (and, for Tallest
+          Tree, the tiles it sees) stay off this screen. */}
+      {gameState.pendingEventResolution && !isAITurn && (
         <EventResolutionPanel
           key={gameState.pendingEventResolution.cardId}
           gameState={gameState}
@@ -517,7 +530,7 @@ export function GameView({
         />
       )}
 
-      {gameState.pendingAdventureResolution && (
+      {gameState.pendingAdventureResolution && !isAITurn && (
         <AdventureResolutionPanel
           key={`${gameState.pendingAdventureResolution.adventureId}-${gameState.pendingAdventureResolution.frameNumber}`}
           gameState={gameState}
@@ -526,6 +539,20 @@ export function GameView({
       )}
     </div>
   )
+}
+
+/**
+ * The seat whose full details this screen shows: the deciding seat if it is
+ * human, otherwise the next human seat in turn order. With no human seats the
+ * deciding seat is shown, with its cards kept closed.
+ */
+function getViewerIndex(state: GameState, interactionPlayerIndex: number): number {
+  const count = state.players.length
+  for (let offset = 0; offset < count; offset++) {
+    const index = (interactionPlayerIndex + offset) % count
+    if (!state.players[index].isAI) return index
+  }
+  return interactionPlayerIndex
 }
 
 function formatPhase(phase: string): string {
