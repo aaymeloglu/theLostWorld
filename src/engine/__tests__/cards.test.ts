@@ -393,14 +393,17 @@ describe('drawEventCard', () => {
     let state = makeTestState()
     state = { ...state, eventDeck: ['evt_30'] }
 
-    const result = drawEventCard(state, 0)
+    const result = drawEventCard(state, 0, dice(4))
 
     expect(result.players[0].eventCards).not.toContain('evt_30')
     expect(result.eventDiscard).toContain('evt_30')
+    // The player on the right (in a two-player game, the other one) moves it.
     expect(result.pendingEventResolution).toEqual({
       kind: 'forcedExpeditionMovement',
       cardId: 'evt_30',
       playerIndex: 0,
+      distance: 4,
+      chooserIndex: 1,
     })
   })
 
@@ -1647,32 +1650,6 @@ describe('resolvePendingEvent', () => {
     expect(result.players[0].pawnHexId).toBe('camp')
     expect(result.players[0].lostTurn).toBe(true)
     expect(result.eventDiscard).toContain('evt_10')
-  })
-
-  it('resolves evt_30 by moving the expedition and exiting its adventure', () => {
-    let state = makeTestState()
-    state = withPlayerCards(state, 0, {
-      pawnHexId: 'hex_1_0',
-      pawnInCamp: false,
-      currentAdventure: 'O',
-      currentAdventureFrame: 4,
-      experienceCards: ['exp_01', 'exp_02'],
-    })
-    state = { ...state, eventDeck: ['evt_30'] }
-
-    const pending = drawEventCard(state, 0)
-    const result = resolvePendingEvent(pending, {
-      type: 'resolveForcedExpeditionMovement',
-      targetHex: 'pinnacle',
-    })
-
-    expect(result.players[0].pawnHexId).toBe('pinnacle')
-    expect(result.players[0].currentAdventure).toBeNull()
-    expect(result.players[0].currentAdventureFrame).toBe(0)
-    expect(result.players[0].experienceCards).toEqual([])
-    expect(result.experienceDiscard).toEqual(expect.arrayContaining(['exp_01', 'exp_02']))
-    expect(result.pendingEventResolution).toBeNull()
-    expect(result.eventDiscard).toContain('evt_30')
   })
 
   it('resolves evt_27 by stealing an escape item and rolled VP', () => {

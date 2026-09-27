@@ -30,6 +30,7 @@ import {
   getEffectivePlateauMovementAllowance,
   getValidHexMoves,
   getHexesWithUnexploredTiles,
+  getLostDestinations,
 } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
 import { getValidCreatureMoveTargets } from '../engine/creatureMovement'
@@ -520,8 +521,13 @@ function choosePendingEventAction(
             : {}),
       }
     }
-    case 'forcedExpeditionMovement':
-      return { type: 'resolveForcedExpeditionMovement', targetHex: player.pawnHexId }
+    case 'forcedExpeditionMovement': {
+      // The rival on the right moves the lost expedition: into a revealed
+      // hazard if one is in reach, otherwise to the first legal hex.
+      const destinations = getLostDestinations(state)
+      const hazard = destinations.find((hexId) => state.revealedHexes[hexId]?.startsWith('hazard'))
+      return { type: 'resolveForcedExpeditionMovement', targetHex: hazard ?? destinations[0] }
+    }
     case 'chooseAdventureMove':
       return { type: 'resolveChooseAdventureMove', frames: resolution.maxFrames }
     case 'rescueIndianPrince':

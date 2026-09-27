@@ -417,11 +417,7 @@ function createPendingEventResolution(
         playerIndex,
       }
     case 'evt_30':
-      return {
-        kind: 'forcedExpeditionMovement',
-        cardId,
-        playerIndex,
-      }
+      return rollLostMovement(state, playerIndex, random)
     default:
       return null
   }
@@ -869,23 +865,10 @@ export function resolvePendingEvent(
     case 'chooseAdventureMove':
       throw new Error('Adventure movement choices are resolved by the turn machine')
 
-    case 'forcedExpeditionMovement': {
-      if (action.type !== 'resolveForcedExpeditionMovement') {
-        throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
-      }
-      if (!getHex(action.targetHex)) {
-        throw new Error(`Unknown forced-movement destination ${action.targetHex}`)
-      }
-
-      player.pawnHexId = action.targetHex
-      player.pawnInCamp = action.targetHex === 'camp'
-      player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
-        (hexId) => hexId === action.targetHex,
-      )
-      exitCurrentAdventureInPlace(newState, resolution.playerIndex)
-      newState.turnPhase = 'endTurn'
-      return finishResolution()
-    }
+    case 'forcedExpeditionMovement':
+      // The move ends with the normal plateau arrival (tile reveal, hazard,
+      // Watering Place), which lives in the turn machine.
+      throw new Error('Lost! movement is resolved by the turn machine')
 
     case 'aidIndiansUnderAttack': {
       if (action.type !== 'resolveAidIndiansUnderAttack') {
@@ -1030,6 +1013,33 @@ function sendPlayerToCamp(
   player.protectedFromAttacksIn = []
   if (loseTurn) {
     player.lostTurn = true
+  }
+}
+
+/**
+ * evt_30 Lost!: the player on the drawer's right (the previous seat) rolls one
+ * die and moves the expedition that many hexes. In solitaire a second die gives
+ * the direction for §17.4 movement and the player carries it out.
+ */
+export function rollLostMovement(
+  state: GameState,
+  playerIndex: number,
+  random: RandomSource,
+): Extract<PendingEventResolution, { kind: 'forcedExpeditionMovement' }> {
+  const count = state.players.length
+  const chooserIndex = state.solitaire ? playerIndex : (playerIndex - 1 + count) % count
+  const distance = rollSingleDie(random)
+  const directionDie = state.solitaire ? rollSingleDie(random) : undefined
+  state.gameLog.push(state.solitaire
+    ? `${state.players[playerIndex].name}'s expedition is lost: it wanders ${distance} ${distance === 1 ? 'hex' : 'hexes'}.`
+    : `${state.players[chooserIndex].name} rolls ${distance} and moves ${state.players[playerIndex].name}'s lost expedition.`)
+  return {
+    kind: 'forcedExpeditionMovement',
+    cardId: 'evt_30',
+    playerIndex,
+    distance,
+    chooserIndex,
+    ...(directionDie !== undefined ? { directionDie } : {}),
   }
 }
 

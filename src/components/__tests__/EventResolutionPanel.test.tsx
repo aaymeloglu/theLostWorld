@@ -16,7 +16,9 @@ function withPendingEvent(
 
 describe('EventResolutionPanel', () => {
   it('docks the Lost! panel beside the board so hexes stay clickable', () => {
-    const state = withPendingEvent({ kind: 'forcedExpeditionMovement', cardId: 'evt_30', playerIndex: 0 })
+    const state = withPendingEvent({
+      kind: 'forcedExpeditionMovement', cardId: 'evt_30', playerIndex: 0, distance: 3, chooserIndex: 1,
+    })
     render(<EventResolutionPanel gameState={state} onResolve={() => {}} />)
 
     const dialog = screen.getByRole('dialog')
@@ -24,7 +26,8 @@ describe('EventResolutionPanel', () => {
     expect(dialog).not.toHaveAttribute('aria-modal', 'true')
     expect(dialog.querySelector('section')).toHaveClass(styles.dockedPanel)
     expect(screen.queryByRole('img')).toBeNull()
-    expect(screen.getByText(/select the expedition's destination/i)).toBeInTheDocument()
+    expect(screen.getByText("Expedition 2: move Expedition 1's expedition 3 hexes. Click a highlighted hex."))
+      .toBeInTheDocument()
   })
 
   it('keeps ordinary events as a centred modal with card art', () => {

@@ -11,6 +11,7 @@
 
 import type { GameState } from './gameState'
 import { getHex, getNeighbors } from './hexMap'
+import { stepWithRightTurns } from './solitaire'
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
@@ -211,4 +212,91 @@ export function getHexPath(
   }
 
   return null // unreachable
+}
+
+/**
+ * Where an expedition may be moved by exactly `distance` hexes when it is
+ * Lost! (evt_30): every hex whose shortest legal path is exactly `distance`,
+ * plus any nearer hex where movement must stop on entry (an Unexplored Site,
+ * a Creature, or a revealed hazard). Entry rules are the normal ones, so
+ * Central Lake still needs a Canoe. If nothing qualifies (hemmed in by the
+ * plateau edge), the farthest reachable hexes are used; failing that, the
+ * expedition stays where it is.
+ */
+export function getForcedMoveDestinations(
+  state: GameState,
+  playerIndex: number,
+  distance: number,
+): string[] {
+  const player = state.players[playerIndex]
+  const startHex = player.pawnHexId
+  const hasCanoe = player.tools.includes('canoe')
+  const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
+  const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
+  const revealedHazardHexes = getRevealedHazardHexes(state)
+  const stopsHere = (hexId: string) =>
+    isBlockingHex(hexId, unexploredSet, creatureHexes) || revealedHazardHexes.has(hexId)
+
+  const steps = new Map<string, number>([[startHex, 0]])
+  const queue = [startHex]
+  while (queue.length > 0) {
+    const hexId = queue.shift()!
+    const used = steps.get(hexId)!
+    if (used >= distance || (hexId !== startHex && stopsHere(hexId))) continue
+    for (const neighbor of getNeighbors(hexId)) {
+      if (steps.has(neighbor) || !canEnterHex(neighbor, hasCanoe)) continue
+      steps.set(neighbor, used + 1)
+      queue.push(neighbor)
+    }
+  }
+
+  const reached = [...steps].filter(([hexId]) => hexId !== startHex)
+  const destinations = reached
+    .filter(([hexId, used]) => used === distance || stopsHere(hexId))
+    .map(([hexId]) => hexId)
+  if (destinations.length > 0) return destinations
+  const farthest = Math.max(0, ...reached.map(([, used]) => used))
+  const fallback = reached.filter(([, used]) => used === farthest).map(([hexId]) => hexId)
+  return fallback.length > 0 ? fallback : [startHex]
+}
+
+/**
+ * Solitaire Lost! (evt_30, §17.4): the expedition walks `distance` hexes in the
+ * rolled direction, turning right past the plateau edge, the Camp, and the
+ * Central Lake as a Creature would, and stopping early where movement must
+ * stop on entry.
+ */
+export function getSolitaireForcedMoveDestination(
+  state: GameState,
+  playerIndex: number,
+  directionDie: number,
+  distance: number,
+): string {
+  const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
+  const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
+  const revealedHazardHexes = getRevealedHazardHexes(state)
+  const canEnter = (hexId: string) => {
+    const landmarkId = getHex(hexId)?.landmarkId
+    return landmarkId !== 'camp' && landmarkId !== 'centralLake'
+  }
+
+  let position = state.players[playerIndex].pawnHexId
+  let directionIndex = directionDie - 1
+  for (let step = 0; step < distance; step++) {
+    const moved = stepWithRightTurns(position, directionIndex, canEnter)
+    if (!moved) break
+    position = moved.hexId
+    directionIndex = moved.directionIndex
+    if (isBlockingHex(position, unexploredSet, creatureHexes) || revealedHazardHexes.has(position)) break
+  }
+  return position
+}
+
+/** The hexes a pending Lost! (evt_30) move may end on. */
+export function getLostDestinations(state: GameState): string[] {
+  const resolution = state.pendingEventResolution
+  if (resolution?.kind !== 'forcedExpeditionMovement' || resolution.distance === undefined) return []
+  return state.solitaire && resolution.directionDie !== undefined
+    ? [getSolitaireForcedMoveDestination(state, resolution.playerIndex, resolution.directionDie, resolution.distance)]
+    : getForcedMoveDestinations(state, resolution.playerIndex, resolution.distance)
 }

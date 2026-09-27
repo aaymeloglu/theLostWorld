@@ -49,6 +49,7 @@ import { getInteractionPlayerIndex } from './interaction'
 import { calculateTrackMovement } from './movement'
 import type { ChaseDropChoice, ExperienceSpecialPlay } from './combatTypes'
 import { getSquare } from './board'
+import { getLostDestinations } from './hexMovement'
 import {
   applyTradeInPlace,
   canProposeTrade,
@@ -656,6 +657,9 @@ export function advanceTurn(
           random,
         ).state
       }
+      if (resolution?.kind === 'forcedExpeditionMovement') {
+        return resolveLostMovement(next, action.action, random)
+      }
       return resolvePendingEvent(next, action.action, random)
     }
 
@@ -732,12 +736,51 @@ export function advanceTurn(
   return next
 }
 
+/**
+ * evt_30 Lost!: move the expedition to a hex the rolled distance away, as the
+ * player on its right chooses, exiting any Adventure; it arrives as if it had
+ * moved there (tile reveal, hazard, Watering Place). Its own plateau move is
+ * forfeited, so the turn then ends.
+ */
+function resolveLostMovement(
+  state: GameState,
+  action: PendingEventResolutionAction,
+  random: RandomSource,
+): GameState {
+  const resolution = state.pendingEventResolution
+  if (resolution?.kind !== 'forcedExpeditionMovement') throw new Error('No Lost! move is pending')
+  if (action.type !== 'resolveForcedExpeditionMovement') {
+    throw new Error(`Action ${action.type} does not match pending event ${resolution.cardId}`)
+  }
+  const destinations = getLostDestinations(state)
+  if (!destinations.includes(action.targetHex)) {
+    throw new Error(`The lost expedition must be moved ${resolution.distance} hexes`)
+  }
+
+  const next = structuredClone(state)
+  const player = next.players[resolution.playerIndex]
+  next.pendingEventResolution = null
+  next.pendingEventResumePhase = null
+  exitCurrentAdventureInPlace(next, resolution.playerIndex)
+  player.pawnHexId = action.targetHex
+  player.pawnInCamp = action.targetHex === 'camp'
+  player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
+    (hexId) => hexId === action.targetHex,
+  )
+  next.turnPhase = 'endTurn'
+  next.gameLog.push(`${player.name}'s lost expedition is moved ${resolution.distance} ${resolution.distance === 1 ? 'hex' : 'hexes'}.`)
+  const arrived = resolvePlateauArrival(next, action.targetHex, random, resolution.playerIndex)
+  if (!arrived.pendingEventResolution) arrived.turnPhase = 'endTurn'
+  return arrived
+}
+
 function resolvePlateauArrival(
   state: GameState,
   targetHex: string,
   random: RandomSource,
+  playerIndex = state.currentPlayerIndex,
 ): GameState {
-  const player = state.players[state.currentPlayerIndex]
+  const player = state.players[playerIndex]
   if (isWaterHex(targetHex)) {
     player.mustEndTurnInWater = false
   }
@@ -753,7 +796,7 @@ function resolvePlateauArrival(
   // Rule 15.1 (#68): a player must draw an Event Card whenever he ends his turn
   // at the Watering Place Landmark.
   if (getHex(targetHex)?.landmarkId === 'wateringPlace') {
-    drawEventCardInPlace(state, state.currentPlayerIndex, random, 'endTurn')
+    drawEventCardInPlace(state, playerIndex, random, 'endTurn')
   }
 
   return state

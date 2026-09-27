@@ -158,8 +158,23 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
           </button>
         )
 
-      case 'forcedExpeditionMovement':
-        return <p className={styles.instruction}>Select the expedition's destination on the board.</p>
+      case 'forcedExpeditionMovement': {
+        const distance = resolution.distance ?? 0
+        const hexes = `${distance} ${distance === 1 ? 'hex' : 'hexes'}`
+        if (gameState.solitaire || resolution.chooserIndex === resolution.playerIndex) {
+          return (
+            <p className={styles.instruction}>
+              Your expedition wanders {hexes}. Click the highlighted hex to move it there.
+            </p>
+          )
+        }
+        const chooser = gameState.players[resolution.chooserIndex ?? resolution.playerIndex]
+        return (
+          <p className={styles.instruction}>
+            {chooser.name}: move {player.name}'s expedition {hexes}. Click a highlighted hex.
+          </p>
+        )
+      }
 
       case 'peekUnexploredSites': {
         const unexploredHexIds = Object.keys(gameState.unexploredTileAssignments)

@@ -11,7 +11,12 @@ export function getInteractionPlayerIndex(state: GameState): number {
   }
 
   if (state.pendingEventResolution) {
-    return state.pendingEventResolution.playerIndex
+    const resolution = state.pendingEventResolution
+    // Lost! (evt_30): the player on the right moves the expedition.
+    if (resolution.kind === 'forcedExpeditionMovement' && resolution.chooserIndex !== undefined) {
+      return resolution.chooserIndex
+    }
+    return resolution.playerIndex
   }
 
   if (state.pendingTrade) {
