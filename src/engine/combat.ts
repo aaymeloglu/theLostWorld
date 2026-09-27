@@ -831,7 +831,11 @@ function endChase(state: GameState, playerIndex: number): void {
   player.pawnInCamp = true
   player.lostTurn = true // rule 9 EXIT / 16.4: loses its next turn
   state.chaseState = null
-  state.turnPhase = 'endTurn'
+  // The fleeing expedition's turn is over, but when it was attacked on someone
+  // else's turn (Move a Creature) that player carries on where they left off.
+  const resume = state.combatResumePhase
+  state.combatResumePhase = null
+  state.turnPhase = playerIndex !== state.currentPlayerIndex && resume ? resume : 'endTurn'
   state.gameLog.push(
     `${player.name}'s expedition escapes to Camp and will lose its next turn.`,
   )

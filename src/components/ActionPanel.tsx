@@ -54,6 +54,9 @@ interface ActionPanelProps {
   moveCreatureSelection?: MoveCreatureSelection | null
   moveCreatureAttackTargets?: Array<{ playerId: number; name: string }>
   onCancelMoveCreature?: () => void
+  /** Creatures sharing the clicked hex, when the player must pick one to move. */
+  moveCreatureChoices?: string[] | null
+  onChooseCreature?: (creatureId: string) => void
   onMoveCreatureAttack?: (playerId: number, moveToTarget: boolean) => void
   expeditionAttackTargets?: Array<{ playerIndex: number; name: string }>
   onDeclareExpeditionAttack?: (playerIndex: number) => void
@@ -280,6 +283,8 @@ export function ActionPanel({
   moveCreatureSelection,
   moveCreatureAttackTargets = [],
   onCancelMoveCreature,
+  moveCreatureChoices,
+  onChooseCreature,
   onMoveCreatureAttack,
   expeditionAttackTargets = [],
   onDeclareExpeditionAttack,
@@ -391,11 +396,36 @@ export function ActionPanel({
           )
         }
         if (isMoveCreature) {
-          if (!moveCreatureSelection) {
+          if (!moveCreatureSelection && moveCreatureChoices?.length) {
             return (
-              <div className={styles.instruction}>
-                Select a creature on the map to move
-              </div>
+              <>
+                <div className={styles.instruction}>Which creature?</div>
+                {moveCreatureChoices.map((creatureId) => (
+                  <button
+                    key={creatureId}
+                    className={styles.actionButton}
+                    onClick={() => onChooseCreature?.(creatureId)}
+                  >
+                    {creatureName(creatureId)}
+                  </button>
+                ))}
+                <button className={styles.actionButton} onClick={onCancelMoveCreature}>
+                  Cancel
+                </button>
+              </>
+            )
+          }
+          if (!moveCreatureSelection) {
+            // Moving a Creature is optional (§5.33).
+            return (
+              <>
+                <div className={styles.instruction}>
+                  Select a creature on the map to move
+                </div>
+                <button className={styles.actionButton} onClick={onResolveTrackAction}>
+                  Don't Move a Creature
+                </button>
+              </>
             )
           }
           if (!moveCreatureSelection.targetHex) {

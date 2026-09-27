@@ -357,3 +357,23 @@ describe('planResolveTrackAction', () => {
     expect(plan).toEqual([{ kind: 'defaultResolve' }])
   })
 })
+
+describe('routeHexClick with several Creatures in one hex', () => {
+  it('asks which Creature to move', () => {
+    const gameState = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    gameState.creaturePositions.ankylosaurus = 'rockyTract'
+    gameState.creaturePositions.stegosaurus = 'rockyTract'
+
+    expect(routeHexClick({
+      gameState,
+      isClimbTreePhase: false,
+      isMoveCreaturePhase: true,
+      climbTreePeek: null,
+      moveCreatureSelection: null,
+    }, 'rockyTract')).toEqual({
+      kind: 'chooseCreatureInHex',
+      hexId: 'rockyTract',
+      creatureIds: expect.arrayContaining(['ankylosaurus', 'stegosaurus']),
+    })
+  })
+})

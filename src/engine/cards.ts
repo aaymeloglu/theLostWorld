@@ -778,13 +778,7 @@ export function resolvePendingEvent(
       if (!player.blockedAllies.includes('indianAlly')) {
         player.blockedAllies.push('indianAlly')
       }
-      newState.pendingCreatureAttack = {
-        creatureId: 'indians',
-        playerIndex: resolution.playerIndex,
-      }
-      newState.turnPhase = 'combat'
-      newState.combatSubPhase = 'creatureRoll'
-      newState.combatCreatureDieRoll = null
+      startEventCreatureBattle(newState, resolution.playerIndex, 'indians')
       return finishResolution()
     }
 
@@ -944,22 +938,13 @@ export function resolvePendingEvent(
             player.victoryPoints += 2
             break
           case 1:
-            newState.pendingCreatureAttack = { creatureId: 'tyrannosaurus', playerIndex: resolution.playerIndex }
-            newState.turnPhase = 'combat'
-            newState.combatSubPhase = 'creatureRoll'
-            newState.combatCreatureDieRoll = null
+            startEventCreatureBattle(newState, resolution.playerIndex, 'tyrannosaurus')
             break
           case 3:
-            newState.pendingCreatureAttack = { creatureId: 'stegosaurus', playerIndex: resolution.playerIndex }
-            newState.turnPhase = 'combat'
-            newState.combatSubPhase = 'creatureRoll'
-            newState.combatCreatureDieRoll = null
+            startEventCreatureBattle(newState, resolution.playerIndex, 'stegosaurus')
             break
           case 5:
-            newState.pendingCreatureAttack = { creatureId: 'phorusrhacos', playerIndex: resolution.playerIndex }
-            newState.turnPhase = 'combat'
-            newState.combatSubPhase = 'creatureRoll'
-            newState.combatCreatureDieRoll = null
+            startEventCreatureBattle(newState, resolution.playerIndex, 'phorusrhacos')
             break
           default:
             throw new Error(`Unsupported evt_29 die roll ${dieRoll}`)
@@ -1053,6 +1038,11 @@ function startEventCreatureBattle(
   state.turnPhase = 'combat'
   state.combatSubPhase = 'creatureRoll'
   state.combatCreatureDieRoll = null
+  // A win or draw hands back to whatever the Event interrupted, e.g. the
+  // plateau move after an Event square (§16.5). Adventures resume through
+  // their own frame logic in continueCombat.
+  const resume = state.pendingEventResumePhase
+  state.combatResumePhase = resume && resume !== 'adventure' && resume !== 'resolveEvent' ? resume : null
 }
 
 /** One Creature's battle strength in `hexId`: base (home if it lives there, §16.6) + one die. */
@@ -1313,6 +1303,13 @@ export function canPlayEventCard(
       // Fighting the Apemen for the prince is the expedition's attack this
       // turn, so a failed rescue can't be retried until a later turn.
       if (card.id === 'evt_22' && !player.allies.includes('apemenAlly') && state.hasDeclaredAttackThisTurn) {
+        return false
+      }
+      // Nor can the rescue battle start in the middle of another battle or chase.
+      if (
+        card.id === 'evt_22' && !player.allies.includes('apemenAlly') &&
+        (state.turnPhase === 'combat' || state.turnPhase === 'chase')
+      ) {
         return false
       }
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)

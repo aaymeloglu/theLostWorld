@@ -169,7 +169,8 @@ describe('immediate Event Card integration', () => {
     })
     expect(state.lastCombatResult?.outcome).toBe('win')
 
+    // Drawn on an Event square: after winning, the plateau move is still to come (§16.5).
     state = advanceTurn(state, { type: 'continueCombat' })
-    expect(state.turnPhase).toBe('endTurn')
+    expect(state.turnPhase).toBe('moveOnPlateau')
   })
 })

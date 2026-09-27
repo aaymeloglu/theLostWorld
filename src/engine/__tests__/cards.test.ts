@@ -1244,7 +1244,11 @@ describe('playEventCard', () => {
 
     expect(afterBattle.players[0].eventCards).toContain('evt_22')
     expect(canPlayEventCard(afterBattle, 0, 'evt_22')).toBe(false)
-    expect(canPlayEventCard({ ...afterBattle, hasDeclaredAttackThisTurn: false }, 0, 'evt_22')).toBe(true)
+    expect(canPlayEventCard({ ...afterBattle, turnPhase: 'endTurn', hasDeclaredAttackThisTurn: false }, 0, 'evt_22'))
+      .toBe(true)
+    // Not in the middle of a battle or chase either.
+    expect(afterBattle.turnPhase).toBe('chase')
+    expect(canPlayEventCard({ ...afterBattle, hasDeclaredAttackThisTurn: false }, 0, 'evt_22')).toBe(false)
   })
 
   it('matches the evt_22 rescue route to the Apemen alliance', () => {
