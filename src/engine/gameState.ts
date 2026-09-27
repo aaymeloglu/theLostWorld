@@ -248,6 +248,8 @@ export interface GameState {
   } | null
   pendingExpeditionCombat: PendingExpeditionCombat | null
   pendingTrade: PendingTrade | null  // open §11 trade offer awaiting the partner's answer
+  /** A Tool the expedition must choose to lose (Pit Trap, Carnivorous Plant Patch; §6.12). */
+  pendingToolLoss: { playerIndex: number; source: string } | null
   pendingEventResolution: PendingEventResolution | null
   pendingEventResumePhase: TurnPhase | null
   pendingAdventureResolution: PendingAdventureResolution | null
@@ -402,6 +404,7 @@ export function createInitialGameState(
     lastCombatResult: null,
     pendingExpeditionCombat: null,
     pendingTrade: null,
+    pendingToolLoss: null,
     pendingEventResolution: null,
     pendingEventResumePhase: null,
     pendingAdventureResolution: null,

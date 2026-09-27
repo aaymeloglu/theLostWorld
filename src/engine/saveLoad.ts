@@ -203,6 +203,8 @@ export function isValidGameState(value: unknown): value is GameState {
     && isNullableRecord(value.lastCombatResult)
     && isNullableRecord(value.pendingExpeditionCombat)
     && isNullableRecord(value.pendingTrade)
+    // Added after schema v5; older saves simply have none pending.
+    && (value.pendingToolLoss === undefined || isNullableRecord(value.pendingToolLoss))
     && isNullableRecord(value.pendingEventResolution)
     && isNullablePhase(value.pendingEventResumePhase)
     && isNullableRecord(value.pendingAdventureResolution)
@@ -352,7 +354,8 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
   if (!isValidGameState(state)) {
     return { state: null, error: 'This save is corrupt or incompatible.' }
   }
-  return { state: repairPendingLostMove(repairRifleAmmo(state)), error: null }
+  const withDefaults = { ...state, pendingToolLoss: state.pendingToolLoss ?? null }
+  return { state: repairPendingLostMove(repairRifleAmmo(withDefaults)), error: null }
 }
 
 function parseAutoSave(raw: string): LoadGameResult {

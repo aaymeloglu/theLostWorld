@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { createInitialGameState, type GameState } from '../gameState'
 import { revealTile, applyHazardReentry, isHexExplored, getRevealedLandmarks } from '../exploration'
+import { advanceTurn } from '../turnMachine'
+
+/** Make the pending "lose a Tool of its choice" pick (§6.12). */
+function loseTool(state: GameState, toolIndex: number): GameState {
+  return advanceTurn({ ...state, turnPhase: 'endTurn' }, { type: 'chooseToolLoss', toolIndex })
+}
 
 /**
  * Helper: create a 2-player test state with a specific tile placed at a known hex.
@@ -77,8 +83,18 @@ describe('Hazard tile reveal', () => {
     const next = revealTile(state, 'hex_1_0')
 
     expect(next.players[0].lostTurn).toBe(true)
-    // The shared helper removes the first tool.
-    expect(next.players[0].tools).toEqual(['rope'])
+    expect(next.pendingToolLoss).toEqual({ playerIndex: 0, source: 'Carnivorous Plant Patch' })
+    expect(next.players[0].tools).toEqual(['machete', 'rope'])
+    expect(loseTool(next, 1).players[0].tools).toEqual(['machete'])
+  })
+
+  it('takes the only Tool without asking', () => {
+    const state = makeTestState('hazard-pit')
+    state.players[0].tools = ['shovel']
+    const next = revealTile(state, 'hex_1_0')
+
+    expect(next.pendingToolLoss).toBeNull()
+    expect(next.players[0].tools).toEqual([])
   })
 
   it('Pit Trap loses a tool', () => {
@@ -87,7 +103,8 @@ describe('Hazard tile reveal', () => {
     const next = revealTile(state, 'hex_1_0')
 
     expect(next.players[0].lostTurn).toBe(false)
-    expect(next.players[0].tools).toEqual(['shovel'])
+    expect(next.pendingToolLoss).toEqual({ playerIndex: 0, source: 'Pit Trap' })
+    expect(loseTool(next, 1).players[0].tools).toEqual(['binoculars'])
   })
 
   it('Pit Trap with no tools does not crash', () => {
@@ -111,7 +128,7 @@ describe('Hazard tile reveal', () => {
     const state = makeTestState('hazard-pit')
     state.players[0].tools = ['rifle', 'canoe']
     state.players[0].rifleAmmo = [5]
-    const next = revealTile(state, 'hex_1_0')
+    const next = loseTool(revealTile(state, 'hex_1_0'), 0)
 
     expect(next.players[0].tools).toEqual(['canoe'])
     expect(next.players[0].rifleAmmo).toEqual([])
@@ -140,16 +157,16 @@ describe('Pit Trap re-entry', () => {
     // First: reveal the pit trap
     const state = makeTestState('hazard-pit')
     state.players[0].tools = ['machete', 'shovel', 'rope']
-    const afterReveal = revealTile(state, 'hex_1_0')
+    const afterReveal = loseTool(revealTile(state, 'hex_1_0'), 1)
 
-    // The shared helper removes the first tool each time.
-    expect(afterReveal.players[0].tools).toEqual(['shovel', 'rope'])
+    expect(afterReveal.players[0].tools).toEqual(['machete', 'rope'])
     expect(afterReveal.revealedHexes['hex_1_0']).toBe('hazard-pit')
 
     // Second: re-enter the hex
     const afterReentry = applyHazardReentry(afterReveal, 'hex_1_0')
 
-    expect(afterReentry.players[0].tools).toEqual(['rope'])
+    expect(afterReentry.pendingToolLoss).toEqual({ playerIndex: 0, source: 'Pit Trap' })
+    expect(loseTool(afterReentry, 0).players[0].tools).toEqual(['rope'])
   })
 })
 

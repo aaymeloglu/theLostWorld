@@ -50,6 +50,8 @@ import { calculateTrackMovement } from './movement'
 import type { ChaseDropChoice, ExperienceSpecialPlay } from './combatTypes'
 import { getSquare } from './board'
 import { getLostDestinations } from './hexMovement'
+import { removeToolOrEndSolitaire } from './losses'
+import { getToolLotAt } from './tools'
 import {
   applyTradeInPlace,
   canProposeTrade,
@@ -94,6 +96,8 @@ export type TurnAction =
   }
   | { type: 'continueCombat' }
   | { type: 'abandonChaseItem'; choice: ChaseDropChoice }
+  /** The Tool (named by its lot's index) given up to a Hazard. */
+  | { type: 'chooseToolLoss'; toolIndex: number }
   | { type: 'declareExpeditionAttack'; defenderIndex: number }
   | { type: 'selectExpeditionAttackerWeapons'; weaponChoices: WeaponChoice[] }
   | {
@@ -130,6 +134,7 @@ const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
   resolveCombat: ['combat'],
   advanceChase: ['chase'],
   abandonChaseItem: ['chase'],
+  chooseToolLoss: ['endTurn'],
   continueCombat: ['combat'],
   declareExpeditionAttack: ['endTurn'],
   selectExpeditionAttackerWeapons: ['combat'],
@@ -186,6 +191,9 @@ export function advanceTurn(
   }
   if (state.pendingEventResolution && action.type !== 'resolveEvent') {
     throw new Error('The pending Event Card must be resolved before taking another action.')
+  }
+  if (state.pendingToolLoss && action.type !== 'chooseToolLoss') {
+    throw new Error('Choose the Tool to lose before taking another action.')
   }
   if (state.pendingAdventureResolution && action.type !== 'resolveAdventureChoice') {
     throw new Error('The pending Adventure choice must be resolved before taking another action.')
@@ -289,12 +297,15 @@ export function advanceTurn(
     }
 
     case 'moveOnPlateau': {
+      // Staying put is not entering: a revealed Hazard only strikes an
+      // expedition that enters its hex (§6.12).
+      const stayedPut = action.targetHex === player.pawnHexId
       player.pawnHexId = action.targetHex
       player.pawnInCamp = action.targetHex === 'camp'
       player.protectedFromAttacksIn = player.protectedFromAttacksIn.filter(
         (hexId) => hexId === action.targetHex,
       )
-      const afterArrival = resolvePlateauArrival(next, action.targetHex, random)
+      const afterArrival = resolvePlateauArrival(next, action.targetHex, random, next.currentPlayerIndex, stayedPut)
       if (!afterArrival.pendingEventResolution) {
         afterArrival.turnPhase = 'endTurn'
       }
@@ -698,6 +709,19 @@ export function advanceTurn(
     case 'abandonChaseItem':
       return abandonChaseItem(next, action.choice)
 
+    case 'chooseToolLoss': {
+      const pending = next.pendingToolLoss
+      if (!pending) throw new Error('No Tool loss is pending')
+      const loser = next.players[pending.playerIndex]
+      if (getToolLotAt(loser.tools, action.toolIndex)?.anchorIndex !== action.toolIndex) {
+        throw new Error('Choose one of your Tools to lose')
+      }
+      const lost = removeToolOrEndSolitaire(next, pending.playerIndex, undefined, action.toolIndex)
+      next.pendingToolLoss = null
+      if (lost.kind === 'tool') next.gameLog.push(`${loser.name} loses the ${lost.label} to the ${pending.source}.`)
+      return next
+    }
+
     case 'endAdventure': {
       const adventureId = player.currentAdventure
       if (!adventureId) {
@@ -779,6 +803,7 @@ function resolvePlateauArrival(
   targetHex: string,
   random: RandomSource,
   playerIndex = state.currentPlayerIndex,
+  stayedPut = false,
 ): GameState {
   const player = state.players[playerIndex]
   if (isWaterHex(targetHex)) {
@@ -789,7 +814,7 @@ function resolvePlateauArrival(
     return revealTile(state, targetHex)
   }
 
-  if (state.revealedHexes[targetHex]?.startsWith('hazard')) {
+  if (!stayedPut && state.revealedHexes[targetHex]?.startsWith('hazard')) {
     return applyHazardReentry(state, targetHex)
   }
 

@@ -8,7 +8,7 @@ import { getTileById, type UnexploredTile } from './tiles'
 import { removeToolOrEndSolitaire } from './losses'
 import { CREATURES } from './creatures'
 import type { CreatureId } from './creatures'
-import { expandToolMarker, type ToolId } from './tools'
+import { expandToolMarker, groupToolLots, type ToolId } from './tools'
 
 /**
  * Reveals the face-down tile at the given hex and applies its effects.
@@ -105,9 +105,8 @@ function applyHazard(
   state.revealedHexes[hexId] = tile.id
   delete state.unexploredTileAssignments[hexId]
 
-  applyHazardEffectToPlayer(tile, state, playerIndex)
-
   state.gameLog.push(`Expedition stumbles into ${tile.name}!`)
+  applyHazardEffectToPlayer(tile, state, playerIndex)
 
   return state
 }
@@ -133,8 +132,8 @@ export function applyHazardReentry(state: GameState, hexId: string): GameState {
     gameLog: [...state.gameLog],
   }
 
-  applyHazardEffectToPlayer(tile, newState, state.currentPlayerIndex)
   newState.gameLog.push(`Expedition stumbles into ${tile.name}!`)
+  applyHazardEffectToPlayer(tile, newState, state.currentPlayerIndex)
 
   return newState
 }
@@ -150,13 +149,30 @@ function applyHazardEffectToPlayer(
       player.lostTurn = true
       break
     case 'loseTool':
-      removeToolOrEndSolitaire(state, playerIndex)
+      loseHazardTool(state, playerIndex, tile.name)
       break
     case 'loseTurnAndTool':
       player.lostTurn = true
-      removeToolOrEndSolitaire(state, playerIndex)
+      loseHazardTool(state, playerIndex, tile.name)
       break
   }
+}
+
+/**
+ * A Hazard takes "a Tool of its choice" (§6.12): with more than one Tool the
+ * expedition picks (`pendingToolLoss`); with one it goes, and with none the
+ * usual VP / solitaire rule applies (§16.3).
+ */
+function loseHazardTool(state: GameState, playerIndex: number, source: string): void {
+  const player = state.players[playerIndex]
+  if (groupToolLots(player.tools).length > 1) {
+    state.pendingToolLoss = { playerIndex, source }
+    state.gameLog.push(`${player.name} must choose a Tool to lose to the ${source}.`)
+    return
+  }
+  const lost = removeToolOrEndSolitaire(state, playerIndex)
+  if (lost.kind === 'tool') state.gameLog.push(`${player.name} loses the ${lost.label} to the ${source}.`)
+  else if (lost.kind === 'vp') state.gameLog.push(`${player.name} has no Tool to lose and loses 1 VP.`)
 }
 
 function applyDiscovery(
