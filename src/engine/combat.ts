@@ -17,6 +17,7 @@ import { groupToolLots, spliceToolLot, TOOLS } from './tools'
 import type { ChaseDropChoice, ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 import { consumeAllyUse } from './allies'
 import { removeToolOrVP } from './losses'
+import { canCreatureEnterHex } from './creatureMovement'
 
 export type { ChaseDropChoice, ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
 
@@ -420,6 +421,20 @@ function assertValidCombatDice(
   }
   if (dieRolls.some((roll) => !Number.isInteger(roll) || roll < 1 || roll > 6)) {
     throw new Error('Battle dice must be integers between 1 and 6')
+  }
+}
+
+/**
+ * §12.1 / §12.2 #2: a Creature summoned to fight an Expedition by an Adventure
+ * Frame or Event Card is placed in the Expedition's hex. That is also what
+ * decides home strength (§16.6): the Indians summoned to the Pinnacle fight at
+ * their normal strength, and at full strength only in the Indian Caves. A
+ * Creature that may not enter the hex (e.g. the Central Lake, §16.2) stays put.
+ */
+export function summonCreatureToBattle(state: GameState, creatureId: string, playerIndex: number): void {
+  const hexId = state.players[playerIndex].pawnHexId
+  if (hexId !== 'camp' && canCreatureEnterHex(creatureId, hexId)) {
+    state.creaturePositions[creatureId] = hexId
   }
 }
 

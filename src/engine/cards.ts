@@ -9,7 +9,13 @@
 
 import type { GameState, PendingEventResolution, TurnPhase } from './gameState'
 import eventCardsData from './eventCards.json'
-import { calculateCreatureStrength, getCreatureHomeHex, initializeChase, returnCreatureHome } from './combat'
+import {
+  calculateCreatureStrength,
+  getCreatureHomeHex,
+  initializeChase,
+  returnCreatureHome,
+  summonCreatureToBattle,
+} from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { expandToolMarker, SELECTABLE_TOOLS, spliceToolLot, type ToolId } from './tools'
 import { consumeRifleClip, removeToolOrEndSolitaire, removeToolOrVP } from './losses'
@@ -1034,6 +1040,7 @@ function startEventCreatureBattle(
   creatureId: string,
   rescueCardId?: 'evt_22',
 ): void {
+  summonCreatureToBattle(state, creatureId, playerIndex)
   state.pendingCreatureAttack = { creatureId, playerIndex, ...(rescueCardId ? { rescueCardId } : {}) }
   state.turnPhase = 'combat'
   state.combatSubPhase = 'creatureRoll'
