@@ -114,8 +114,11 @@
       "description": "That's no branch! Lose 1 ammo or 1 Experience Card.",
       "effects": [
         {
-          "type": "loseItem",
-          "itemType": "experienceCard"
+          "type": "chooseLoseItem",
+          "itemTypes": [
+            "ammo",
+            "experienceCard"
+          ]
         }
       ],
       "action": {

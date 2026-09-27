@@ -1041,10 +1041,11 @@ describe('adventure loss-path fallbacks (#63/#64)', () => {
   })
 
   it('loseItem tool keeps rifleAmmo in sync when a rifle is lost (#64)', () => {
+    // C9 "Ooops! Lose a Tool."
     let state = makeTestState()
     state = equipPlayer(state, 0, {
       currentAdventure: 'C',
-      currentAdventureFrame: 2,
+      currentAdventureFrame: 8,
       tools: ['rifle', 'canoe'],
       rifleAmmo: [5],
     })

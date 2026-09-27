@@ -57,7 +57,7 @@
       "description": "Drive away a curious Mammoth. Lose 1 round of ammo or exit Adventure.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "loseAmmoOrExit"
         }
       ],
       "action": {
@@ -209,8 +209,14 @@
       "description": "It's dark in here... Draw Experience Card if you have a flashlight.",
       "effects": [
         {
-          "type": "drawExperienceCard",
-          "count": 1
+          "type": "conditionalTool",
+          "requiredTool": "flashlight",
+          "ifPresent": [
+            {
+              "type": "drawExperienceCard",
+              "count": 1
+            }
+          ]
         }
       ],
       "action": {

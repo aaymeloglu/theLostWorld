@@ -372,6 +372,13 @@ export function chooseAIAction(
             },
           }
         }
+        const rifleIndex = fullestRifle(resolvingPlayer)
+        if (resolution.itemTypes.includes('ammo') && rifleIndex !== -1) {
+          return {
+            type: 'resolveAdventureChoice',
+            action: { type: 'resolveAdventureItemLoss', itemType: 'ammo', itemIndex: rifleIndex },
+          }
+        }
         const toolId = resolution.itemTypes.includes('tool')
           ? resolvingPlayer.tools[0]
           : undefined
@@ -385,6 +392,22 @@ export function chooseAIAction(
             },
           }
           : null
+      }
+      if (resolution.kind === 'loseAmmoOrExit') {
+        // Spend a round to stay in the Adventure while there is one to spare.
+        const rifleIndex = fullestRifle(resolvingPlayer)
+        return {
+          type: 'resolveAdventureChoice',
+          action: rifleIndex !== -1
+            ? { type: 'resolveAmmoOrExit', choice: 'loseAmmo', rifleIndex }
+            : { type: 'resolveAmmoOrExit', choice: 'exit' },
+        }
+      }
+      if (resolution.kind === 'chooseForwardMove') {
+        return {
+          type: 'resolveAdventureChoice',
+          action: { type: 'resolveForwardMove', frames: chooseForwardFrames(resolution) },
+        }
       }
       const cardId = resolvingPlayer.experienceCards[0]
       return {
@@ -538,6 +561,28 @@ function choosePendingEventAction(
         ? { type: 'resolveRescueIndianPrince', choice: 'tradeTool', tradedToolId: player.tools[0] as ToolId }
         : { type: 'resolveRescueIndianPrince', choice: 'keepCard' }
   }
+}
+
+/** The Rifle with the most clips left, or -1 with no ammunition. */
+function fullestRifle(player: GameState['players'][number]): number {
+  let best = -1
+  player.rifleAmmo.forEach((ammo, index) => {
+    if (ammo > 0 && (best === -1 || ammo > player.rifleAmmo[best])) best = index
+  })
+  return best
+}
+
+/** "Move forward 1 or 2 Frames": prefer a landing Frame with no battle, loss, or exit. */
+function chooseForwardFrames(
+  resolution: Extract<NonNullable<GameState['pendingAdventureResolution']>, { kind: 'chooseForwardMove' }>,
+): number {
+  const frames = ADVENTURES[resolution.adventureId].frames
+  const risky = new Set(['battle', 'loseItem', 'chooseLoseItem', 'loseAmmo', 'loseAmmoOrExit', 'exitAdventure', 'loseTool'])
+  const safe = resolution.options.find((option) => {
+    const landing = frames[Math.min(frames.length, resolution.frameNumber + option) - 1]
+    return landing && !landing.isExit && !landing.effects.some((effect) => risky.has(effect.type))
+  })
+  return safe ?? resolution.options[0]
 }
 
 /**

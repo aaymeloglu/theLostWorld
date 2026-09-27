@@ -78,7 +78,7 @@
       "description": "Drive away a hunting Pterodactyl. Lose 1 round of ammo or exit Adventure.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "loseAmmoOrExit"
         }
       ],
       "action": {
@@ -114,8 +114,26 @@
       "description": "Capture an Archaeopteryx... Score 2 VP if you have a Net or Lariat.",
       "effects": [
         {
-          "type": "gainVP",
-          "amount": 2
+          "type": "conditionalTool",
+          "requiredTool": "net",
+          "ifPresent": [
+            {
+              "type": "gainVP",
+              "amount": 2
+            }
+          ],
+          "ifAbsent": [
+            {
+              "type": "conditionalTool",
+              "requiredTool": "lariat",
+              "ifPresent": [
+                {
+                  "type": "gainVP",
+                  "amount": 2
+                }
+              ]
+            }
+          ]
         }
       ],
       "action": {
@@ -152,7 +170,7 @@
       "description": "What is that glinting in the sun? Find a Tool.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "drawTool"
         }
       ],
       "action": {

@@ -12,7 +12,7 @@ import eventCardsData from './eventCards.json'
 import { calculateCreatureStrength, getCreatureHomeHex, initializeChase, returnCreatureHome } from './combat'
 import { getHex, hexDistance, isWaterHex } from './hexMap'
 import { expandToolMarker, SELECTABLE_TOOLS, spliceToolLot, type ToolId } from './tools'
-import { removeToolOrEndSolitaire, removeToolOrVP } from './losses'
+import { consumeRifleClip, removeToolOrEndSolitaire, removeToolOrVP } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { getInteractionPlayerIndex } from './interaction'
 import { grantAlly, removeAlly, toAllyType } from './allies'
@@ -731,7 +731,7 @@ export function resolvePendingEvent(
       if (!requiredSide && !addsDie) {
         throw new Error('Intervening takes one clip of Rifle ammunition')
       }
-      if (addsDie) consumeRifleAmmo(player, action.rifleIndex!)
+      if (addsDie) consumeRifleClip(player, action.rifleIndex!)
       if (player.tools.length > 0 && (!action.lostToolId || !player.tools.includes(action.lostToolId))) {
         throw new Error('Choose the Tool to lose if your side does not win')
       }
@@ -897,7 +897,7 @@ export function resolvePendingEvent(
       if (action.rifleIndex === undefined) {
         throw new Error('Aiding the Indians takes one clip of Rifle ammunition')
       }
-      consumeRifleAmmo(player, action.rifleIndex)
+      consumeRifleClip(player, action.rifleIndex)
       const hexId = player.pawnHexId
       const indians = rollCreatureBattle(newState, 'indians', hexId, random)
       const expeditionDie = rollSingleDie(random)
@@ -1238,20 +1238,6 @@ function findRevealedHexForTile(state: GameState, tileId: string): string | null
   )
 }
 
-function consumeRifleAmmo(player: GameState['players'][number], rifleIndex: number): void {
-  if (rifleIndex < 0 || rifleIndex >= player.rifleAmmo.length) {
-    throw new Error(`Player does not have rifle ammo slot ${rifleIndex}`)
-  }
-
-  player.rifleAmmo[rifleIndex]--
-  if (player.rifleAmmo[rifleIndex] <= 0) {
-    player.rifleAmmo.splice(rifleIndex, 1)
-    const rifleToolIdx = player.tools.indexOf('rifle')
-    if (rifleToolIdx !== -1) {
-      player.tools.splice(rifleToolIdx, 1)
-    }
-  }
-}
 
 export function canPlayEventCard(
   state: GameState,

@@ -23,10 +23,6 @@
         {
           "type": "gainVP",
           "amount": 1
-        },
-        {
-          "type": "loseAmmo",
-          "amount": 1
         }
       ],
       "action": {
@@ -45,6 +41,10 @@
       "effects": [
         {
           "type": "gainVP",
+          "amount": 1
+        },
+        {
+          "type": "loseAmmo",
           "amount": 1
         }
       ],

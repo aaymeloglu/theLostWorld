@@ -48,8 +48,8 @@ describe('Adventure source facts', () => {
       'Lose Canoe; exit Adventure.',
     ])
     expect(frame.effects).toContainEqual({
-      type: 'loseItem',
-      itemType: 'tool',
+      type: 'loseTool',
+      toolId: 'canoe',
     })
     expect(frame.effects).toContainEqual({
       type: 'exitAdventure',

@@ -8,7 +8,7 @@
  */
 
 import type { GameState, PlayerState } from './gameState'
-import { getToolLotAt } from './tools'
+import { expandToolMarker, getToolLotAt, getToolMarkerName, TOOLS, type ToolId } from './tools'
 
 export type ToolLossResult =
   /** `toolIds` is the whole lot lost; `label` names it for the journal. */
@@ -125,4 +125,43 @@ export function loseAmmoOrVP(
     vpLost++
   }
   return { consumed, vpLost }
+}
+
+/**
+ * Spend one clip from a specific Rifle. A Rifle whose last clip is spent is
+ * discarded along with its counter (§8.51).
+ */
+export function consumeRifleClip(player: PlayerState, rifleIndex: number): void {
+  if (rifleIndex < 0 || rifleIndex >= player.rifleAmmo.length || player.rifleAmmo[rifleIndex] <= 0) {
+    throw new Error(`Player does not have rifle ammo slot ${rifleIndex}`)
+  }
+  player.rifleAmmo[rifleIndex]--
+  if (player.rifleAmmo[rifleIndex] <= 0) {
+    player.rifleAmmo.splice(rifleIndex, 1)
+    const rifleToolIndex = player.tools.indexOf('rifle')
+    if (rifleToolIndex !== -1) player.tools.splice(rifleToolIndex, 1)
+  }
+}
+
+/**
+ * Draw the top Tool marker from the face-down pile (Find a Tool square, and
+ * Adventure frames that say "Draw/Find a Tool"). Returns the marker drawn, or
+ * null if the pile is empty.
+ */
+export function drawToolFromPileInPlace(state: GameState, playerIndex: number): ToolId | null {
+  const player = state.players[playerIndex]
+  const toolId = state.toolPile.shift() as ToolId | undefined
+  if (!toolId) return null
+  player.tools.push(...expandToolMarker(toolId))
+  if (toolId === 'rifle') player.rifleAmmo.push(5)
+  const toolName = getToolMarkerName(toolId)
+  state.gameLog.push(`${player.name} finds ${toolName}!`)
+  state.cardNotification = {
+    cardType: 'tool',
+    cardId: toolId,
+    name: toolName,
+    description: TOOLS[toolId]?.category === 'weapon' ? 'Weapon' : 'Tool',
+    immediate: false,
+  }
+  return toolId
 }

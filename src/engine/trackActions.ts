@@ -9,7 +9,7 @@
 import type { GameState } from './gameState'
 import { getSquare } from './board'
 import { drawEventCard, drawExperienceCardInPlace, getExperienceCard } from './cards'
-import { expandToolMarker, getToolMarkerName, TOOLS, type ToolId } from './tools'
+import { drawToolFromPileInPlace } from './losses'
 import { getValidCreatureMoveTargets } from './creatureMovement'
 import type { RandomSource } from './utils'
 
@@ -149,24 +149,7 @@ export function resolveTrackAction(
     }
 
     case 'findTool': {
-      // Draw one tool from the face-down tool pile
-      if (next.toolPile.length > 0) {
-        const toolId = next.toolPile.shift()! as ToolId
-        player.tools.push(...expandToolMarker(toolId))
-        if (toolId === 'rifle') {
-          player.rifleAmmo.push(5)
-        }
-        const tool = TOOLS[toolId]
-        const toolName = getToolMarkerName(toolId)
-        next.gameLog.push(`${player.name} finds ${toolName}!`)
-        next.cardNotification = {
-          cardType: 'tool',
-          cardId: toolId,
-          name: toolName,
-          description: `${tool?.category === 'weapon' ? 'Weapon' : 'Tool'}`,
-          immediate: false,
-        }
-      }
+      drawToolFromPileInPlace(next, playerIndex)
       break
     }
 
