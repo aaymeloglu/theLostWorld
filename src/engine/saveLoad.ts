@@ -13,6 +13,7 @@ import {
   type TurnPhase,
 } from './gameState'
 import { toAllyType } from './allies'
+import { rollLostMovement } from './cards'
 
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
@@ -321,6 +322,18 @@ export function repairRifleAmmo(state: GameState): GameState {
   return repaired ? { ...state, players, gameLog: [...state.gameLog, ...log] } : state
 }
 
+/**
+ * A Lost! (evt_30) card pending in a save made before its die was rolled on
+ * draw has no distance or chooser; roll them now so the move can be made.
+ */
+export function repairPendingLostMove(state: GameState, random: () => number = Math.random): GameState {
+  const pending = state.pendingEventResolution
+  if (pending?.kind !== 'forcedExpeditionMovement' || pending.distance !== undefined) return state
+  const repaired = structuredClone(state)
+  repaired.pendingEventResolution = rollLostMovement(repaired, pending.playerIndex, random)
+  return repaired
+}
+
 function decodeState(value: unknown, version: number | null): LoadGameResult {
   if (version !== null && version !== SAVE_SCHEMA_VERSION && (version < 2 || version > 4)) {
     return {
@@ -339,7 +352,7 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
   if (!isValidGameState(state)) {
     return { state: null, error: 'This save is corrupt or incompatible.' }
   }
-  return { state: repairRifleAmmo(state), error: null }
+  return { state: repairPendingLostMove(repairRifleAmmo(state)), error: null }
 }
 
 function parseAutoSave(raw: string): LoadGameResult {

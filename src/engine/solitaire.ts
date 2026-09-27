@@ -70,6 +70,27 @@ export function getHexInDirection(hexId: string, directionDie: number): string |
   ) ?? null
 }
 
+/**
+ * One step of §17.4 movement: go one hex in the current direction; if that hex
+ * is off the board or can't be entered, turn one hexside to the right until a
+ * step is possible. Returns the new hex and the (possibly turned) direction, or
+ * null if every direction is blocked.
+ */
+export function stepWithRightTurns(
+  fromHex: string,
+  directionIndex: number,
+  canEnter: (hexId: string) => boolean,
+): { hexId: string; directionIndex: number } | null {
+  let direction = directionIndex
+  for (let rightTurns = 0; rightTurns < AXIAL_DIRECTIONS.length; rightTurns++) {
+    const candidate = getHexInDirection(fromHex, direction + 1)
+    if (candidate && canEnter(candidate)) return { hexId: candidate, directionIndex: direction }
+    // AXIAL_DIRECTIONS runs counter-clockwise; a right turn is one index back.
+    direction = (direction + AXIAL_DIRECTIONS.length - 1) % AXIAL_DIRECTIONS.length
+  }
+  return null
+}
+
 /** Rule 16.7: an existing alliance forces the other group to move on a 10. */
 export function getForcedCreatureChoice(
   state: GameState,
@@ -229,18 +250,14 @@ export function applySolitaireCreatureMovement(
     let currentPos = currentHex
     let directionIndex = dDir - 1
     for (let step = 0; step < dDist; step++) {
-      let nextHex: string | null = null
-      for (let rightTurns = 0; rightTurns < AXIAL_DIRECTIONS.length; rightTurns++) {
-        const candidate = getHexInDirection(currentPos, directionIndex + 1)
-        if (candidate && canCreatureEnterHex(creatureId, candidate)) {
-          nextHex = candidate
-          break
-        }
-        // AXIAL_DIRECTIONS runs counter-clockwise; a right turn is one index back.
-        directionIndex = (directionIndex + AXIAL_DIRECTIONS.length - 1) % AXIAL_DIRECTIONS.length
-      }
-      if (!nextHex) break
-      currentPos = nextHex
+      const moved = stepWithRightTurns(
+        currentPos,
+        directionIndex,
+        (hexId) => canCreatureEnterHex(creatureId, hexId),
+      )
+      if (!moved) break
+      directionIndex = moved.directionIndex
+      currentPos = moved.hexId
 
       // Check if creature enters player's hex
       if (currentPos === playerHex) {

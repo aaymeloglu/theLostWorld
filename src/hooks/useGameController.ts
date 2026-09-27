@@ -11,8 +11,8 @@ import {
   getEffectivePlateauMovementAllowance,
   getValidHexMoves,
   getHexesWithUnexploredTiles,
+  getLostDestinations,
 } from '../engine/hexMovement'
-import { HEX_MAP } from '../engine/hexMap'
 import { getSquare } from '../engine/board'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
@@ -512,7 +512,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
       gameState.turnPhase === 'resolveEvent' &&
       gameState.pendingEventResolution?.kind === 'forcedExpeditionMovement'
     ) {
-      validHexMoves = Object.keys(HEX_MAP)
+      validHexMoves = getLostDestinations(gameState)
     }
   }
 

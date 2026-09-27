@@ -161,6 +161,12 @@ export type PendingEventResolution =
     kind: 'forcedExpeditionMovement'
     cardId: 'evt_30'
     playerIndex: number
+    /** Rolled when drawn: how many hexes the expedition is moved. */
+    distance?: number
+    /** Who moves it: the player on the drawer's right (the previous seat). */
+    chooserIndex?: number
+    /** Solitaire: the rolled direction for §17.4 movement. */
+    directionDie?: number
   }
   | {
     kind: 'chooseAdventureMove'

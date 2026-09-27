@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EVENT_CARDS, type PendingEventResolutionAction } from '../cards'
 import { createInitialGameState, type GameState } from '../gameState'
 import { advanceTurn } from '../turnMachine'
+import { getLostDestinations } from '../hexMovement'
 
 const IMMEDIATE_CARD_IDS = EVENT_CARDS
   .filter((card) => card.isImmediate)
@@ -39,8 +40,6 @@ function pendingActionFor(cardId: string): PendingEventResolutionAction | null {
       return { type: 'resolveAidIndiansUnderAttack', aid: 'none' }
     case 'evt_29':
       return { type: 'resolveChoiceReturnToCampOrRollEncounter', choice: 'rollEncounter' }
-    case 'evt_30':
-      return { type: 'resolveForcedExpeditionMovement', targetHex: 'pinnacle' }
     case 'evt_31':
       return { type: 'resolvePeekUnexploredSites', hexIds: [] }
     case 'evt_33':
@@ -77,7 +76,10 @@ describe('immediate Event Card integration', () => {
     let state = advanceTurn(stateOnEventTrackSquare(cardId), { type: 'resolveTrackAction' }, always(3))
 
     expect(countEventCards(state)).toBe(34)
-    const pendingAction = pendingActionFor(cardId)
+    // Lost! can only go where its rolled distance reaches.
+    const pendingAction = cardId === 'evt_30'
+      ? { type: 'resolveForcedExpeditionMovement' as const, targetHex: getLostDestinations(state)[0] }
+      : pendingActionFor(cardId)
     if (pendingAction) {
       expect(state.turnPhase).toBe('resolveEvent')
       expect(state.pendingEventResolution?.cardId).toBe(cardId)
