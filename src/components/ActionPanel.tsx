@@ -2,7 +2,7 @@
  * Phase-aware action buttons panel at the bottom of the game view.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GameState, TurnPhase, PlayerState } from '../engine/gameState'
 import type { MovementTrackSquareType } from '../engine/board'
 import { CREATURES, type CreatureId, type Creature } from '../engine/creatures'
@@ -74,6 +74,8 @@ interface ActionPanelProps {
   onContinueCombat?: () => void
   /** When set, this seat is computer-controlled: show its status and hide the controls. */
   aiTurn?: { playerName: string; thinking: boolean } | null
+  /** Told when movement dice are rolled but not yet used, and when they go away. */
+  onMovementDiceShownChange?: (shown: boolean) => void
 }
 
 function creatureName(id: string): string {
@@ -207,19 +209,33 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
   )
 }
 
-function MovementRoll({ player, onRoll }: {
+function MovementRoll({ player, onRoll, onDiceShownChange }: {
   player?: PlayerState
   onRoll: (
     experienceSpecial?: ExperienceSpecialIntent,
     preparedRoll?: [number, number],
   ) => void
+  onDiceShownChange?: (shown: boolean) => void
 }) {
   const [dice, setDice] = useState<[number, number] | null>(null)
   const [selected, setSelected] = useState<ExperienceSpecialIntent | null>(null)
+  // Once the roll is on screen the player has committed to moving (§4), so the
+  // parent withdraws "Have Adventure" until this roll is used.
+  const onDiceShownChangeRef = useRef(onDiceShownChange)
+  useEffect(() => {
+    onDiceShownChangeRef.current = onDiceShownChange
+  })
+  useEffect(() => () => onDiceShownChangeRef.current?.(false), [])
 
   if (!dice) {
     return (
-      <button className={styles.actionButton} onClick={() => setDice(rollMovementDice())}>
+      <button
+        className={styles.actionButton}
+        onClick={() => {
+          setDice(rollMovementDice())
+          onDiceShownChange?.(true)
+        }}
+      >
         Roll Dice
       </button>
     )
@@ -279,6 +295,7 @@ export function ActionPanel({
   onFightCombat,
   onContinueCombat,
   aiTurn,
+  onMovementDiceShownChange,
 }: ActionPanelProps) {
   const renderContent = () => {
     if (aiTurn) {
@@ -290,7 +307,13 @@ export function ActionPanel({
     }
     switch (phase) {
       case 'rollDice':
-        return <MovementRoll player={currentPlayer} onRoll={onRollDice} />
+        return (
+          <MovementRoll
+            player={currentPlayer}
+            onRoll={onRollDice}
+            onDiceShownChange={onMovementDiceShownChange}
+          />
+        )
 
       case 'moveOnTrack':
         if (requiresSolitaireCreatureChoice) {

@@ -16,6 +16,8 @@ const EMPTY_EXPANDED_IDS = new Set<number>()
 interface PlayerPanelProps {
   players: PlayerState[]
   currentPlayerIndex: number
+  /** Whether the shown player's hidden cards may be opened on this screen. */
+  canInspectCards?: boolean
   canPlayEventCard?: (cardId: string) => boolean
   onPlayEventCard?: (cardId: string) => void
 }
@@ -23,6 +25,7 @@ interface PlayerPanelProps {
 export function PlayerPanel({
   players,
   currentPlayerIndex,
+  canInspectCards = true,
   canPlayEventCard,
   onPlayEventCard,
 }: PlayerPanelProps) {
@@ -60,6 +63,7 @@ export function PlayerPanel({
       {/* Active player — full detail */}
       <PlayerDetail
         player={activePlayer}
+        canInspectCards={canInspectCards}
         canPlayEventCard={canPlayEventCard}
         onPlayEventCard={onPlayEventCard}
       />

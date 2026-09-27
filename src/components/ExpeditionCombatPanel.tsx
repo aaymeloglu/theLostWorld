@@ -31,6 +31,8 @@ interface ExpeditionCombatPanelProps {
   ) => void
   onChooseLoot: (choice: ExpeditionCombatLootChoice) => void
   onContinue: () => void
+  /** Set while a computer-controlled expedition makes this decision: show status, hide its controls. */
+  waitingFor?: { playerName: string; thinking: boolean } | null
 }
 
 function WeaponDeclaration({
@@ -236,12 +238,24 @@ export function ExpeditionCombatPanel({
   onResolveCombat,
   onChooseLoot,
   onContinue,
+  waitingFor,
 }: ExpeditionCombatPanelProps) {
   const combat = gameState.pendingExpeditionCombat
   if (!combat) return null
 
   const attacker = gameState.players[combat.attackerIndex]
   const defender = gameState.players[combat.defenderIndex]
+
+  if (waitingFor && combat.subPhase !== 'result') {
+    const task = combat.subPhase === 'loot' ? 'choosing what to take' : 'choosing weapons'
+    return (
+      <section className={styles.container} aria-label="Expedition combat">
+        <div className={styles.content} role="status" aria-live="polite">
+          {waitingFor.playerName} is {waitingFor.thinking ? 'thinking' : task}...
+        </div>
+      </section>
+    )
+  }
 
   if (combat.subPhase === 'attackerWeapons') {
     return (
@@ -310,7 +324,9 @@ export function ExpeditionCombatPanel({
             <span>{defender.name}: {result.defenderStrength}</span>
           </div>
         )}
-        <button className={styles.actionButton} onClick={onContinue}>Continue</button>
+        {!waitingFor && (
+          <button className={styles.actionButton} onClick={onContinue}>Continue</button>
+        )}
       </div>
     </section>
   )
