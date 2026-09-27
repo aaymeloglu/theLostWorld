@@ -40,6 +40,7 @@ import { TradeDialog } from './TradeDialog'
 import { TradeResponsePanel } from './TradeResponsePanel'
 import { ToolLossPanel } from './ToolLossPanel'
 import { getTradePartners } from '../engine/trading'
+import { canCreatureAttackExpedition } from '../engine/trackActions'
 import { getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getInteractionPlayerIndex } from '../engine/interaction'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
@@ -107,6 +108,7 @@ export function GameView({
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
   const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
   const [moveCreatureSelection, setMoveCreatureSelection] = useState<MoveCreatureSelection | null>(null)
+  const [creatureChoices, setCreatureChoices] = useState<{ hexId: string; creatureIds: string[] } | null>(null)
   const [tradePartnerIndex, setTradePartnerIndex] = useState<number | null>(null)
   const [movementDiceShown, setMovementDiceShown] = useState(false)
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
@@ -146,9 +148,17 @@ export function GameView({
   const viewerIndex = getViewerIndex(gameState, interactionPlayerIndex)
   const viewerIsHuman = !gameState.players[viewerIndex].isAI
   const moveCreatureFinalHex = moveCreatureSelection?.targetHex ?? moveCreatureSelection?.fromHex
-  const moveCreatureAttackTargets = moveCreatureFinalHex
+  // Another player's expedition in the Creature's final hex, not allied with
+  // the Indians or Apemen doing the attacking (§8.1B, §8.53).
+  const moveCreatureAttackTargets = moveCreatureSelection && moveCreatureFinalHex
     ? gameState.players
-        .filter((candidate) => !candidate.pawnInCamp && candidate.pawnHexId === moveCreatureFinalHex)
+        .filter((_, candidateIndex) => canCreatureAttackExpedition(
+          gameState,
+          moveCreatureSelection.creatureId,
+          candidateIndex,
+          gameState.currentPlayerIndex,
+          moveCreatureFinalHex,
+        ))
         .map((candidate) => ({ playerId: candidate.id, name: candidate.name }))
     : []
   const expeditionAttackTargets = gameState.turnPhase === 'endTurn'
@@ -218,7 +228,11 @@ export function GameView({
         setClimbTreePeek(action.peek)
         return
       case 'setMoveCreatureSelection':
+        setCreatureChoices(null)
         setMoveCreatureSelection(action.selection)
+        return
+      case 'chooseCreatureInHex':
+        setCreatureChoices({ hexId: action.hexId, creatureIds: action.creatureIds })
         return
       case 'none':
         return
@@ -465,7 +479,16 @@ export function GameView({
         isMoveCreature={isMoveCreaturePhase}
         moveCreatureSelection={moveCreatureSelection}
         moveCreatureAttackTargets={moveCreatureAttackTargets}
-        onCancelMoveCreature={() => setMoveCreatureSelection(null)}
+        onCancelMoveCreature={() => {
+          setMoveCreatureSelection(null)
+          setCreatureChoices(null)
+        }}
+        moveCreatureChoices={isMoveCreaturePhase && !moveCreatureSelection ? creatureChoices?.creatureIds ?? null : null}
+        onChooseCreature={(creatureId) => {
+          if (!creatureChoices) return
+          setMoveCreatureSelection({ creatureId, fromHex: creatureChoices.hexId })
+          setCreatureChoices(null)
+        }}
         onMoveCreatureAttack={handleMoveCreatureAttack}
         expeditionAttackTargets={expeditionAttackTargets}
         onDeclareExpeditionAttack={(defenderIndex) =>

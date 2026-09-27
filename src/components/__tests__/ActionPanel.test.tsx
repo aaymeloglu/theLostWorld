@@ -251,3 +251,30 @@ describe('ActionPanel Crevices Offer Refuge result', () => {
     expect(screen.queryByText('Stand Your Ground!')).toBeNull()
   })
 })
+
+describe('ActionPanel Move a Creature', () => {
+  it('can be skipped, since moving a Creature is optional', () => {
+    const onResolveTrackAction = vi.fn()
+    render(<ActionPanel {...requiredProps} phase="resolveTrackAction" isMoveCreature onResolveTrackAction={onResolveTrackAction} />)
+
+    fireEvent.click(screen.getByRole('button', { name: "Don't Move a Creature" }))
+    expect(onResolveTrackAction).toHaveBeenCalledOnce()
+  })
+
+  it('asks which Creature to move when several share a hex', () => {
+    const onChooseCreature = vi.fn()
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="resolveTrackAction"
+        isMoveCreature
+        moveCreatureChoices={['ankylosaurus', 'stegosaurus']}
+        onChooseCreature={onChooseCreature}
+      />,
+    )
+
+    expect(screen.getByText('Which creature?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stegosaurus' }))
+    expect(onChooseCreature).toHaveBeenCalledWith('stegosaurus')
+  })
+})

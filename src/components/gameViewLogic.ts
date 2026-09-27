@@ -117,6 +117,8 @@ export type HexClickAction =
   | { kind: 'moveOnPlateau'; targetHex: string }
   | { kind: 'setClimbTreePeek'; peek: ClimbTreePeek }
   | { kind: 'setMoveCreatureSelection'; selection: MoveCreatureSelection }
+  /** Several Creatures share the hex: the player picks which one to move. */
+  | { kind: 'chooseCreatureInHex'; hexId: string; creatureIds: string[] }
   | { kind: 'none' }
 
 export interface HexClickContext {
@@ -156,13 +158,16 @@ export function routeHexClick(
 
   if (ctx.isMoveCreaturePhase) {
     if (!moveCreatureSelection) {
-      const entry = Object.entries(gameState.creaturePositions).find(
-        ([, pos]) => pos === hexId,
-      )
-      if (entry) {
+      const creatureIds = Object.entries(gameState.creaturePositions)
+        .filter(([, pos]) => pos === hexId)
+        .map(([creatureId]) => creatureId)
+      if (creatureIds.length > 1) {
+        return { kind: 'chooseCreatureInHex', hexId, creatureIds }
+      }
+      if (creatureIds.length === 1) {
         return {
           kind: 'setMoveCreatureSelection',
-          selection: { creatureId: entry[0], fromHex: hexId },
+          selection: { creatureId: creatureIds[0], fromHex: hexId },
         }
       }
       return { kind: 'none' }

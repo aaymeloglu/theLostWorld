@@ -450,7 +450,8 @@ export function advanceTurn(
         settleIndianPrinceRescue(next, fightingPlayerIndex, next.lastCombatResult?.outcome === 'win')
       }
       next.combatSubPhase = null
-      next.combatResumePhase = null
+      // After a loss the chase decides where play resumes (see endChase).
+      if (next.lastCombatResult?.outcome !== 'lose') next.combatResumePhase = null
       next.combatCreatureDieRoll = null
       next.lastCombatResult = null
       next.pendingCreatureAttack = null

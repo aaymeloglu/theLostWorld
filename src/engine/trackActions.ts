@@ -13,6 +13,27 @@ import { drawToolFromPileInPlace } from './losses'
 import { getValidCreatureMoveTargets } from './creatureMovement'
 import type { RandomSource } from './utils'
 
+/**
+ * Whether a Move-a-Creature attack may target this expedition: another
+ * player's (§8.1B), outside Camp, in the Creature's hex, and not allied with
+ * the Indians or Apemen doing the attacking (§8.53).
+ */
+export function canCreatureAttackExpedition(
+  state: GameState,
+  creatureId: string,
+  defenderIndex: number,
+  moverIndex: number,
+  /** Where the Creature will be when it attacks (after a move); defaults to where it is. */
+  creatureHex = state.creaturePositions[creatureId],
+): boolean {
+  const defender = state.players[defenderIndex]
+  if (!defender || defenderIndex === moverIndex || defender.pawnInCamp) return false
+  if (!creatureHex || creatureHex === 'camp' || defender.pawnHexId !== creatureHex) return false
+  if (creatureId === 'indians' && defender.allies.includes('indianAlly')) return false
+  if (creatureId === 'apemen' && defender.allies.includes('apemenAlly')) return false
+  return true
+}
+
 // --- TrackActionChoice discriminated union ---
 
 export type TrackActionChoice =
@@ -83,22 +104,13 @@ export function resolveTrackAction(
         }
 
         if (action.attackExpeditionId !== undefined) {
-          if (next.hasDeclaredAttackThisTurn) {
-            throw new Error('A player cannot declare more than one attack per turn.')
-          }
-          const creatureHex = next.creaturePositions[creatureId]
           const defenderIndex = next.players.findIndex(
             (candidate) => candidate.id === action.attackExpeditionId,
           )
           const defender = next.players[defenderIndex]
-          if (
-            !defender ||
-            defender.pawnInCamp ||
-            creatureHex === 'camp' ||
-            defender.pawnHexId !== creatureHex
-          ) {
+          if (!canCreatureAttackExpedition(next, creatureId, defenderIndex, playerIndex)) {
             throw new Error(
-              `Creature "${creatureId}" cannot attack expedition ${action.attackExpeditionId} in "${creatureHex}".`,
+              `Creature "${creatureId}" cannot attack expedition ${action.attackExpeditionId} in "${next.creaturePositions[creatureId]}".`,
             )
           }
 
@@ -107,7 +119,8 @@ export function resolveTrackAction(
             defender.capturedByApemen = false
             next.gameLog.push(`${defender.name} escapes the Apemen when ${creatureId} attacks.`)
           }
-          next.hasDeclaredAttackThisTurn = true
+          // The Creature's attack is its own (§8.3): it leaves the mover's
+          // expedition attack and trading (§11) open for later this turn.
           next.combatResumePhase = 'moveOnPlateau'
           next.combatSubPhase = 'creatureRoll'
           next.combatCreatureDieRoll = null
