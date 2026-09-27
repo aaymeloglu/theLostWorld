@@ -6,6 +6,10 @@ import type { GameState } from './gameState'
  * loot, answers a trade offer, or flees on the Chase Track.
  */
 export function getInteractionPlayerIndex(state: GameState): number {
+  if (state.pendingToolLoss) {
+    return state.pendingToolLoss.playerIndex
+  }
+
   if (state.pendingAdventureResolution) {
     return state.pendingAdventureResolution.playerIndex
   }

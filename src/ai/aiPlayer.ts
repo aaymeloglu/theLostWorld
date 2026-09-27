@@ -45,7 +45,7 @@ import {
   type PendingEventResolutionAction,
 } from '../engine/cards'
 import { CREATURES } from '../engine/creatures'
-import { SELECTABLE_TOOLS, TOOLS, type ToolId } from '../engine/tools'
+import { groupToolLots, SELECTABLE_TOOLS, TOOLS, type ToolId } from '../engine/tools'
 import { HEX_MAP, hexDistance } from '../engine/hexMap'
 import {
   ESCAPE_REQUIREMENTS,
@@ -286,6 +286,10 @@ export function chooseAIAction(
   const player = state.players[playerIndex]
 
   if (!player) return null
+
+  if (state.pendingToolLoss) {
+    return { type: 'chooseToolLoss', toolIndex: chooseToolToLose(player) }
+  }
 
   const playableEventCard = player.eventCards.find((cardId) =>
     canPlayEventCardNow(state, playerIndex, cardId),
@@ -561,6 +565,20 @@ function choosePendingEventAction(
         ? { type: 'resolveRescueIndianPrince', choice: 'tradeTool', tradedToolId: player.tools[0] as ToolId }
         : { type: 'resolveRescueIndianPrince', choice: 'keepCard' }
   }
+}
+
+/**
+ * The Tool an AI gives up to a Hazard: a non-weapon Tool first, and only then
+ * a weapon (the Rifle with fewest clips). Returns the lot's index.
+ */
+function chooseToolToLose(player: GameState['players'][number]): number {
+  const lots = groupToolLots(player.tools)
+  const nonWeapon = lots.find((lot) => lot.toolIds.every((toolId) => TOOLS[toolId]?.category === 'tool'))
+  if (nonWeapon) return nonWeapon.anchorIndex
+  const clipsOf = (index: number) => player.tools[index] === 'rifle'
+    ? player.rifleAmmo[player.tools.slice(0, index).filter((id) => id === 'rifle').length] ?? 0
+    : Infinity
+  return lots.reduce((least, lot) => (clipsOf(lot.anchorIndex) < clipsOf(least.anchorIndex) ? lot : least)).anchorIndex
 }
 
 /** The Rifle with the most clips left, or -1 with no ammunition. */

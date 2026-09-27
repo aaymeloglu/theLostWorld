@@ -1337,6 +1337,7 @@ export function canPlayEventCardNow(
     !state.pendingEventResolution &&
     !state.pendingAdventureResolution &&
     !state.pendingTrade &&
+    !state.pendingToolLoss &&
     getInteractionPlayerIndex(state) === playerIndex &&
     EVENT_CARD_PLAY_PHASES.includes(state.turnPhase) &&
     canPlayEventCard(state, playerIndex, cardId)

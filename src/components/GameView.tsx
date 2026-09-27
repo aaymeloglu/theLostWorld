@@ -38,6 +38,7 @@ import { AdventureResolutionPanel } from './AdventureResolutionPanel'
 import { ExpeditionCombatPanel } from './ExpeditionCombatPanel'
 import { TradeDialog } from './TradeDialog'
 import { TradeResponsePanel } from './TradeResponsePanel'
+import { ToolLossPanel } from './ToolLossPanel'
 import { getTradePartners } from '../engine/trading'
 import { getHexesWithUnexploredTiles } from '../engine/hexMovement'
 import { getInteractionPlayerIndex } from '../engine/interaction'
@@ -421,7 +422,13 @@ export function GameView({
       </div>
 
       {/* Bottom action bar */}
-      {gameState.pendingExpeditionCombat ? (
+      {gameState.pendingToolLoss && !isAITurn ? (
+        <ToolLossPanel
+          player={gameState.players[gameState.pendingToolLoss.playerIndex]}
+          source={gameState.pendingToolLoss.source}
+          onChoose={(toolIndex) => onDispatch({ type: 'chooseToolLoss', toolIndex })}
+        />
+      ) : gameState.pendingExpeditionCombat ? (
         <ExpeditionCombatPanel
           gameState={gameState}
           onSelectAttackerWeapons={(weaponChoices) =>
