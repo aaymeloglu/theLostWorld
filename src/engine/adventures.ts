@@ -27,6 +27,7 @@ import {
   removeToolOrEndSolitaire,
 } from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
+import { summonCreatureToBattle } from './combat'
 import type { RandomSource } from './utils'
 import {
   ESCAPE_REQUIREMENTS,
@@ -568,6 +569,7 @@ function resolveFrameAction(
         break
 
       case 'battle':
+        summonCreatureToBattle(state, effect.target, playerIndex)
         state.turnPhase = 'combat'
         state.combatSubPhase = 'creatureRoll'
         state.pendingCreatureAttack = {
