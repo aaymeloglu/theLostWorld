@@ -20,7 +20,12 @@ import {
   getExperienceCard,
   playExperienceCard,
 } from './cards'
-import { removeToolOrEndSolitaire, loseAmmoOrVP } from './losses'
+import {
+  consumeRifleClip,
+  drawToolFromPileInPlace,
+  loseAmmoOrVP,
+  removeToolOrEndSolitaire,
+} from './losses'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import type { RandomSource } from './utils'
 import {
@@ -226,6 +231,26 @@ export type PendingAdventureResolutionAction =
     itemIndex?: number
   }
   | {
+    /** One round from the Rifle at `itemIndex`. */
+    type: 'resolveAdventureItemLoss'
+    itemType: 'ammo'
+    itemIndex: number
+  }
+  | {
+    type: 'resolveAmmoOrExit'
+    choice: 'loseAmmo'
+    /** Which Rifle loses the round; omitted when there is no ammunition (a VP is lost instead, §16.3). */
+    rifleIndex?: number
+  }
+  | {
+    type: 'resolveAmmoOrExit'
+    choice: 'exit'
+  }
+  | {
+    type: 'resolveForwardMove'
+    frames: number
+  }
+  | {
     type: 'resolveAdventureCardOrCamp'
     choice: 'playExperienceCard'
     cardId: string
@@ -292,7 +317,10 @@ export function resolvePendingAdventure(
     if (!resolution.itemTypes.includes(action.itemType)) {
       throw new Error(`Cannot lose ${action.itemType} for this Adventure instruction`)
     }
-    if (action.itemType === 'tool') {
+    if (action.itemType === 'ammo') {
+      consumeRifleClip(player, action.itemIndex)
+      next.gameLog.push(`${player.name} chooses to lose a round of ammunition.`)
+    } else if (action.itemType === 'tool') {
       const itemIndex = action.itemIndex ?? player.tools.indexOf(action.itemId)
       if (player.tools[itemIndex] !== action.itemId) {
         throw new Error(`Player does not have tool ${action.itemId}`)
@@ -311,6 +339,45 @@ export function resolvePendingAdventure(
     next.pendingAdventureResolution = null
     if (!next.gameOver) next.turnPhase = resolution.resumePhase
     return next
+  }
+
+  if (resolution.kind === 'loseAmmoOrExit') {
+    if (action.type !== 'resolveAmmoOrExit') {
+      throw new Error(`Action ${action.type} does not match the pending Adventure choice`)
+    }
+    next.pendingAdventureResolution = null
+    if (action.choice === 'exit') {
+      // The End Adventure step then exits (the frame is not a completion frame).
+      next.turnPhase = 'adventureEnd'
+      next.gameLog.push(`${player.name} withdraws from the Adventure.`)
+      return next
+    }
+    if (player.rifleAmmo.some((ammo) => ammo > 0)) {
+      if (action.rifleIndex === undefined) throw new Error('Choose which Rifle loses the round')
+      consumeRifleClip(player, action.rifleIndex)
+      next.gameLog.push(`${player.name} spends a round of ammunition.`)
+    } else {
+      // §16.3: ordered to lose ammunition it does not have, it loses a VP instead.
+      const { vpLost } = loseAmmoOrVP(player, 1)
+      next.gameLog.push(vpLost > 0
+        ? `${player.name} has no ammunition and loses 1 VP.`
+        : `${player.name} has no ammunition or VP to lose.`)
+    }
+    next.turnPhase = 'adventure'
+    return next
+  }
+
+  if (resolution.kind === 'chooseForwardMove') {
+    if (action.type !== 'resolveForwardMove') {
+      throw new Error(`Action ${action.type} does not match the pending Adventure choice`)
+    }
+    if (!resolution.options.includes(action.frames)) {
+      throw new Error(`Move forward ${resolution.options.join(' or ')} Frames`)
+    }
+    next.pendingAdventureResolution = null
+    next.turnPhase = 'adventure'
+    next.gameLog.push(`${player.name} moves ahead ${action.frames} adventure frames`)
+    return advanceAdventure(next, resolution.playerIndex, action.frames, random).state
   }
 
   if (action.type !== 'resolveAdventureCardOrCamp') {
@@ -410,13 +477,15 @@ function queueAdventureItemLoss(
   state: GameState,
   playerIndex: number,
   frameNumber: number,
-  itemTypes: Array<'tool' | 'experienceCard'>,
+  itemTypes: Array<'tool' | 'experienceCard' | 'ammo'>,
 ): void {
   const player = state.players[playerIndex]
   const hasEligibleItem = itemTypes.some((itemType) =>
     itemType === 'tool'
       ? player.tools.length > 0
-      : player.experienceCards.length > 0,
+      : itemType === 'ammo'
+        ? player.rifleAmmo.some((ammo) => ammo > 0)
+        : player.experienceCards.length > 0,
   )
 
   if (hasEligibleItem) {
@@ -555,6 +624,50 @@ function resolveFrameAction(
           playerIndex,
         }
         state.turnPhase = 'resolveAdventure'
+        break
+
+      case 'chooseForwardMove':
+        state.pendingAdventureResolution = {
+          kind: 'chooseForwardMove',
+          adventureId: player.currentAdventure!,
+          frameNumber: frame.number,
+          playerIndex,
+          options: effect.options,
+        }
+        state.turnPhase = 'resolveAdventure'
+        break
+
+      case 'loseAmmoOrExit':
+        state.pendingAdventureResolution = {
+          kind: 'loseAmmoOrExit',
+          adventureId: player.currentAdventure!,
+          frameNumber: frame.number,
+          playerIndex,
+        }
+        state.turnPhase = 'resolveAdventure'
+        break
+
+      case 'drawTool':
+        if (!drawToolFromPileInPlace(state, playerIndex)) {
+          state.gameLog.push('The Tool pile is empty.')
+        }
+        break
+
+      case 'loseTool': {
+        const lost = removeToolOrEndSolitaire(state, playerIndex, effect.toolId)
+        state.gameLog.push(
+          lost.kind === 'tool'
+            ? `${player.name} loses the ${lost.label}`
+            : lost.kind === 'vp'
+              ? `${player.name} has no ${effect.toolId} to lose and loses 1 VP`
+              : `${player.name} has no ${effect.toolId} or VP to lose`,
+        )
+        break
+      }
+
+      case 'gainTool':
+        for (let i = 0; i < effect.count; i++) player.tools.push(effect.toolId)
+        state.gameLog.push(`${player.name} gains ${effect.count} ${effect.toolId}`)
         break
 
       case 'moveForward':

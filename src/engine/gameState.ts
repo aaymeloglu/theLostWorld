@@ -186,8 +186,23 @@ export type PendingAdventureResolution =
     adventureId: string
     frameNumber: number
     playerIndex: number
-    itemTypes: Array<'tool' | 'experienceCard'>
+    itemTypes: Array<'tool' | 'experienceCard' | 'ammo'>
     resumePhase: 'adventure' | 'adventureEnd'
+  }
+  | {
+    /** "Lose 1 round of ammo or exit Adventure". */
+    kind: 'loseAmmoOrExit'
+    adventureId: string
+    frameNumber: number
+    playerIndex: number
+  }
+  | {
+    /** "Move forward 1 or 2 Frames". */
+    kind: 'chooseForwardMove'
+    adventureId: string
+    frameNumber: number
+    playerIndex: number
+    options: number[]
   }
   | {
     kind: 'playExperienceOrReturnToCamp'

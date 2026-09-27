@@ -51,9 +51,19 @@ export type AdventureEffect =
   | { type: 'exitAdventure' }
   | { type: 'moveBackward' }
   | { type: 'requireExperienceCard' }
-  | { type: 'chooseLoseItem'; itemTypes: Array<'tool' | 'experienceCard'> }
+  | { type: 'chooseLoseItem'; itemTypes: Array<'tool' | 'experienceCard' | 'ammo'> }
   | { type: 'playExperienceCardOrReturnToCamp' }
   | { type: 'moveForward'; frames: number }
+  /** "Move forward 1 or 2 Frames": the player picks one of `options`. */
+  | { type: 'chooseForwardMove'; options: number[] }
+  /** "Lose 1 round of ammo or exit Adventure": the player picks. */
+  | { type: 'loseAmmoOrExit' }
+  /** "Draw a Tool" / "Find a Tool": the top marker of the Tool pile. */
+  | { type: 'drawTool' }
+  /** "Lose Canoe": that specific Tool (a VP instead if it is not held, §16.3). */
+  | { type: 'loseTool'; toolId: string }
+  /** "Make 2 Gas Bombs": Tools that do not come from the pile. */
+  | { type: 'gainTool'; toolId: string; count: number }
   | { type: 'loseRandomVP' }
   | { type: 'gainAlly'; ally: string }
   | { type: 'filming'; vpAmount: number }
@@ -233,6 +243,11 @@ function effectToAction(
       return { type: 'gainAlly', allyType: primary.ally }
     case 'loseAmmo':
     case 'conditionalTool':
+    case 'chooseForwardMove':
+    case 'loseAmmoOrExit':
+    case 'drawTool':
+    case 'loseTool':
+    case 'gainTool':
       return { type: 'nothing' }
     default:
       return primary as FrameAction

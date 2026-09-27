@@ -74,7 +74,7 @@
       "description": "A lone Pterodactyl attacks... Lose 1 round of ammo or exit Adventure.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "loseAmmoOrExit"
         }
       ],
       "action": {
@@ -152,6 +152,16 @@
         {
           "type": "gainVP",
           "amount": 1
+        },
+        {
+          "type": "conditionalTool",
+          "requiredTool": "lariat",
+          "ifPresent": [
+            {
+              "type": "gainVP",
+              "amount": 1
+            }
+          ]
         }
       ],
       "action": {

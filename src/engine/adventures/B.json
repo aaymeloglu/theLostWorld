@@ -168,7 +168,11 @@
       "description": "Look! A treetop village... Move forward 1 or 2 Frames.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "chooseForwardMove",
+          "options": [
+            1,
+            2
+          ]
         }
       ],
       "action": {
@@ -185,7 +189,7 @@
       "description": "The Apes have carried off a Tool from some other expedition. Draw a Tool.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "drawTool"
         }
       ],
       "action": {

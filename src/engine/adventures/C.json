@@ -59,8 +59,8 @@
       "description": "Overturned by a Tylosaurus! Lose Canoe; exit Adventure.",
       "effects": [
         {
-          "type": "loseItem",
-          "itemType": "tool"
+          "type": "loseTool",
+          "toolId": "canoe"
         },
         {
           "type": "exitAdventure"
@@ -118,7 +118,7 @@
       "description": "A Dunkleosteus approaches curiously. Lose 1 round of ammo or exit Adventure.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "loseAmmoOrExit"
         }
       ],
       "action": {
@@ -137,6 +137,16 @@
         {
           "type": "gainVP",
           "amount": 1
+        },
+        {
+          "type": "conditionalTool",
+          "requiredTool": "binoculars",
+          "ifPresent": [
+            {
+              "type": "gainVP",
+              "amount": 1
+            }
+          ]
         }
       ],
       "action": {

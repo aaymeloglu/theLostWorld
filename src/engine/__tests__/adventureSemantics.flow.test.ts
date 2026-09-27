@@ -190,8 +190,9 @@ describe('remaining Adventure semantics through advanceTurn', () => {
   })
 
   it('resumes an exit frame after its chosen Tool loss is resolved', () => {
+    // F8 "Rockslide! Lose a tool and exit Adventure."
     let state = advanceTurn(
-      beforeFrame('C', 3, { tools: ['camera'] }),
+      beforeFrame('F', 8, { tools: ['camera'] }),
       { type: 'rollAdventureDie', dieRoll: 1 },
     )
     expect(state.pendingAdventureResolution).toMatchObject({

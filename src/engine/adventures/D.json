@@ -94,7 +94,15 @@
       "description": "We could make weapons from this gas. Make 2 Gas Bombs if you have a Hose.",
       "effects": [
         {
-          "type": "nothing"
+          "type": "conditionalTool",
+          "requiredTool": "hose",
+          "ifPresent": [
+            {
+              "type": "gainTool",
+              "toolId": "gasBomb",
+              "count": 2
+            }
+          ]
         }
       ],
       "action": {
