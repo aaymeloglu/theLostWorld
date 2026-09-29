@@ -216,8 +216,8 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'rollDice', diceRoll: [3, 4] })
     state = advanceTurn(state, { type: 'moveOnTrack', targetSquare: 7 })
     state = advanceTurn(state, { type: 'resolveTrackAction' })
-    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
-    expect(next.players[0].pawnHexId).toBe('centralLake')
+    const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'pinnacle' })
+    expect(next.players[0].pawnHexId).toBe('pinnacle')
     expect(next.turnPhase).toBe('endTurn')
   })
 
@@ -259,6 +259,7 @@ describe('advanceTurn', () => {
   it('moveOnPlateau reapplies hazard effects when entering a revealed hazard', () => {
     const state = plateauState()
     state.revealedHexes = { hex_1_0: 'hazard-bamboo' }
+    state.players[0].pawnHexId = 'hex_1_1'
     state.players[0].lostTurn = false
 
     const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
@@ -271,6 +272,8 @@ describe('advanceTurn', () => {
   it('moveOnPlateau clears the evt_24 water requirement after ending in a water hex', () => {
     const state = plateauState()
     state.players[0].mustEndTurnInWater = true
+    state.players[0].pawnHexId = getNeighbors('centralLake')[0]
+    state.players[0].tools = ['canoe']
 
     const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
 
@@ -281,6 +284,7 @@ describe('advanceTurn', () => {
   it('moveOnPlateau does not add reveal effects on a normal revealed hex', () => {
     const state = plateauState()
     state.revealedHexes = { hex_1_0: 'landmark-apatosaurus-swamp' }
+    state.players[0].pawnHexId = 'hex_1_1'
 
     const next = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'hex_1_0' })
 
@@ -297,7 +301,7 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'rollDice', diceRoll: [3, 4] })
     state = advanceTurn(state, { type: 'moveOnTrack', targetSquare: 7 })
     state = advanceTurn(state, { type: 'resolveTrackAction' })
-    state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
+    state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'pinnacle' })
     const next = advanceTurn(state, { type: 'endTurn' })
     expect(next.currentPlayerIndex).toBe(1)
     expect(next.turnPhase).toBe('rollDice')
@@ -625,9 +629,9 @@ describe('advanceTurn', () => {
     state = advanceTurn(state, { type: 'rollDice', diceRoll: [3, 4] })
     state = advanceTurn(state, { type: 'moveOnTrack', targetSquare: 7 })
     state = advanceTurn(state, { type: 'resolveTrackAction' })
-    state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'centralLake' })
+    state = advanceTurn(state, { type: 'moveOnPlateau', targetHex: 'pinnacle' })
     expect(state.players[0].pawnInCamp).toBe(false)
-    expect(state.players[0].pawnHexId).toBe('centralLake')
+    expect(state.players[0].pawnHexId).toBe('pinnacle')
   })
 
   it('pawnInCamp stays true when pawn moves to camp', () => {

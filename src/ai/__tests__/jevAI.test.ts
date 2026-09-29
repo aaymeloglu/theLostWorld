@@ -347,3 +347,19 @@ describe('JevAI.respondToTrade', () => {
     expect(ask).not.toHaveBeenCalled()
   })
 })
+
+describe('JevAI off-menu answers', () => {
+  it('treats an answer that names an object property, like "toString", as off the menu', async () => {
+    const state = makeState()
+    state.turnPhase = 'moveOnPlateau'
+    state.players[1].pawnHexId = 'pinnacle'
+    state.players[1].pawnInCamp = false
+    const { client } = fakeClient(choice('toString'))
+    const fallback = new RandomAI(() => 0)
+    const ai = new JevAI({ client, fallback })
+
+    const hex = await ai.chooseHexMove(state, ['pinnacle', 'camp'])
+    expect(['pinnacle', 'camp']).toContain(hex)
+    expect(ai.drainNotes().join(' ')).toContain('off-menu')
+  })
+})
