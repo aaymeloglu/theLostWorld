@@ -272,7 +272,8 @@ describe('Event', () => {
     expect(next.eventDiscard).toContain('evt_05')
     expect(next.players[0].pawnHexId).toBe('camp')
     expect(next.players[0].lostTurn).toBe(true)
-    expect(next.turnPhase).toBe('moveOnPlateau')
+    // "Return immediately to Camp and lose a turn": no plateau move follows.
+    expect(next.turnPhase).toBe('endTurn')
   })
 
   it('ends plateau actions when evt_20 captures the expedition', () => {

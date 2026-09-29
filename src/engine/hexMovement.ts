@@ -100,6 +100,9 @@ export function getValidHexMoves(
   const unexploredSet = new Set(getHexesWithUnexploredTiles(state))
   const creatureHexes = new Set(Object.keys(getHexesWithCreatures(state)))
   const revealedHazardHexes = getRevealedHazardHexes(state)
+  // evt_24 Out of Water: "you may not ... enter an Unexplored Site until you
+  // end a turn in such a water hex."
+  const mayEnterUnexplored = !player.mustEndTurnInWater
 
   // BFS
   const visited = new Set<string>([startHex])
@@ -125,6 +128,7 @@ export function getValidHexMoves(
     for (const neighbor of getNeighbors(currentHex)) {
       if (visited.has(neighbor)) continue
       if (!canEnterHex(neighbor, hasCanoe)) continue
+      if (!mayEnterUnexplored && unexploredSet.has(neighbor)) continue
 
       visited.add(neighbor)
       queue.push([neighbor, steps + 1])

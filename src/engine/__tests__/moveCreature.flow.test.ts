@@ -119,9 +119,9 @@ describe('Battles started by Event Cards resume the turn (V-23)', () => {
     expect(state.turnPhase).toBe('endTurn')
   })
 
-  it('lets a rescue won at the start of the turn go on to the roll', () => {
+  it('returns to the end of the turn after a rescue battle', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
-    state.turnPhase = 'rollDice'
+    state.turnPhase = 'endTurn'
     state.revealedHexes['hex_0_-2'] = 'landmark-apetown'
     delete state.unexploredTileAssignments['hex_0_-2']
     state.players[0].pawnHexId = 'hex_0_-2'
@@ -135,6 +135,6 @@ describe('Battles started by Event Cards resume the turn (V-23)', () => {
     const after = advanceTurn(battle, { type: 'continueCombat' })
 
     expect(after.players[0].escapeItems).toContain('evt_22')
-    expect(after.turnPhase).toBe('rollDice')
+    expect(after.turnPhase).toBe('endTurn')
   })
 })

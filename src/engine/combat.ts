@@ -15,7 +15,7 @@ import tileData from './tiles.json'
 import { exitCurrentAdventureInPlace } from './adventureExit'
 import { groupToolLots, spliceToolLot, TOOLS } from './tools'
 import type { ChaseDropChoice, ExpeditionCombatLootChoice, WeaponChoice } from './combatTypes'
-import { consumeAllyUse } from './allies'
+import { canUseAllyHere, consumeAllyUse } from './allies'
 import { removeToolOrVP } from './losses'
 import { canCreatureEnterHex } from './creatureMovement'
 
@@ -495,6 +495,8 @@ function assertValidCombatWeapons(
       choice.allyIndex >= player.allies.length
     ) {
       throw new Error('Invalid Allies declaration for expedition combat')
+    } else if (!canUseAllyHere(player, player.allies[choice.allyIndex])) {
+      throw new Error('The Apemen Allies cannot fight in the Central Lake')
     } else {
       allyIndexes.add(choice.allyIndex)
       if (allyIndexes.size > 1) {

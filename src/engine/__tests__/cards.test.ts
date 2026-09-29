@@ -563,6 +563,7 @@ describe('drawEventCard', () => {
   it('moves an evt_20 captive to discovered Apetown and exits their Adventure', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       pawnHexId: 'landmark-lava-pit',
       pawnInCamp: false,
@@ -1145,6 +1146,7 @@ describe('playEventCard', () => {
   it('adds Indian allies when evt_22 is played successfully in Apetown', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1172,6 +1174,7 @@ describe('playEventCard', () => {
   it('fights a real battle for evt_22 and keeps the card when the Apemen win', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1201,6 +1204,7 @@ describe('playEventCard', () => {
   it('rescues the prince when the evt_22 battle is won', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1230,6 +1234,7 @@ describe('playEventCard', () => {
   it('allows one evt_22 rescue battle per turn', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, { eventCards: ['evt_22'], pawnHexId: 'hex_2_0', pawnInCamp: false })
 
     let battle = resolvePendingEvent(
@@ -1254,6 +1259,7 @@ describe('playEventCard', () => {
   it('matches the evt_22 rescue route to the Apemen alliance', () => {
     let allied = makeTestState()
     allied = revealTileAt(allied, 'hex_2_0', 'landmark-apetown')
+    allied = { ...allied, turnPhase: 'endTurn' }
     allied = withPlayerCards(allied, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1269,6 +1275,7 @@ describe('playEventCard', () => {
 
     let unallied = makeTestState()
     unallied = revealTileAt(unallied, 'hex_2_0', 'landmark-apetown')
+    unallied = { ...unallied, turnPhase: 'endTurn' }
     unallied = withPlayerCards(unallied, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1284,6 +1291,7 @@ describe('playEventCard', () => {
   it('requires an actual Tool for the evt_22 Apemen-allied trade', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1304,6 +1312,7 @@ describe('playEventCard', () => {
   it('cannot play evt_22 as an Apemen ally with no Tool to trade', () => {
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       eventCards: ['evt_22'],
       pawnHexId: 'hex_2_0',
@@ -1320,6 +1329,7 @@ describe('playEventCard', () => {
     // Saves made before the play check can already hold this pending rescue.
     let state = makeTestState()
     state = revealTileAt(state, 'hex_2_0', 'landmark-apetown')
+    state = { ...state, turnPhase: 'endTurn' }
     state = withPlayerCards(state, 0, {
       eventCards: [],
       pawnHexId: 'hex_2_0',

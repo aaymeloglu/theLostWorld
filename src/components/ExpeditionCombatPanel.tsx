@@ -8,7 +8,7 @@ import {
 import { getEventCard } from '../engine/cards'
 import type { GameState, PlayerState } from '../engine/gameState'
 import { getToolMarkerName, type ToolId } from '../engine/tools'
-import { getAllyUses } from '../engine/allies'
+import { canUseAllyHere, getAllyUses } from '../engine/allies'
 import { isWeaponSelected, toggleWeapon } from './weaponToggleLogic'
 import styles from './ExpeditionCombatPanel.module.css'
 import type { ExperienceSpecialIntent } from '../engine/combatTypes'
@@ -68,6 +68,7 @@ function WeaponDeclaration({
           )
         })}
         {player.allies.map((ally, allyIndex) => {
+          if (!canUseAllyHere(player, ally)) return null
           const choice: WeaponChoice = { type: 'ally', allyIndex }
           return (
             <button
@@ -148,6 +149,7 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
           )
         })}
         {defender.allies.map((ally, allyIndex) => {
+          if (!canUseAllyHere(defender, ally)) return null
           const choice: WeaponChoice = { type: 'ally', allyIndex }
           return (
             <button

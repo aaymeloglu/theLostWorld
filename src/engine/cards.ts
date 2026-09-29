@@ -237,7 +237,7 @@ export function drawExperienceCardInPlace(
  * his choice*; pending a UI prompt (Phase 19) we discard the lowest movement
  * value card as an interim heuristic.
  */
-function enforceExperienceHandLimit(
+export function enforceExperienceHandLimit(
   state: GameState,
   player: GameState['players'][number],
 ): void {
@@ -1314,11 +1314,8 @@ export function canPlayEventCard(
       if (card.id === 'evt_22' && !player.allies.includes('apemenAlly') && state.hasDeclaredAttackThisTurn) {
         return false
       }
-      // Nor can the rescue battle start in the middle of another battle or chase.
-      if (
-        card.id === 'evt_22' && !player.allies.includes('apemenAlly') &&
-        (state.turnPhase === 'combat' || state.turnPhase === 'chase')
-      ) {
+      // "Play at your option, but only when ending your turn in Apetown."
+      if (card.id === 'evt_22' && (state.turnPhase !== 'endTurn' || state.currentPlayerIndex !== playerIndex)) {
         return false
       }
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
@@ -1682,7 +1679,9 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
       player.victoryPoints += card.effect.amount
       break
     case 'persistentPlateauMovementPenalty':
-      player.plateauMovementPenalty += card.effect.amount
+      // "Henceforth ... always one hex less": a standing penalty that a second
+      // draw of the card doesn't deepen.
+      player.plateauMovementPenalty = Math.max(player.plateauMovementPenalty, card.effect.amount)
       break
     case 'craftGasBombs':
       for (let i = 0; i < card.effect.amount; i++) {

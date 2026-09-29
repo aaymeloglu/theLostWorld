@@ -64,6 +64,8 @@ export function resolveTrackAction(
   const player = next.players[playerIndex]
   const square = getSquare(player.movementTrackPosition)
 
+  const startedInCamp = player.pawnInCamp
+
   // All actions skipped if pawn is in camp
   if (player.pawnInCamp) {
     next.turnPhase = 'moveOnPlateau'
@@ -175,7 +177,10 @@ export function resolveTrackAction(
   }
 
   if (!next.pendingEventResolution && !next.pendingCreatureAttack) {
-    next.turnPhase = next.players[playerIndex].capturedByApemen ? 'endTurn' : 'moveOnPlateau'
+    // An Event that sends the expedition back to Camp ("return immediately to
+    // Camp and lose a turn": evt_05, 16, 18) ends its turn; there is no move left.
+    const sentToCamp = !startedInCamp && next.players[playerIndex].pawnInCamp
+    next.turnPhase = next.players[playerIndex].capturedByApemen || sentToCamp ? 'endTurn' : 'moveOnPlateau'
   }
   return next
 }

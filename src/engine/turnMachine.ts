@@ -18,6 +18,7 @@ import {
 import { ADVENTURES } from './adventureData'
 import {
   drawEventCardInPlace,
+  enforceExperienceHandLimit,
   EVENT_CARD_PLAY_PHASES,
   applyExperienceCardSpecialInPlace,
   getEventCard,
@@ -617,6 +618,8 @@ export function advanceTurn(
         action.choice,
         random,
       )
+      // §14.4: a sixth card goes back straight away.
+      enforceExperienceHandLimit(looted, looted.players[winnerIndex])
       looted.pendingExpeditionCombat!.subPhase = 'result'
       const taken = action.choice.type === 'experienceCard'
         ? 'an Experience Card'
