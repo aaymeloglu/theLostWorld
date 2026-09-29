@@ -258,7 +258,8 @@ export class JevAI implements AIDecision {
     this.recordSuccess()
     const answer = res.answers.pick
     if (!answer || answer.type !== 'choice') return null
-    if (!(answer.choice in criteria)) {
+    // hasOwn, not `in`: an answer like "toString" must not count as on the menu.
+    if (!Object.hasOwn(criteria, answer.choice)) {
       this.note(`answered off-menu ("${answer.choice}"), using fallback`)
       return null
     }

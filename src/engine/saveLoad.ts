@@ -14,6 +14,7 @@ import {
 } from './gameState'
 import { toAllyType } from './allies'
 import { rollLostMovement } from './cards'
+import { getHex } from './hexMap'
 
 export const AUTOSAVE_KEY = 'lost-world-autosave'
 export const SAVE_SLOT_PREFIX = 'lost-world-save-'
@@ -325,6 +326,30 @@ export function repairRifleAmmo(state: GameState): GameState {
 }
 
 /**
+ * Before the engine checked plateau destinations, a pawn could be placed on a
+ * hex that doesn't exist (e.g. a malformed AI answer), which leaves it unable
+ * to move. Such pawns go back to Camp, and Creatures on unknown hexes leave
+ * the plateau, so the save stays playable.
+ */
+export function repairUnknownHexes(state: GameState): GameState {
+  const log: string[] = []
+  const players = state.players.map((player) => {
+    if (getHex(player.pawnHexId)) return player
+    log.push(`Save repaired: ${player.name}'s expedition returns to Camp from an unknown hex.`)
+    return { ...player, pawnHexId: 'camp', pawnInCamp: true }
+  })
+  const creaturePositions = Object.fromEntries(
+    Object.entries(state.creaturePositions).map(([creatureId, hexId]) =>
+      [creatureId, hexId === '' || getHex(hexId) ? hexId : ''],
+    ),
+  )
+  const creatureMoved = Object.keys(creaturePositions)
+    .some((creatureId) => creaturePositions[creatureId] !== state.creaturePositions[creatureId])
+  if (log.length === 0 && !creatureMoved) return state
+  return { ...state, players, creaturePositions, gameLog: [...state.gameLog, ...log] }
+}
+
+/**
  * A Lost! (evt_30) card pending in a save made before its die was rolled on
  * draw has no distance or chooser; roll them now so the move can be made.
  */
@@ -355,7 +380,7 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
     return { state: null, error: 'This save is corrupt or incompatible.' }
   }
   const withDefaults = { ...state, pendingToolLoss: state.pendingToolLoss ?? null }
-  return { state: repairPendingLostMove(repairRifleAmmo(withDefaults)), error: null }
+  return { state: repairPendingLostMove(repairUnknownHexes(repairRifleAmmo(withDefaults))), error: null }
 }
 
 function parseAutoSave(raw: string): LoadGameResult {

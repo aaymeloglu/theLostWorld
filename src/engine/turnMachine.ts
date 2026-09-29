@@ -49,7 +49,11 @@ import { getInteractionPlayerIndex } from './interaction'
 import { calculateTrackMovement } from './movement'
 import type { ChaseDropChoice, ExperienceSpecialPlay } from './combatTypes'
 import { getSquare } from './board'
-import { getLostDestinations } from './hexMovement'
+import {
+  getEffectivePlateauMovementAllowance,
+  getLostDestinations,
+  getValidHexMoves,
+} from './hexMovement'
 import { removeToolOrEndSolitaire } from './losses'
 import { getToolLotAt } from './tools'
 import {
@@ -179,6 +183,13 @@ function releaseCapturedPlayers(state: GameState, reason: string): void {
   }
 }
 
+/** Dice come from the caller; the engine still refuses faces a die can't show. */
+function assertDieFace(value: number, label: string): void {
+  if (!Number.isInteger(value) || value < 1 || value > 6) {
+    throw new Error(`${label} must be a whole number from 1 to 6, got ${value}`)
+  }
+}
+
 // --- Core turn advancement ---
 
 export function advanceTurn(
@@ -220,6 +231,10 @@ export function advanceTurn(
 
   switch (action.type) {
     case 'rollDice': {
+      if (!Array.isArray(action.diceRoll) || action.diceRoll.length !== 2) {
+        throw new Error('The Movement Track roll is two dice')
+      }
+      action.diceRoll.forEach((die) => assertDieFace(die, 'A movement die'))
       const { rolls: movementRoll } = applyExperienceCardSpecialInPlace(
         next,
         next.currentPlayerIndex,
@@ -273,6 +288,13 @@ export function advanceTurn(
         if (chartResultNeedsChoice && !action.solitaireCreatureChoice) {
           throw new Error('Choose whether the Indians or Apemen move for a solitaire roll of 10')
         }
+        if (
+          action.solitaireCreatureChoice !== undefined &&
+          action.solitaireCreatureChoice !== 'indians' &&
+          action.solitaireCreatureChoice !== 'apemen'
+        ) {
+          throw new Error('A solitaire roll of 10 moves the Indians or the Apemen')
+        }
         const afterCreatureMovement = applySolitaireCreatureMovement(
           next,
           diceSum,
@@ -297,6 +319,20 @@ export function advanceTurn(
     }
 
     case 'moveOnPlateau': {
+      // The same hexes the board highlights: within the square's movement
+      // allowance by a legal path (§5.1, §5.4), including staying put.
+      const reachable = getValidHexMoves(
+        state,
+        state.currentPlayerIndex,
+        getEffectivePlateauMovementAllowance(
+          state,
+          state.currentPlayerIndex,
+          getSquare(player.movementTrackPosition).movementAllowance,
+        ),
+      )
+      if (!reachable.includes(action.targetHex)) {
+        throw new Error(`${player.name} cannot reach ${action.targetHex} this turn`)
+      }
       // Staying put is not entering: a revealed Hazard only strikes an
       // expedition that enters its hex (§6.12).
       const stayedPut = action.targetHex === player.pawnHexId
@@ -684,6 +720,8 @@ export function advanceTurn(
     }
 
     case 'advanceChase': {
+      assertDieFace(action.expeditionDieRoll, 'The expedition\'s chase die')
+      assertDieFace(action.creatureDieRoll, 'The creature\'s chase die')
       const chaseState = structuredClone(next)
       const fleeingPlayerIndex = chaseState.chaseState?.fleeingPlayerId
       if (fleeingPlayerIndex == null) {

@@ -145,12 +145,16 @@ export const HEX_MAP: Record<string, Hex> = hexMap
 
 export const LANDMARKS: Hex[] = Object.values(hexMap).filter((h) => h.isLandmark)
 
+/**
+ * Own properties only: HEX_MAP is a plain object, so indexing it with a name
+ * like "toString" would otherwise return a built-in function, not undefined.
+ */
 export function getHex(id: string): Hex | undefined {
-  return HEX_MAP[id]
+  return Object.hasOwn(HEX_MAP, id) ? HEX_MAP[id] : undefined
 }
 
 export function getNeighbors(hexId: string): string[] {
-  const hex = HEX_MAP[hexId]
+  const hex = getHex(hexId)
   if (!hex) return []
 
   const result: string[] = []
@@ -166,8 +170,8 @@ export function getNeighbors(hexId: string): string[] {
 }
 
 export function hexDistance(a: string, b: string): number {
-  const hexA = HEX_MAP[a]
-  const hexB = HEX_MAP[b]
+  const hexA = getHex(a)
+  const hexB = getHex(b)
   if (!hexA || !hexB) return -1
   return axialDistance(hexA.coord, hexB.coord)
 }

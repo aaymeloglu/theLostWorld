@@ -11,7 +11,7 @@
 import type { GameState } from './gameState'
 import type { CreatureId } from './creatures'
 import { getCreatureByDiceRoll, CREATURES } from './creatures'
-import { HEX_MAP, getNeighbors, getHexesByLandmarkId, hexDistance } from './hexMap'
+import { HEX_MAP, getHex, getNeighbors, getHexesByLandmarkId, hexDistance } from './hexMap'
 import { canCreatureEnterHex } from './creatureMovement'
 import { rollSingleDie } from './dice'
 import type { RandomSource } from './utils'
@@ -62,7 +62,7 @@ const HEX_ID_BY_COORD = new Map(
  * Returns null if the neighbor doesn't exist (edge of map).
  */
 export function getHexInDirection(hexId: string, directionDie: number): string | null {
-  const hex = HEX_MAP[hexId]
+  const hex = getHex(hexId)
   const direction = AXIAL_DIRECTIONS[directionDie - 1]
   if (!hex || !direction) return null
   return HEX_ID_BY_COORD.get(

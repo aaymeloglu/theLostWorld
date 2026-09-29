@@ -98,6 +98,24 @@ describe('useGameController with an injected AI', () => {
     warn.mockRestore()
   })
 
+  it('catches an AI move to a hex that does not exist, and plays a legal one', async () => {
+    // Only possible because the engine now refuses unreachable plateau moves.
+    const ai = new SlowAI(() => 0.5)
+    ai.chooseHexMove = async () => 'bogus'
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { result } = renderHook(() => useGameController({ ai, aiActionDelayMs: 0 }))
+
+    act(() => {
+      result.current.startGame({ playerCount: 2, aiPlayers: [0], playerNames: ['Bot', 'Human'] })
+    })
+
+    await waitFor(() => {
+      expect(result.current.gameState?.currentPlayerIndex).toBe(1)
+    }, { timeout: 4000 })
+    expect(result.current.gameState?.players[0].pawnHexId).not.toBe('bogus')
+    warn.mockRestore()
+  })
+
   it('recovers when an async AI decision rejects', async () => {
     const ai = new SlowAI(() => 0.5)
     ai.chooseHexMove = async () => {
