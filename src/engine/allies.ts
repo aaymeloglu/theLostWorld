@@ -38,6 +38,11 @@ export function consumeAllyUse(player: PlayerState, allyIndex: number): void {
   }
 }
 
+/** §16.2: the Apemen Allies "weapon" cannot be used in the Central Lake hex. */
+export function canUseAllyHere(player: PlayerState, allyType: AllyType): boolean {
+  return !(allyType === 'apemenAlly' && player.pawnHexId === 'centralLake')
+}
+
 export function getAllyUses(player: PlayerState, allyType: AllyType): number {
   return player.allyUses[allyType] ?? ALLY_MAX_USES
 }

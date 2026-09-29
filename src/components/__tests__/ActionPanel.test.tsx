@@ -278,3 +278,26 @@ describe('ActionPanel Move a Creature', () => {
     expect(onChooseCreature).toHaveBeenCalledWith('stegosaurus')
   })
 })
+
+describe('ActionPanel Allies in the Central Lake', () => {
+  it('does not offer the Apemen Allies there (§16.2)', () => {
+    const player = createInitialGameState({ playerCount: 2, aiPlayers: [] }).players[0]
+    player.pawnHexId = 'centralLake'
+    player.allies = ['apemenAlly', 'indianAlly']
+    player.allyUses = { indianAlly: 3, apemenAlly: 3 }
+    render(
+      <ActionPanel
+        {...requiredProps}
+        phase="combat"
+        combatSubPhase="weaponSelect"
+        combatCreatureDieRoll={1}
+        pendingCreatureAttack={{ creatureId: 'elasmosaurus', playerIndex: 0 }}
+        currentPlayer={player}
+        onFightCombat={() => {}}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: /apemenAlly/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /indianAlly/ })).toBeInTheDocument()
+  })
+})

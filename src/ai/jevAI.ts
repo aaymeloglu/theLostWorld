@@ -26,6 +26,7 @@ import { TOOLS, type ToolId } from '../engine/tools'
 import { ADVENTURES } from '../engine/adventureData'
 import { getAvailableAdventureId } from '../engine/adventures'
 import { calculateCreatureStrength } from '../engine/combat'
+import { canUseAllyHere } from '../engine/allies'
 import { getEscapeItemName } from '../engine/cards'
 import { getToolLots, validateTradeAcceptance, type PendingTrade } from '../engine/trading'
 import { chooseCardsToHandOver, type TradeResponse } from './tradeEvaluation'
@@ -343,7 +344,8 @@ export class JevAI implements AIDecision {
     // Expedition-vs-expedition combat has no pending creature attack; rifles
     // (and the bow) are the only sensible picks there, so no call needed.
     const hasGasBomb = player.tools.includes('gasBomb')
-    const hasAllies = player.allies.length > 0
+    const usableAlly = player.allies.findIndex((ally) => canUseAllyHere(player, ally))
+    const hasAllies = usableAlly !== -1
     if (!attack || (!hasGasBomb && !hasAllies) || this.disabled) return choices
 
     const creature = CREATURES[attack.creatureId as CreatureId]
@@ -388,7 +390,7 @@ export class JevAI implements AIDecision {
       }
       if (hasAllies && (answers.commitAllies ?? 0) >= 0.5) {
         // Rule 8.53: at most one Allies weapon per battle.
-        choices.push({ type: 'ally', allyIndex: 0 })
+        choices.push({ type: 'ally', allyIndex: usableAlly })
         this.note(`commits an ally to the fight (${pct(answers.commitAllies)})`)
       } else {
         this.note(`fights with ${choices.length ? `${choices.length} rifle(s)` : 'bare hands'}`)

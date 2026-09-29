@@ -11,7 +11,7 @@ import {
   getExpeditionCombatDiceCount,
   type WeaponChoice,
 } from '../engine/combat'
-import { getAllyUses } from '../engine/allies'
+import { canUseAllyHere, getAllyUses } from '../engine/allies'
 import type { ClimbTreePeek, MoveCreatureSelection } from './gameViewLogic'
 import {
   toggleWeapon,
@@ -157,7 +157,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
               Bamboo Brake Bow ({currentPlayer.craftedBattleBonus?.remainingUses} uses)
             </button>
           )}
-          {currentPlayer.allies.map((ally, i) => (
+          {currentPlayer.allies.map((ally, i) => canUseAllyHere(currentPlayer, ally) && (
             <button
               key={`ally-${i}`}
               className={styles.weaponToggle}
