@@ -21,7 +21,8 @@ export type ChaseDropChoice =
   | { kind: 'experience'; cardId: string }
 
 export type ExpeditionCombatLootChoice =
-  | { type: 'experienceCard'; itemId: string }
+  /** Drawn unseen from the loser's hand (they are held face down). */
+  | { type: 'experienceCard' }
   | { type: 'nonWeaponTool'; itemId: string }
   | { type: 'escapeEventCard'; itemId: string }
 

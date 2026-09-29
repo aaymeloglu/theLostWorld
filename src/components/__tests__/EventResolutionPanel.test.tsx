@@ -148,3 +148,28 @@ describe('EventResolutionPanel combined markers', () => {
     expect(onResolve).toHaveBeenCalledWith({ type: 'resolveLoseNonWeaponTool', toolId: 'hose' })
   })
 })
+
+describe('Tallest Tree (evt_31)', () => {
+  it('shows only the chosen sites, and only once the choice is locked in', () => {
+    const state = withPendingEvent({ kind: 'peekUnexploredSites', cardId: 'evt_31', playerIndex: 0 })
+    const [first, second] = Object.keys(state.unexploredTileAssignments)
+    state.unexploredTileAssignments[first] = 'landmark-apetown'
+    state.unexploredTileAssignments[second] = 'hazard-pit'
+    const onResolve = vi.fn()
+    render(<EventResolutionPanel gameState={state} onResolve={onResolve} />)
+
+    // Ticking a site no longer names its tile, so tick/untick can't scan the board.
+    fireEvent.click(screen.getByRole('checkbox', { name: second }))
+    fireEvent.click(screen.getByRole('checkbox', { name: second }))
+    fireEvent.click(screen.getByRole('checkbox', { name: first }))
+    expect(screen.queryByText(/Apetown|Pit Trap/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Look at 1 site' }))
+    expect(screen.getByText(`${first} — Apetown`)).toBeInTheDocument()
+    expect(screen.queryByText(/Pit Trap/)).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(onResolve).toHaveBeenCalledWith({ type: 'resolvePeekUnexploredSites', hexIds: [first] })
+  })
+})

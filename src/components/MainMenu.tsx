@@ -3,7 +3,7 @@
  */
 
 import { useState } from 'react'
-import { loadAutoSave } from '../engine/saveLoad'
+import { isUsingMemoryStorage, loadAutoSave } from '../engine/saveLoad'
 import { SaveLoadDialog } from './SaveLoadDialog'
 import { RulesGuide } from './RulesGuide'
 import type { GameState } from '../engine/gameState'
@@ -43,6 +43,12 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
         <p className={styles.subtitle}>
           A faithful adaptation of the 1987 Avalon Hill classic
         </p>
+
+        {isUsingMemoryStorage() && (
+          <p className={styles.storageNotice} role="note">
+            Your browser is blocking site storage, so saved games will be lost when this tab closes.
+          </p>
+        )}
 
         <div className={styles.divider} />
 

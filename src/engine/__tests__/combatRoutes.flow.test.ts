@@ -187,7 +187,7 @@ describe('missing combat routes', () => {
       lostTurn: true,
     })
     expect(getExpeditionCombatLootOptions(state, 1)).toEqual([
-      { type: 'experienceCard', itemId: 'exp_01' },
+      { type: 'experienceCard' },
       { type: 'nonWeaponTool', itemId: 'camera' },
       { type: 'escapeEventCard', itemId: 'evt_21' },
     ])

@@ -99,6 +99,12 @@ export function getDefaultStorage(
   }
 }
 
+/** True once site storage has been found blocked: saves then last only until the tab closes. */
+export function isUsingMemoryStorage(): boolean {
+  getDefaultStorage()
+  return memoryStorage !== null
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -408,12 +414,15 @@ function parseSlot(raw: string): LoadGameResult {
   }
 }
 
-export function autoSave(state: GameState, storage: StorageBackend = getDefaultStorage()): void {
+/** Returns false when the browser refuses the write (e.g. storage full). */
+export function autoSave(state: GameState, storage: StorageBackend = getDefaultStorage()): boolean {
   const savedGame: SavedGame = { version: SAVE_SCHEMA_VERSION, state }
   try {
     storage.setItem(AUTOSAVE_KEY, JSON.stringify(savedGame))
+    return true
   } catch {
     console.error('Failed to auto-save game state')
+    return false
   }
 }
 
@@ -453,7 +462,7 @@ export function saveToSlot(
   slotNumber: number,
   name?: string,
   storage: StorageBackend = getDefaultStorage(),
-): void {
+): boolean {
   const data: SaveSlotData = {
     version: SAVE_SCHEMA_VERSION,
     info: buildSlotInfo(state, slotNumber, name),
@@ -461,8 +470,10 @@ export function saveToSlot(
   }
   try {
     storage.setItem(SAVE_SLOT_PREFIX + slotNumber, JSON.stringify(data))
+    return true
   } catch {
     console.error(`Failed to save to slot ${slotNumber}`)
+    return false
   }
 }
 

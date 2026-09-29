@@ -24,7 +24,7 @@ function App() {
     gameState, startGame, dispatch, rollDice, rollAdventureDie,
     rollCombatCreatureDie, fightCombat, fightExpeditionCombat, continueCombat, rollChaseDice, autoResolveChase,
     dismissChaseResult, chaseResult,
-    loadGame, hasExistingSave,
+    loadGame, exitGame, sessionId, hasExistingSave,
     validTrackMoves, validHexMoves, revealEvent,
     isAITurn, aiThinking,
   } = useGameController({ ai })
@@ -84,6 +84,7 @@ function App() {
   }
 
   const handleBackToMenu = () => {
+    exitGame()
     setView('menu')
   }
 
@@ -112,6 +113,7 @@ function App() {
       const playerColor = PLAYER_COLOR_MAP[PLAYER_COLORS[currentSelectingPlayer]]
       return (
         <ToolSelection
+          key={currentSelectingPlayer}
           playerName={playerName}
           playerColor={playerColor}
           onConfirm={handleToolConfirm}
@@ -126,6 +128,7 @@ function App() {
       }
       return (
         <GameView
+          key={sessionId}
           gameState={gameState}
           validTrackMoves={validTrackMoves}
           validHexMoves={validHexMoves}

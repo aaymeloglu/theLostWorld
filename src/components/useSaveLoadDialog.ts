@@ -54,9 +54,11 @@ export function useSaveLoadDialog({
   const handleSave = (slotNumber: number) => {
     if (!currentState) return
     const name = `Save ${slotNumber} - Turn ${currentState.turnNumber}`
-    saveToSlot(currentState, slotNumber, name, storage)
-    setLoadError(null)
+    const saved = saveToSlot(currentState, slotNumber, name, storage)
     refreshSlots()
+    setLoadError(saved
+      ? null
+      : 'The game could not be saved: browser storage is full or unavailable.')
   }
 
   const handleLoad = (slotNumber: number) => {

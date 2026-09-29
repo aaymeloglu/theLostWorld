@@ -5,7 +5,7 @@ import {
   type ExpeditionCombatLootChoice,
   type WeaponChoice,
 } from '../engine/combat'
-import { getEventCard, getExperienceCard } from '../engine/cards'
+import { getEventCard } from '../engine/cards'
 import type { GameState, PlayerState } from '../engine/gameState'
 import { getToolMarkerName, type ToolId } from '../engine/tools'
 import { getAllyUses } from '../engine/allies'
@@ -221,9 +221,11 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
   )
 }
 
-function lootLabel(choice: ExpeditionCombatLootChoice): string {
+function lootLabel(choice: ExpeditionCombatLootChoice, loser: PlayerState): string {
   if (choice.type === 'experienceCard') {
-    return `Experience: ${getExperienceCard(choice.itemId).name}`
+    // Taken unseen: the loser's hand is hidden.
+    const held = loser.experienceCards.length
+    return `An Experience Card, unseen (${held} held)`
   }
   if (choice.type === 'nonWeaponTool') {
     // Loot options name a whole Tool, so a combined marker shows both halves.
@@ -293,11 +295,11 @@ export function ExpeditionCombatPanel({
           <div className={styles.weaponList}>
             {options.map((choice, optionIndex) => (
               <button
-                key={`${choice.type}-${choice.itemId}-${optionIndex}`}
+                key={`${choice.type}-${'itemId' in choice ? choice.itemId : ''}-${optionIndex}`}
                 className={styles.actionButton}
                 onClick={() => onChooseLoot(choice)}
               >
-                {lootLabel(choice)}
+                {lootLabel(choice, gameState.players[combat.result!.loserIndex!])}
               </button>
             ))}
           </div>

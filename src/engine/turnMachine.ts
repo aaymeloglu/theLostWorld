@@ -20,6 +20,7 @@ import {
   drawEventCardInPlace,
   EVENT_CARD_PLAY_PHASES,
   applyExperienceCardSpecialInPlace,
+  getEventCard,
   getExperienceCard,
   playEventCard,
   playExperienceCard,
@@ -55,7 +56,7 @@ import {
   getValidHexMoves,
 } from './hexMovement'
 import { removeToolOrEndSolitaire } from './losses'
-import { getToolLotAt } from './tools'
+import { getToolLotAt, getToolMarkerName, type ToolId } from './tools'
 import {
   applyTradeInPlace,
   canProposeTrade,
@@ -614,11 +615,15 @@ export function advanceTurn(
         winnerIndex,
         loserIndex,
         action.choice,
+        random,
       )
       looted.pendingExpeditionCombat!.subPhase = 'result'
-      looted.gameLog.push(
-        `${looted.players[winnerIndex].name} takes ${action.choice.itemId}.`,
-      )
+      const taken = action.choice.type === 'experienceCard'
+        ? 'an Experience Card'
+        : action.choice.type === 'nonWeaponTool'
+          ? `the ${getToolMarkerName(action.choice.itemId as ToolId)}`
+          : getEventCard(action.choice.itemId).name
+      looted.gameLog.push(`${looted.players[winnerIndex].name} takes ${taken}.`)
       return looted
     }
 

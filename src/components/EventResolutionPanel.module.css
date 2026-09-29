@@ -147,6 +147,10 @@
   background: var(--color-parchment-dark);
 }
 
+.siteList li {
+  list-style: none;
+}
+
 .siteList label {
   display: flex;
   gap: 7px;

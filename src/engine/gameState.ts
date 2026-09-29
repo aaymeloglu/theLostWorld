@@ -268,6 +268,8 @@ export interface GameState {
 /** Transient notification about a card or tool drawn by the latest action. */
 export interface CardNotification {
   cardType: 'event' | 'experience' | 'tool'
+  /** Who drew it: Experience Cards and optional Event Cards are hidden from everyone else. */
+  playerIndex: number
   cardId: string
   name: string
   description: string

@@ -310,6 +310,7 @@ export function drawEventCardInPlace(
   const card = getEventCard(cardId)
   state.cardNotification = {
     cardType: 'event',
+    playerIndex,
     cardId,
     name: card.name,
     description: card.rulesText ?? card.description,
@@ -331,7 +332,8 @@ export function drawEventCardInPlace(
     state.gameLog.push(`${player.name} draws ${card.name} — resolved immediately!`)
   } else {
     player.eventCards.push(cardId)
-    state.gameLog.push(`${player.name} draws ${card.name}.`)
+    // Optional (black) cards are kept face down until played (§15.2).
+    state.gameLog.push(`${player.name} draws an Event Card.`)
   }
 }
 
