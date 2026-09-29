@@ -130,4 +130,17 @@ describe('formatSaveTimestamp', () => {
     expect(out.length).toBeGreaterThan(0)
     expect(typeof out).toBe('string')
   })
+
+  it('says so when a save cannot be written', () => {
+    const storage = makeStorage()
+    storage.setItem = () => { throw new DOMException('Quota exceeded', 'QuotaExceededError') }
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const { result } = renderHook(() =>
+      useSaveLoadDialog({ storage, currentState: state, onLoad: () => {} }),
+    )
+
+    act(() => { result.current.handleSave(1) })
+    expect(result.current.slots[0]).toBeNull()
+    expect(result.current.loadError).toBe('The game could not be saved: browser storage is full or unavailable.')
+  })
 })

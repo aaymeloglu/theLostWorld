@@ -20,6 +20,7 @@ interface EventResolutionPanelProps {
 export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPanelProps) {
   const resolution = gameState.pendingEventResolution
   const [selectedHexes, setSelectedHexes] = useState<string[]>([])
+  const [sitesRevealed, setSitesRevealed] = useState(false)
   const [rifleChoice, setRifleChoice] = useState<number | null>(null)
   const [lostToolChoice, setLostToolChoice] = useState<ToolId | null>(null)
 
@@ -177,14 +178,32 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
       }
 
       case 'peekUnexploredSites': {
+        // Choose first, then look: once the tiles are shown the choice is
+        // locked, so unticking and re-ticking can't reveal more than five.
         const unexploredHexIds = Object.keys(gameState.unexploredTileAssignments)
+        if (sitesRevealed) {
+          return (
+            <div className={styles.choices}>
+              <p>You see (keep these to yourself):</p>
+              <ul className={styles.siteList}>
+                {selectedHexes.map((hexId) => (
+                  <li key={hexId}>
+                    {hexId} — {getTileById(gameState.unexploredTileAssignments[hexId]).name}
+                  </li>
+                ))}
+              </ul>
+              <button onClick={() => onResolve({ type: 'resolvePeekUnexploredSites', hexIds: selectedHexes })}>
+                Done
+              </button>
+            </div>
+          )
+        }
         return (
           <div className={styles.choices}>
-            <p>Select up to five sites. Selected tile identities are shown only in this dialog.</p>
+            <p>Choose up to five sites to look at. Once you look, the choice is final.</p>
             <div className={styles.siteList}>
               {unexploredHexIds.map((hexId) => {
                 const selected = selectedHexes.includes(hexId)
-                const tileId = gameState.unexploredTileAssignments[hexId]
                 return (
                   <label key={hexId}>
                     <input
@@ -195,13 +214,13 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
                         selected ? current.filter((id) => id !== hexId) : [...current, hexId],
                       )}
                     />
-                    {hexId}{selected ? ` — ${getTileById(tileId).name}` : ''}
+                    {hexId}
                   </label>
                 )
               })}
             </div>
-            <button onClick={() => onResolve({ type: 'resolvePeekUnexploredSites', hexIds: selectedHexes })}>
-              Finish peeking
+            <button onClick={() => setSitesRevealed(true)}>
+              {selectedHexes.length === 0 ? 'Look at none' : `Look at ${selectedHexes.length} ${selectedHexes.length === 1 ? 'site' : 'sites'}`}
             </button>
           </div>
         )

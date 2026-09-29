@@ -392,7 +392,6 @@ describe('resolveExpeditionCombat', () => {
     const result = resolveExpeditionCombat(state, 0, 1, [], [], [6], [1])
     const looted = takeExpeditionCombatLoot(result.state, 0, 1, {
       type: 'experienceCard',
-      itemId: 'expCard1',
     })
 
     expect(result.outcome).toBe('attackerWins')
@@ -499,10 +498,19 @@ describe('resolveExpeditionCombat', () => {
     })
 
     expect(getExpeditionCombatLootOptions(state, 1)).toEqual([
-      { type: 'experienceCard', itemId: 'exp_01' },
+      { type: 'experienceCard' },
       { type: 'nonWeaponTool', itemId: 'camera' },
       { type: 'escapeEventCard', itemId: 'evt_21' },
     ])
+  })
+
+  it('takes an Experience Card unseen, as the random source picks it', () => {
+    let state = makeTestState()
+    state = equipPlayer(state, 1, { experienceCards: ['exp_01', 'exp_02', 'exp_03'] })
+
+    const looted = takeExpeditionCombatLoot(state, 0, 1, { type: 'experienceCard' }, () => 0.5)
+    expect(looted.players[0].experienceCards).toEqual(['exp_02'])
+    expect(looted.players[1].experienceCards).toEqual(['exp_01', 'exp_03'])
   })
 
   it('loots a combined marker whole (§2.61)', () => {
@@ -526,9 +534,9 @@ describe('resolveExpeditionCombat', () => {
       tools: ['rifle'],
     })
 
+    // No Experience Cards to take; an Event Card is never loot.
     expect(() => takeExpeditionCombatLoot(state, 0, 1, {
       type: 'experienceCard',
-      itemId: 'evt_06',
     })).toThrow(/illegal expedition combat loot/i)
     expect(() => takeExpeditionCombatLoot(state, 0, 1, {
       type: 'nonWeaponTool',

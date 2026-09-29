@@ -81,6 +81,10 @@ export interface GameController {
   autoResolveChase: () => void
   dismissChaseResult: () => void
   loadGame: (state: GameState) => void
+  /** Leave the current game; it stays in the auto-save. */
+  exitGame: () => void
+  /** Changes whenever a game is started, loaded, or left. */
+  sessionId: number
   saveGame: (slot: number, name?: string) => void
   hasExistingSave: boolean
   validTrackMoves: number[]
@@ -113,10 +117,16 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
   const revealEventTimer = useRef<number | null>(null)
   const aiActionTimer = useRef<number | null>(null)
   const aiGeneration = useRef(0)
+  const autoSaveFailed = useRef(false)
+  const [sessionId, setSessionId] = useState(0)
 
-  const startGame = useCallback((options: GameSetupOptions) => {
-    const state = createInitialGameState(options)
-    state.gameLog.push('The expedition begins! Welcome to the Lost World.')
+  /**
+   * Start a fresh session around `state` (null leaves the game): stop any AI
+   * turn in flight, drop its queued notes and "thinking" flag, and clear the
+   * transient banners. The session id changes so the game screen remounts
+   * without UI state (peeks, selections) from the previous game.
+   */
+  const resetSession = useCallback((state: GameState | null) => {
     if (revealEventTimer.current !== null) {
       window.clearTimeout(revealEventTimer.current)
       revealEventTimer.current = null
@@ -126,17 +136,34 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
       aiActionTimer.current = null
     }
     aiGeneration.current += 1
+    ai.drainNotes?.()
+    autoSaveFailed.current = false
+    setAiThinking(false)
     setRevealEvent(null)
     setChaseResult(null)
+    setSessionId((id) => id + 1)
     setGameState(state)
-  }, [])
+  }, [ai])
 
-  const showRulesError = useCallback((description: string) => {
+  const startGame = useCallback((options: GameSetupOptions) => {
+    const state = createInitialGameState(options)
+    state.gameLog.push('The expedition begins! Welcome to the Lost World.')
+    resetSession(state)
+  }, [resetSession])
+
+  /** Leave the current game (e.g. Back to Menu); it stays in the auto-save. */
+  const exitGame = useCallback(() => resetSession(null), [resetSession])
+
+  const showRulesError = useCallback((
+    description: string,
+    title = 'Action failed',
+    eyebrow = 'Rules Error',
+  ) => {
     const event: RevealEvent = {
       id: revealEventId.current,
-      title: 'Action failed',
+      title,
       description,
-      eyebrow: 'Rules Error',
+      eyebrow,
       variant: 'event-bad',
     }
     revealEventId.current += 1
@@ -149,6 +176,20 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
       revealEventTimer.current = null
     }, 5000)
   }, [])
+
+  /** Warn once when the auto-save starts failing (e.g. storage full), not on every action. */
+  const reportAutoSave = useCallback((saved: boolean) => {
+    if (saved) {
+      autoSaveFailed.current = false
+    } else if (!autoSaveFailed.current) {
+      autoSaveFailed.current = true
+      showRulesError(
+        'Browser storage is full or unavailable, so progress is not being saved.',
+        'Auto-save failed',
+        'Save Warning',
+      )
+    }
+  }, [showRulesError])
 
   const dispatch = useCallback((action: TurnAction, logLines?: string[]) => {
     setGameState((prev) => {
@@ -171,16 +212,28 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
             : notif.cardType === 'experience'
               ? 'Experience Card'
               : 'Tool Found'
-          const event: RevealEvent = {
-            id: revealEventId.current,
-            title: notif.name,
-            description: notif.description,
-            eyebrow,
-            variant,
-            imageUrl: notif.cardType === 'tool'
-              ? `/assets/tools/${notif.cardId}.webp`
-              : `/assets/cards/${notif.cardType}/${notif.cardId}.webp`,
-          }
+          // Experience Cards and optional Event Cards are held face down: a
+          // computer seat's draw is announced without showing the card.
+          const drawer = next.players[notif.playerIndex]
+          const faceDown = notif.cardType === 'experience' || (notif.cardType === 'event' && !notif.immediate)
+          const event: RevealEvent = drawer?.isAI && faceDown
+            ? {
+              id: revealEventId.current,
+              title: `${drawer.name} draws a card`,
+              description: 'It is kept face down.',
+              eyebrow,
+              variant: 'card',
+            }
+            : {
+              id: revealEventId.current,
+              title: notif.name,
+              description: notif.description,
+              eyebrow,
+              variant,
+              imageUrl: notif.cardType === 'tool'
+                ? `/assets/tools/${notif.cardId}.webp`
+                : `/assets/cards/${notif.cardType}/${notif.cardId}.webp`,
+            }
           revealEventId.current += 1
           setRevealEvent(event)
           if (revealEventTimer.current !== null) {
@@ -208,7 +261,12 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
           }
         }
 
-        if (action.type === 'advanceChase' && prev.chaseState && !next.chaseState) {
+        // The escape screen speaks to the fleeing expedition ("your expedition
+        // ... will lose your next turn"), so only a human's chase shows it.
+        if (
+          action.type === 'advanceChase' && prev.chaseState && !next.chaseState &&
+          !prev.players[prev.chaseState.fleeingPlayerId]?.isAI
+        ) {
           const specialCard = action.experienceSpecial
             ? getExperienceCard(action.experienceSpecial.cardId)
             : null
@@ -226,7 +284,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
             creatureId: prev.chaseState.pursuingCreatureId,
           })
         }
-        autoSave(next)
+        reportAutoSave(autoSave(next))
         return next
       } catch (e) {
         console.error('Action failed:', e)
@@ -234,7 +292,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
         return prev
       }
     })
-  }, [showRulesError])
+  }, [reportAutoSave, showRulesError])
 
   useEffect(() => {
     const generation = ++aiGeneration.current
@@ -431,29 +489,16 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
         current.gameLog = [...current.gameLog, `Chase auto-resolved after ${rounds} round(s). Expedition returns to camp.`]
         setChaseResult({ reason, creatureId: pursuingCreatureId })
       }
-      autoSave(current)
+      reportAutoSave(autoSave(current))
       return current
     })
-  }, [])
+  }, [reportAutoSave])
 
   const dismissChaseResult = useCallback(() => {
     setChaseResult(null)
   }, [])
 
-  const loadGame = useCallback((state: GameState) => {
-    if (revealEventTimer.current !== null) {
-      window.clearTimeout(revealEventTimer.current)
-      revealEventTimer.current = null
-    }
-    if (aiActionTimer.current !== null) {
-      window.clearTimeout(aiActionTimer.current)
-      aiActionTimer.current = null
-    }
-    aiGeneration.current += 1
-    setRevealEvent(null)
-    setChaseResult(null)
-    setGameState(state)
-  }, [])
+  const loadGame = useCallback((state: GameState) => resetSession(state), [resetSession])
 
   const saveGame = useCallback((slot: number, name?: string) => {
     setGameState((prev) => {
@@ -530,6 +575,8 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
     autoResolveChase,
     dismissChaseResult,
     loadGame,
+    exitGame,
+    sessionId,
     saveGame,
     hasExistingSave,
     validTrackMoves,

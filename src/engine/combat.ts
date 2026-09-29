@@ -516,10 +516,8 @@ export function getExpeditionCombatLootOptions(
   if (!loser) return []
 
   return [
-    ...loser.experienceCards.map((itemId): ExpeditionCombatLootChoice => ({
-      type: 'experienceCard',
-      itemId,
-    })),
+    // One blind choice: the winner can't see which cards the loser holds.
+    ...(loser.experienceCards.length > 0 ? [{ type: 'experienceCard' } as const] : []),
     // One option per Tool: a combined marker is looted whole (§2.61).
     ...groupToolLots(loser.tools)
       .filter((lot) => lot.toolIds.every((toolId) => TOOLS[toolId]?.category === 'tool'))
@@ -541,6 +539,7 @@ export function takeExpeditionCombatLoot(
   winnerIndex: number,
   loserIndex: number,
   choice: ExpeditionCombatLootChoice,
+  random: () => number = Math.random,
 ): GameState {
   const newState = structuredClone(state)
   const winner = newState.players[winnerIndex]
@@ -550,10 +549,17 @@ export function takeExpeditionCombatLoot(
   }
 
   const isLegal = getExpeditionCombatLootOptions(newState, loserIndex).some(
-    (option) => option.type === choice.type && option.itemId === choice.itemId,
+    (option) => option.type === choice.type &&
+      (option.type === 'experienceCard' || option.itemId === (choice as { itemId: string }).itemId),
   )
   if (!isLegal) {
-    throw new Error(`Illegal expedition combat loot: ${choice.type} ${choice.itemId}`)
+    throw new Error(`Illegal expedition combat loot: ${choice.type}${'itemId' in choice ? ` ${choice.itemId}` : ''}`)
+  }
+
+  if (choice.type === 'experienceCard') {
+    const [cardId] = loser.experienceCards.splice(Math.floor(random() * loser.experienceCards.length), 1)
+    winner.experienceCards.push(cardId)
+    return newState
   }
 
   if (choice.type === 'nonWeaponTool') {
@@ -563,14 +569,8 @@ export function takeExpeditionCombatLoot(
     return newState
   }
 
-  const source = choice.type === 'experienceCard'
-    ? loser.experienceCards
-    : loser.escapeItems
-  const target = choice.type === 'experienceCard'
-    ? winner.experienceCards
-    : winner.escapeItems
-  source.splice(source.indexOf(choice.itemId), 1)
-  target.push(choice.itemId)
+  loser.escapeItems.splice(loser.escapeItems.indexOf(choice.itemId), 1)
+  winner.escapeItems.push(choice.itemId)
   return newState
 }
 

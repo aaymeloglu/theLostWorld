@@ -155,7 +155,9 @@ describe('ExpeditionCombatPanel', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /Experience: Jungle Path/ })).toBeInTheDocument()
+    // The loser's hand is hidden: one unseen draw, never the card's name.
+    expect(screen.getByRole('button', { name: 'An Experience Card, unseen (1 held)' })).toBeInTheDocument()
+    expect(screen.queryByText(/Jungle Path/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tool: Camera' })).toBeInTheDocument()
     expect(screen.queryByText(/Capture Bothriolepis/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Rifle/)).not.toBeInTheDocument()

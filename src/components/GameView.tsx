@@ -419,7 +419,7 @@ export function GameView({
           gameState={gameState}
           validTrackMoves={validTrackMoves}
           validHexMoves={effectiveValidHexMoves}
-          peekedHexId={climbTreePeek?.hexId}
+          peekedHexId={isClimbTreePhase ? climbTreePeek?.hexId : undefined}
           onTrackSquareClick={handleTrackSquareClick}
           onHexClick={handleHexClick}
         />

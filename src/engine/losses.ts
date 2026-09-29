@@ -158,6 +158,7 @@ export function drawToolFromPileInPlace(state: GameState, playerIndex: number): 
   state.gameLog.push(`${player.name} finds ${toolName}!`)
   state.cardNotification = {
     cardType: 'tool',
+    playerIndex,
     cardId: toolId,
     name: toolName,
     description: TOOLS[toolId]?.category === 'weapon' ? 'Weapon' : 'Tool',

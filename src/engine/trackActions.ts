@@ -140,9 +140,11 @@ export function resolveTrackAction(
       const cardId = drawExperienceCardInPlace(next, playerIndex, random)
       if (cardId !== null) {
         const card = getExperienceCard(cardId)
-        next.gameLog.push(`${player.name} draws ${card.name} (movement ${card.movementValue}).`)
+        // Experience Cards are held secretly; the journal is public.
+        next.gameLog.push(`${player.name} draws an Experience Card.`)
         next.cardNotification = {
           cardType: 'experience',
+          playerIndex,
           cardId,
           name: card.name,
           description: `Movement value: ${card.movementValue}${card.specialAbility ? ` | Special: ${card.specialAbility}` : ''}`,
