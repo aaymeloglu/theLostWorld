@@ -95,6 +95,10 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
         )}
 
         <div className={styles.ornamentBottom}>--- * ---</div>
+        <p className={styles.credit}>
+          An unofficial fan adaptation, not affiliated with Avalon Hill or Hasbro.
+          See How to Play › About this adaptation.
+        </p>
       </div>
 
       {showLoadDialog && (

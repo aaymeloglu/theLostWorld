@@ -29,6 +29,19 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
 
+  # The production bundle (Rolldown chunking, asset paths) only otherwise gets
+  # built on the Vercel deploy; catch breakage here first.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
   test:
     runs-on: ubuntu-latest
     steps:

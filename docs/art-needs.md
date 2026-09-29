@@ -43,7 +43,12 @@ Track all visual assets needed for the game. Status: `needed` | `sourced` | `pla
 | Triceratops | generated | generated | Silhouette icon + vintage portrait |
 
 All creature icons are bold black silhouettes on warm beige, optimized for ~16px display.
-All creature portraits are vintage natural history illustrations. Files in `public/assets/dinosaurs/`.
+All creature portraits are vintage natural history illustrations.
+
+The game ships them as WebP sized for display: 128×128 icons and 256 px-wide portraits in
+`public/assets/dinosaurs/` (about 0.4 MB in all). The full-size generated PNGs (1024² icons,
+896×1200 portraits) are kept in `art-source/dinosaurs/`, which is not served; re-export from
+there with `cwebp -q 85 -resize 128 128` (icons) and `cwebp -q 80 -resize 256 0` (portraits).
 
 ## Expedition Figures (4 colors)
 

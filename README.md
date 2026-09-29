@@ -58,26 +58,26 @@ Discover landmarks, fight dinosaurs, collect 25 Victory Points, and escape the p
 npm test
 ```
 
-433 tests covering all game engine logic: creatures, tools, board topology, movement rules, combat, adventures, cards, exploration, victory conditions, AI, solitaire, and save/load.
+The Vitest suite covers the game engine (movement, combat and chases, adventures, cards, exploration, trading, victory, solitaire, save/load), the AI players, and the React components. A live test against the Jev API runs only when `TYPESAFE_API_KEY` is set.
 
 ## Tech Stack
 
-- React 18 + TypeScript 5
+- React 19 + TypeScript 5
 - Vite (dev server and bundler)
 - Vitest (testing)
 - HTML5 Canvas (board rendering)
 - localStorage (save system)
-- No database, no server -- runs entirely in the browser as static files
+- No database: the game runs entirely in the browser as static files. The one server piece is a Vercel Edge Function (`api/jev.ts`) that proxies the AI opponent's calls to TypeSafe's Jev API so the key never reaches the browser.
 
 ## Project Structure
 
 ```
 src/
   engine/          # Pure TypeScript game logic (no React dependencies)
-    creatures.ts   # 12 creatures with stats from the Creature Chart
-    tools.ts       # 19 tools and weapons
-    board.ts       # 48-square Movement Track with VP-gated corners
-    hexMap.ts      # 61-hex Lost World plateau with 7 landmarks
+    creatures.ts   # 14 creatures with stats from the Creature Chart
+    tools.ts       # 18 Tool markers (two of them combined sets)
+    board.ts       # 36-square Movement Track with VP-gated corners
+    hexMap.ts      # 60-hex Lost World plateau with 7 printed landmarks
     tiles.ts       # 30 Unexplored Site tiles
     gameState.ts   # Central GameState type and initialization
     dice.ts        # Dice rolling with injectable randomness
@@ -89,15 +89,24 @@ src/
     adventures.ts  # Adventure state machine
     adventureData.ts # 15 adventure charts with frame data
     combat.ts      # Battle resolution and Chase Track
-    cards.ts       # Experience and Event card decks
+    creatureMovement.ts # Where Creatures may move
+    cards.ts       # 26 Experience and 34 Event Cards
+    allies.ts      # Indian and Apemen Allies
+    losses.ts      # Losing Tools, ammunition, and VP
+    trading.ts     # Trading between expeditions
+    interaction.ts # Whose decision it is
     victory.ts     # VP tracking and escape system
     solitaire.ts   # Solitaire variant rules
-    saveLoad.ts    # localStorage save/load
+    saveLoad.ts    # localStorage save/load, with repairs for older saves
   components/      # React UI components
   canvas/          # Canvas board rendering
-  ai/              # AI player module
+  ai/              # AI players (RandomAI, JevAI) and the Jev client and proxy guard
   hooks/           # React hooks (game controller)
   styles/          # Theme constants
+api/
+  jev.ts           # Vercel Edge Function proxying the AI to TypeSafe's Jev API
+public/assets/     # Game art (display-sized)
+art-source/        # Full-size art originals (not served)
 docs/
   rules-reference.md  # Complete transcription of the 1987 rulebook
   art-needs.md        # Art asset tracker
@@ -107,6 +116,16 @@ docs/
 ## About the Original Game
 
 **Dinosaurs of the Lost World** (Avalon Hill, 1987) is a board game for 1-4 players where each player leads an expedition to explore a mysterious plateau teeming with prehistoric creatures. The goal: be the first expedition to escape the Lost World with 25 Victory Points earned through discoveries, specimen collection, and surviving encounters with dinosaurs.
+
+## Credits
+
+This is an unofficial fan adaptation. It is not affiliated with, endorsed by, or sponsored by
+Avalon Hill or Hasbro. *Dinosaurs of the Lost World* and Avalon Hill are trademarks of their
+respective owners; the rules are transcribed here only to implement the game faithfully.
+
+The setting comes from Arthur Conan Doyle's novel *The Lost World* (1912). The artwork was
+generated with AI image models for this project (prompts in `docs/art-prompts.md`). Type is
+set in Crimson Text and IM Fell English via Google Fonts.
 
 ## License
 

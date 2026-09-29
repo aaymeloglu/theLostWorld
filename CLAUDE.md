@@ -18,7 +18,7 @@ Each turn has two mini-turns:
 2. Resolve the resulting action on the plateau map
 
 ### Adventures
-- 14 comic book-style adventures, each with 14-16 spaces
+- 15 comic book-style adventures (charts A–O), each with 14-16 spaces
 - Adventures take at least 3 turns to complete
 - Spaces yield: experience cards, event cards, direct VP, or dinosaur battles
 
@@ -39,7 +39,7 @@ Megalosaurus, Iguanodon, Stegosaurus, Tyrannosaurus, Apatosaurus, Pterodactyl, A
 
 ## Tech Stack
 
-- **React 18 + TypeScript 5** — React for UI chrome, HTML5 Canvas for board rendering
+- **React 19 + TypeScript 5** — React for UI chrome, HTML5 Canvas for board rendering
 - **Vite** — bundler and dev server
 - **Vitest** — unit and integration tests
 - **No database** — all state in localStorage (auto-save + 5 manual save slots)
