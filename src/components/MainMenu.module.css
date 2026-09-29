@@ -133,3 +133,10 @@
   color: var(--color-danger-red);
   font-size: 14px;
 }
+
+.credit {
+  margin: 16px 0 0;
+  color: var(--color-gold);
+  font-size: 13px;
+  font-style: italic;
+}

@@ -32,7 +32,7 @@ export function preloadCreatureIcons(): Promise<void> {
         // Silently skip missing images — fallback to letter marker
         resolve()
       }
-      img.src = `/assets/dinosaurs/${id}-icon.png`
+      img.src = `/assets/dinosaurs/${id}-icon.webp`
     })
   })
 
@@ -52,5 +52,5 @@ export function getCreatureIcon(id: CreatureId): HTMLImageElement | null {
  * Get the URL for a creature's portrait image.
  */
 export function getCreaturePortraitUrl(id: CreatureId): string {
-  return `/assets/dinosaurs/${id}-portrait.png`
+  return `/assets/dinosaurs/${id}-portrait.webp`
 }

@@ -17,6 +17,9 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_JEV_ENABLED': JSON.stringify(Boolean(typesafeKey)),
     },
     build: {
+      // Hashed build output gets its own folder so it can be cached forever
+      // (vercel.json), apart from the unhashed art in public/assets.
+      assetsDir: 'static',
       rolldownOptions: {
         output: {
           codeSplitting: {

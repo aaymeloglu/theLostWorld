@@ -236,4 +236,19 @@ export const RULES_TOPICS = [
         game ends. Keep spare equipment as well as your escape item.</p>
     </>,
   },
+  {
+    title: 'About this adaptation',
+    content: <>
+      <p>This is an unofficial fan adaptation of <em>Dinosaurs of the Lost World</em>, the 1987
+        Avalon Hill board game. It is not affiliated with, endorsed by, or sponsored by Avalon
+        Hill or Hasbro. <em>Dinosaurs of the Lost World</em> and Avalon Hill are trademarks of
+        their respective owners.</p>
+      <h4>Credits</h4>
+      <p>The setting comes from Arthur Conan Doyle’s novel <em>The Lost World</em> (1912). The
+        artwork was generated with AI image models for this project. Type is set in Crimson Text
+        and IM Fell English.</p>
+      <p>The computer opponent’s judgment calls are made by Jev, TypeSafe’s decision model, when
+        it is available.</p>
+    </>,
+  },
 ]
