@@ -13,6 +13,24 @@ npm run dev
 
 Then open [http://localhost:5173](http://localhost:5173) in your browser.
 
+## T3 Code Setup
+
+The project uses these T3 Code project scripts:
+
+| Name | Command | Settings |
+| --- | --- | --- |
+| Setup | `bash scripts/setup-worktree.sh` | Run on worktree creation |
+| Dev | `npm run dev` | Automatically open preview at [localhost:5173](http://localhost:5173) |
+
+Setup installs the locked dependencies with `npm ci`. In a new worktree, it also
+copies `.vercel` and `.env.local` from the primary Git checkout when available,
+preserving any configuration already present in the worktree. These files remain
+Git-ignored. Setup can also be run manually in the primary checkout.
+
+T3 stores the script entries in its project settings; configure the entries above
+when adding this repository to another T3 installation. The setup implementation
+is tracked in [`scripts/setup-worktree.sh`](scripts/setup-worktree.sh).
+
 ## Claude Code Setup
 
 This repo enables the `typescript-lsp` plugin (see `.claude/settings.json`) so Claude Code
