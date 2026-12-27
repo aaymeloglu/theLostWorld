@@ -24,10 +24,12 @@ The build writes the runtime files and content-addressed references to the artwo
 - `bots.ts` selects the existing offline computer player. The Vercel Jev proxy is outside this build.
 - `build.ts` compiles CSS modules and assembles the world. The output references the existing pictures in Spawn’s asset store by their SHA-256 hashes. Source docs, history, development tools and credentials stay out.
 
+The typefaces in `spawn/fonts` come from Google Fonts. [Crimson Text](https://github.com/google/fonts/tree/main/ofl/crimsontext) supplies the body and board lettering. [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) supplies headings and scores. Each directory includes its SIL Open Font License.
+
 ## Updating the development world
 
 GitHub is the source of truth. Use the game clone listed for your account by Spawn and read its AGENTS.md. Check that it is clean and pull the latest main before staging a change. Compare the engine in world.config.yaml first. This target runs on Spawn 7 core 2.
 
-Run `npm run spawn:test` from the GitHub checkout. When artwork has changed, run `bun spawn/art.mjs <world-uuid>` with the target world's UUID. It uploads the original WebP files with the local Spawn credential. It does not call Savi or generate images.
+Run `npm run spawn:test` from the GitHub checkout. When artwork or fonts have changed, run `bun spawn/art.mjs <world-uuid>` with the target world's UUID. It uploads the WebP artwork and TrueType fonts with the local Spawn credential. It does not call Savi or generate images.
 
 Copy only table.js, save.js, save.yml, world.yml and world.config.yaml from dist/spawn into the dedicated world clone. Preserve any newer engine settings and review the diff. Run `spawn preview --check` and `spawn preview` there, then test in a WebGPU browser. Check the menus, tablet and phone layout, movement, encounters and save slots. Pushing to Spawn main updates the development room. Publishing is a separate decision.

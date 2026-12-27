@@ -1,7 +1,7 @@
 // Bundle the game's own components for Spawn. No browser or framework runtime is shipped.
 import { resolve, basename } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { art } from './art.mjs'
+import { art, fonts } from './art.mjs'
 import postcss from 'postcss'
 const root = resolve('spawn')
 const output = resolve('dist/spawn')
@@ -81,9 +81,18 @@ const vars =
 const assets = Object.fromEntries(
   art.map(({ key, asset }) => [key, 'cdn/' + asset]),
 )
+// Spawn loads a CDN font as a family by its asset name. Each weight
+// has its own file, so a CSS weight alone cannot select the bold cut.
+const fontVars = fonts
+  .map(
+    ({ variable, asset }) =>
+      '--font-' + variable + ':"cdn/' + asset + '", Georgia, serif;',
+  )
+  .join('')
 const sheet =
   vars +
-  'color:#2d1b00;font-family:Georgia,serif; & * {color:inherit;} .button {display:flex;align-items:center;justify-content:center;text-align:center;} ' +
+  'color:#2d1b00;font-family:var(--font-body); & * {color:inherit;} .button {display:flex;align-items:center;justify-content:center;text-align:center;} ' +
+  fontVars +
   [...css.entries()]
     .sort(([a], [b]) =>
       a === 'common_' ? -1 : b === 'common_' ? 1 : a.localeCompare(b),
