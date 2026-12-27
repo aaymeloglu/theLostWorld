@@ -284,12 +284,10 @@ function visit(v: unknown, path: string): Panel[] {
     }
     if (!dialogs.has(id)) return []
   }
-  let style =
-    'color:inherit;' +
-    css(p.style).replace(
-      /url\((\/assets\/[^)]+)\)/g,
-      (_, url) => 'url(' + asset(url) + ')',
-    )
+  let style = css(p.style).replace(
+    /url\((\/assets\/[^)]+)\)/g,
+    (_, url) => 'url(' + asset(url) + ')',
+  )
   let children = p.children,
     click = p.onClick
   if (type === 'img' && p.className?.includes('CardArtThumbnail_thumbnail'))
@@ -303,6 +301,11 @@ function visit(v: unknown, path: string): Panel[] {
   if (type === 'dialog')
     style +=
       'display:flex;flex-direction:column;position:absolute;inset:4%;z-index:500;background:#faedd0;overflow:auto;'
+  if (p.className === 'GameView_currentPlayer')
+    style +=
+      'color:#f4e4c1;border-bottom:3px solid ' +
+      (p.style as { color: string }).color +
+      ';'
   if (type === 'button') style += 'cursor:pointer;'
   if (type === 'select') {
     const opts = ([p.children].flat(Infinity) as ElementNode[]).filter(
@@ -346,7 +349,7 @@ function visit(v: unknown, path: string): Panel[] {
     )
   }
   if (
-    /(scroll|list|inventory|sidebar|journal|dialog|column|panel|content|menu_container|setup_container|selection_container)/i.test(
+    /(mainArea|scroll|list|inventory|sidebar|journal|dialog|column|panel|content|menu_container|setup_container|selection_container)/i.test(
       out.class!,
     )
   )

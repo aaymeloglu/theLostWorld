@@ -1,12 +1,7 @@
 // Bundle the game's own components for Spawn. No browser or framework runtime is shipped.
 import { resolve, basename } from 'node:path'
-import {
-  cpSync,
-  readFileSync,
-  mkdirSync,
-  writeFileSync,
-  readdirSync,
-} from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { art } from './art.mjs'
 import postcss from 'postcss'
 const root = resolve('spawn')
 const output = resolve('dist/spawn')
@@ -84,20 +79,18 @@ const vars =
     .match(/--[\w-]+\s*:[^;]+;/g)
     ?.join('') || ''
 const assets = Object.fromEntries(
-  readdirSync('public/assets', { recursive: true, encoding: 'utf8' })
-    .filter((f) => /\.(webp|png|jpg|svg)$/.test(f))
-    .sort()
-    .map((f) => ['/assets/' + f, 'assets/' + f]),
+  art.map(({ key, asset }) => [key, 'cdn/' + asset]),
 )
 const sheet =
   vars +
-  'color:#2d1b00;font-family:Georgia,serif;' +
+  'color:#2d1b00;font-family:Georgia,serif; & * {color:inherit;} .button {display:flex;align-items:center;justify-content:center;text-align:center;} ' +
   [...css.entries()]
     .sort(([a], [b]) =>
       a === 'common_' ? -1 : b === 'common_' ? 1 : a.localeCompare(b),
     )
     .map(([, text]) => text)
-    .join('\n')
+    .join('\n') +
+  read('spawn/layout.css')
 mkdirSync(output, { recursive: true })
 writeFileSync(
   output + '/table.js',
@@ -108,7 +101,5 @@ writeFileSync(
     ';\n' +
     (await result.outputs[0].text()),
 )
-for (const name of ['world.yml', 'save.js', 'save.yml'])
+for (const name of ['world.yml', 'world.config.yaml', 'save.js', 'save.yml'])
   writeFileSync(output + '/' + name, read('spawn/' + name))
-
-cpSync('public/assets', output + '/assets', { recursive: true })

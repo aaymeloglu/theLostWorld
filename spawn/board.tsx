@@ -6,6 +6,15 @@ import { MOVEMENT_TRACK } from '../src/engine/board'
 import { getTileArtId } from '../src/canvas/tileImages'
 import { getTileById } from '../src/engine/tiles'
 import type { GameState } from '../src/engine/gameState'
+const landmarks: Record<string, string> = {
+  camp: 'Camp',
+  centralLake: 'Lake',
+  indianCaves: 'Caves',
+  rockyTract: 'Rocky',
+  pinnacle: 'Pinnacle',
+  marsh: 'Marsh',
+  wateringPlace: 'Water',
+}
 const size = 880
 const L = getBoardCanvasLayout(size, size)
 const pct = (n: number) => (n * 100) / size + '%'
@@ -69,10 +78,12 @@ export function BoardCanvas({
       .map((p) => piece('pawns/' + p.color + '-pawn'))
   return (
     <div
+      className="expeditionBoard"
       style={{
         position: 'relative',
         margin: 'auto',
         width: '100%',
+        minWidth: '0',
         height: '100%',
         minHeight: '320px',
         background: 'url(/assets/board/track-background.webp) center/cover',
@@ -142,12 +153,13 @@ export function BoardCanvas({
             style={{
               ...rect(x - w / 2, y - r, w - 1, 2 * r - 1),
               clipPath: 'polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)',
-              padding: '1% 0',
+              padding: '0',
+              overflow: 'hidden',
               color: '#fff',
               textShadow: '0 1px 3px black',
               border: 'none',
               background: art
-                ? 'url(/assets/' + art + '.webp) center/cover'
+                ? 'url(/assets/' + art + '.webp) center/cover #355c42'
                 : h.isLandmark
                   ? '#8e6028c9'
                   : '#294d37a6',
@@ -157,7 +169,11 @@ export function BoardCanvas({
             }}
           >
             {active ? '◆ ' : ''}
-            {tile ? getTileById(tile).name : back ? '?' : h.landmarkId || ''}
+            {tile
+              ? getTileById(tile).name
+              : back
+                ? '?'
+                : landmarks[h.landmarkId || ''] || ''}
             {(creatures[id] || []).map((c) =>
               piece('dinosaurs/' + c + '-icon'),
             )}

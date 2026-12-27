@@ -14,7 +14,7 @@ npm run spawn:test
 npm test
 ```
 
-The build writes the runtime files and local artwork to `dist/spawn/`. The smoke test drives these files with a small in-memory stand-in for Spawn boxes and player saves. It covers setup, the field guide, selecting a loadout, moving on the track and plateau, ending a turn, handing off to another human or a bot, saving and resuming. It cannot test the Spawn compiler, layout, file limits or persistence across real rooms.
+The build writes the runtime files and content-addressed references to the artwork to `dist/spawn/`. The smoke test drives these files with a small in-memory stand-in for Spawn boxes and player saves. It covers setup, the field guide, selecting a loadout, moving on the track and plateau, ending a turn, handing off to another human or a bot, saving and resuming. It cannot test the Spawn compiler, layout, file limits or persistence across real rooms.
 
 ## Runtime
 
@@ -22,8 +22,12 @@ The build writes the runtime files and local artwork to `dist/spawn/`. The smoke
 - `view.ts` renders JSX as Spawn boxes, schedules effects and timers, and supplies the storage interface used by the save code.
 - `board.tsx` uses the original track bounds, hex geometry, artwork and click handlers.
 - `bots.ts` selects the existing offline computer player. The Vercel Jev proxy is outside this build.
-- `build.ts` compiles CSS modules and assembles the world. Only runtime files and artwork go in the output. Source docs, history, development tools and credentials stay out.
+- `build.ts` compiles CSS modules and assembles the world. The output references the existing pictures in Spawn’s asset store by their SHA-256 hashes. Source docs, history, development tools and credentials stay out.
 
-## Live verification still required
+## Updating the development world
 
-Use an authorized clone of the owner's world. Read its AGENTS.md and engine reference before integrating the generated files. Preserve the world's engine configuration. Check how that engine handles local images, box children and variable-length per-player data. Run a private preview and test on desktop and phone, including a reload and a combat or adventure. Keep the public release separate from development pushes.
+GitHub is the source of truth. Use the game clone listed for your account by Spawn and read its AGENTS.md. Check that it is clean and pull the latest main before staging a change. Compare the engine in world.config.yaml first. This target runs on Spawn 7 core 2.
+
+Run `npm run spawn:test` from the GitHub checkout. When artwork has changed, run `bun spawn/art.mjs <world-uuid>` with the target world's UUID. It uploads the original WebP files with the local Spawn credential. It does not call Savi or generate images.
+
+Copy only table.js, save.js, save.yml, world.yml and world.config.yaml from dist/spawn into the dedicated world clone. Preserve any newer engine settings and review the diff. Run `spawn preview --check` and `spawn preview` there, then test in a WebGPU browser. Check the menus, tablet and phone layout, movement, encounters and save slots. Pushing to Spawn main updates the development room. Publishing is a separate decision.
