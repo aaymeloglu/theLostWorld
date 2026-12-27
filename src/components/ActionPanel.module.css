@@ -12,13 +12,6 @@
   min-height: 50px;
 }
 
-.phaseLabel {
-  font-family: var(--font-heading);
-  font-size: 14px;
-  color: var(--color-gold);
-  text-transform: capitalize;
-}
-
 .actionButton {
   composes: btnVictorian from '../styles/common.module.css';
   font-size: 18px;

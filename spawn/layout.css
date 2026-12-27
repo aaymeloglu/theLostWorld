@@ -297,6 +297,31 @@
   transform: translateY(-50%);
   text-shadow: 0 1px 2px #34250d;
 }
+.adventureStar {
+  position: absolute;
+  width: 41%;
+  aspect-ratio: 1;
+  left: 50%;
+  top: 23%;
+  transform: translate(-50%, -50%);
+  background: var(--color-parchment-light);
+  pointer-events: none;
+}
+.chartLetter {
+  position: absolute;
+  inset: 5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-danger-red-light);
+  font-family: var(--font-bold);
+  color: white;
+  line-height: 1;
+  padding-top: 6%;
+}
+.siteName.starred {
+  top: 48%;
+}
 .siteName.occupied {
   top: 36%;
 }
@@ -320,6 +345,13 @@
 .boardPawn {
   width: 34%;
   height: 40%;
+}
+.boardPawn.flanking {
+  width: 24%;
+  height: 29%;
+}
+.boardPawn.lostTurn {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 .trackSquare .boardPawn {
   height: 39%;
@@ -364,4 +396,14 @@
 }
 .PlayerPanel_itemCount {
   display: inline;
+}
+
+.AdventureChartModal_dialog {
+  height: 100%;
+}
+.AdventureChartModal_scrollGrid {
+  flex: 1;
+}
+.AdventureChartModal_thumb {
+  flex-shrink: 0;
 }

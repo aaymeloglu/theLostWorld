@@ -133,6 +133,7 @@ describe('GameView movement roll (V-13)', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
     state.players[0].pawnHexId = 'centralLake'
     state.players[0].pawnInCamp = false
+    state.players[0].experienceCards = ['exp_02']
     const onRollDice = vi.fn()
     renderView(state, { onRollDice })
 
@@ -143,5 +144,53 @@ describe('GameView movement roll (V-13)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use Roll' }))
     expect(onRollDice).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Automatic movement', () => {
+  it.each([
+    { cards: [], blocked: false },
+    { cards: ['exp_01'], blocked: false },
+    { cards: ['exp_02'], blocked: true },
+  ])('uses the dice immediately without a legal reroll (%o)', ({ cards, blocked }) => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    state.players[0].experienceCards = cards
+    state.players[0].cannotPlayTrackExperienceCards = blocked
+    const onRollDice = vi.fn()
+    renderView(state, { onRollDice })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Dice' }))
+    expect(onRollDice).toHaveBeenCalledOnce()
+    expect(screen.queryByText('Use Roll')).toBeNull()
+    expect(screen.queryByText(/^Phase:/)).toBeNull()
+  })
+
+  it.each(['event', 'solitaire', 'computer'])('waits for a %s decision', (choice) => {
+    vi.useFakeTimers()
+    try {
+      const state = createInitialGameState({
+        playerCount: choice === 'solitaire' ? 1 : 2,
+        solitaire: choice === 'solitaire',
+        aiPlayers: [],
+      })
+      state.turnPhase = 'moveOnTrack'
+      state.currentDiceRoll = [4, 6]
+      if (choice === 'event') {
+        state.players[0].pawnHexId = 'marsh'
+        state.players[0].tools = ['hose']
+        state.players[0].eventCards = ['evt_12']
+      }
+      const onDispatch = vi.fn()
+      renderView(state, { onDispatch, validTrackMoves: [8], isAITurn: choice === 'computer' })
+      vi.advanceTimersByTime(2000)
+      expect(onDispatch).not.toHaveBeenCalled()
+      if (choice === 'solitaire') {
+        fireEvent.click(screen.getByRole('button', { name: 'Move Apemen' }))
+        expect(onDispatch).toHaveBeenCalledWith({
+          type: 'moveOnTrack', targetSquare: 8, solitaireCreatureChoice: 'apemen',
+        })
+      }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

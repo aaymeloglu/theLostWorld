@@ -91,3 +91,32 @@ describe('Saves from before the Tool-loss choice', () => {
     expect(loadAutoSave(storage)?.pendingToolLoss).toBeNull()
   })
 })
+
+describe('Bamboo Brake turn loss', () => {
+  it('announces the penalty and skips exactly the next turn', () => {
+    const before = nearHazard('hazard-bamboo')
+    delete before.revealedHexes[HAZARD_HEX]
+    before.unexploredTileAssignments[HAZARD_HEX] = 'hazard-bamboo'
+    let state = advanceTurn(before, { type: 'moveOnPlateau', targetHex: HAZARD_HEX })
+    expect(state.gameLog.at(-1)).toBe('Ann enters the Bamboo Brake and loses their next turn.')
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(1)
+    state = advanceTurn({ ...state, turnPhase: 'endTurn' }, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(1)
+    expect(state.gameLog.at(-1)).toBe('Ann skips this turn.')
+    expect(state.players[0].lostTurn).toBe(false)
+    state = advanceTurn({ ...state, turnPhase: 'endTurn' }, { type: 'endTurn' })
+    expect(state.currentPlayerIndex).toBe(0)
+  })
+
+  it('consumes a pending extra turn instead of deferring the penalty', () => {
+    const before = nearHazard('hazard-bamboo')
+    before.extraTurn = 1
+    let state = advanceTurn(before, { type: 'moveOnPlateau', targetHex: HAZARD_HEX })
+    state = advanceTurn(state, { type: 'endTurn' })
+    expect(state.extraTurn).toBe(0)
+    expect(state.currentPlayerIndex).toBe(1)
+    expect(state.gameLog.at(-1)).toBe('Ann skips their extra turn.')
+    expect(state.players[0].lostTurn).toBe(false)
+  })
+})

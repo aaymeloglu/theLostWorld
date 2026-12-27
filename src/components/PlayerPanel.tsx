@@ -142,6 +142,8 @@ function PlayerDetail({
         </div>
       )}
 
+      {player.lostTurn && <div className={styles.lostTurn}>Misses next turn</div>}
+
       {!compact && (
         <div className={styles.vpSection}>
           <span className={styles.vpLabel}>Victory Points</span>

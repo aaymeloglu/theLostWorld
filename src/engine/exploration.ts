@@ -105,7 +105,6 @@ function applyHazard(
   state.revealedHexes[hexId] = tile.id
   delete state.unexploredTileAssignments[hexId]
 
-  state.gameLog.push(`Expedition stumbles into ${tile.name}!`)
   applyHazardEffectToPlayer(tile, state, playerIndex)
 
   return state
@@ -132,7 +131,6 @@ export function applyHazardReentry(state: GameState, hexId: string): GameState {
     gameLog: [...state.gameLog],
   }
 
-  newState.gameLog.push(`Expedition stumbles into ${tile.name}!`)
   applyHazardEffectToPlayer(tile, newState, state.currentPlayerIndex)
 
   return newState
@@ -146,13 +144,13 @@ function applyHazardEffectToPlayer(
   const player = state.players[playerIndex]
   switch (tile.hazardEffect) {
     case 'loseTurn':
-      player.lostTurn = true
-      break
-    case 'loseTool':
-      loseHazardTool(state, playerIndex, tile.name)
-      break
     case 'loseTurnAndTool':
       player.lostTurn = true
+      state.gameLog.push(`${player.name} enters the ${tile.name} and loses their next turn.`)
+      if (tile.hazardEffect === 'loseTurnAndTool') loseHazardTool(state, playerIndex, tile.name)
+      break
+    case 'loseTool':
+      state.gameLog.push(`${player.name} stumbles into the ${tile.name}!`)
       loseHazardTool(state, playerIndex, tile.name)
       break
   }

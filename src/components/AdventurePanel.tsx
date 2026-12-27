@@ -102,10 +102,6 @@ export function AdventurePanel({
               alt=""
               onError={() => setErrorSrc(artImageSrc)}
             />
-            <figcaption className={styles.artCaption}>
-              <span>Field illustration</span>
-              <span>{`Plate ${frameNumber}`}</span>
-            </figcaption>
           </figure>
         )}
         {pauseForCombat || pauseForChoice ? (

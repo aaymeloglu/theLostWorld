@@ -33,6 +33,7 @@ import { preloadCreatureIcons, getCreaturePortraitUrl } from './creatureImages'
 import { drawImageCover, getBoardImage, preloadBoardImages } from './boardImages'
 import { getTileImage, preloadTileImages } from './tileImages'
 import { preloadPawnImages } from './pawnImages'
+import { getVisibleSite, STAR_POINTS } from './adventureStar'
 import { getBoardCanvasLayout } from './boardCanvasLogic'
 
 interface BoardCanvasProps {
@@ -45,6 +46,29 @@ interface BoardCanvasProps {
 }
 
 const BASE_HEX_SIZE = 30
+
+function drawAdventureStar(ctx: CanvasRenderingContext2D, x: number, y: number, hexSize: number, letter: string) {
+  const size = hexSize * 0.68
+  ctx.save()
+  ctx.translate(x, y - hexSize * 0.54)
+  ctx.beginPath()
+  for (const [sx, sy] of STAR_POINTS) {
+    ctx.lineTo((sx / 100 - 0.5) * size, (sy / 100 - 0.5) * size)
+  }
+  ctx.closePath()
+  ctx.fillStyle = COLORS.dangerRedLight
+  ctx.fill()
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = size * 0.04
+  ctx.strokeStyle = COLORS.parchmentLight
+  ctx.stroke()
+  ctx.fillStyle = COLORS.white
+  ctx.font = `bold ${size * 0.45}px ${FONTS.body}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(letter, 0, 0.06 * size)
+  ctx.restore()
+}
 
 // Precompute hex array and coord lookup (HEX_MAP is immutable)
 const ALL_HEXES = Object.values(HEX_MAP)
@@ -277,14 +301,22 @@ export function BoardCanvas({
       if (playersHere) {
         for (let pi = 0; pi < playersHere.length; pi++) {
           const playerIdx = playersHere[pi]
+          const player = gameState.players[playerIdx]
+          if (player.lostTurn) {
+            ctx.save()
+            ctx.translate(bounds.centerX, bounds.centerY)
+            ctx.rotate(Math.PI / 2)
+            ctx.translate(-bounds.centerX, -bounds.centerY)
+          }
           drawTrackPlayerMarker(
             ctx,
             bounds.centerX,
             bounds.centerY,
-            gameState.players[playerIdx].color,
+            player.color,
             pi,
             Math.max(5, Math.min(bounds.width, bounds.height) * 0.12),
           )
+          if (player.lostTurn) ctx.restore()
         }
       }
     }
@@ -342,6 +374,7 @@ export function BoardCanvas({
       let labelColor: string = COLORS.darkBrown
 
       const isPeeked = peekedHexId === hex.id
+      const { tile, chart } = getVisibleSite(hex, gameState, peekedHexId)
       let tileImage: HTMLImageElement | null = null
 
       if (hex.isLandmark) {
@@ -350,10 +383,8 @@ export function BoardCanvas({
         labelColor = COLORS.white
       } else if (isPeeked) {
         // Temporarily revealed via Climb a Tree — show tile face-up
-        const tileId = gameState.unexploredTileAssignments[hex.id]
-        if (tileId) {
-          const tile = getTileById(tileId)
-          tileImage = getTileImage(tileId)
+        if (tile) {
+          tileImage = getTileImage(tile.id)
           if (tile.type === 'hazard') {
             fillColor = COLORS.hazardRed
             labelColor = COLORS.white
@@ -368,11 +399,9 @@ export function BoardCanvas({
         label = '?'
         labelColor = COLORS.parchment
         tileImage = getTileImage()
-      } else if (gameState.revealedHexes[hex.id]) {
-        // Revealed tile — check if it's a hazard
-        const tileId = gameState.revealedHexes[hex.id]
-        tileImage = getTileImage(tileId)
-        if (tileId.startsWith('hazard')) {
+      } else if (tile) {
+        tileImage = getTileImage(tile.id)
+        if (tile.type === 'hazard') {
           fillColor = COLORS.hazardRed
           labelColor = COLORS.white
           label = '!'
@@ -394,6 +423,8 @@ export function BoardCanvas({
         const artAlpha = plateauImage ? '99' : ''
         drawHex(ctx, px, py, hexSize, fillColor + artAlpha, COLORS.darkBrown + '60', visualScale)
       }
+
+      if (chart) drawAdventureStar(ctx, px, py, hexSize, chart)
 
       // Draw label — use small font for peeked tiles so name fits
       if (label) {
@@ -417,8 +448,9 @@ export function BoardCanvas({
         for (let ci = 0; ci < creatures.length; ci++) {
           const creatureId = creatures[ci]
           const creature = CREATURES[creatureId as keyof typeof CREATURES]
-          const offsetX = ((ci % 2) * 14 - 7) * visualScale
-          const offsetY = (Math.floor(ci / 2) * 14 - 7 + (hex.isLandmark ? 10 : 8)) * visualScale
+          const offsetX = chart && creatures.length === 1 ? 0 : ((ci % 2) * 14 - 7) * visualScale
+          const baseY = chart && label ? 13 : hex.isLandmark ? 3 : 1
+          const offsetY = (Math.floor(ci / 2) * 14 + baseY) * visualScale
           drawCreatureMarker(
             ctx,
             px + offsetX,
@@ -435,14 +467,16 @@ export function BoardCanvas({
       if (players) {
         for (let pi = 0; pi < players.length; pi++) {
           const playerIdx = players[pi]
-          const offsetX = ((pi % 2) * 16 - 8) * visualScale
-          const offsetY = (Math.floor(pi / 2) * 16 - 8 - (hex.isLandmark ? 10 : 8)) * visualScale
+          const offsetX = ((pi % 2) - 0.5) * (chart ? 36 : 16) * visualScale
+          const offsetY = chart
+            ? (Math.floor(pi / 2) * 18 - 9) * visualScale
+            : (Math.floor(pi / 2) * 16 - 8 - (hex.isLandmark ? 10 : 8)) * visualScale
           drawPlayerPawn(
             ctx,
             px + offsetX,
             py + offsetY,
             gameState.players[playerIdx].color,
-            8 * visualScale,
+            (chart ? 6 : 8) * visualScale,
           )
         }
       }
