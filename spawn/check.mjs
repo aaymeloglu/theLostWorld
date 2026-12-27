@@ -56,6 +56,28 @@ assert.equal(
   buttons().filter((n) => n.style.includes('clip-path:polygon')).length,
   60,
 )
+const track = buttons().filter((n) => n.class?.includes('trackSquare'))
+assert.equal(track.length, 36)
+assert.equal(
+  all().filter((n) => n.class?.includes('allowanceNumber')).length,
+  36,
+)
+assert.equal(all().filter((n) => n.class?.includes('exitMarker')).length, 3)
+assert.equal(
+  new Set(track.map((b) => b.style.match(/background:(#[a-f0-9]+)/)?.[1])).size,
+  7,
+)
+assert.ok(track.some((b) => label(b).includes('FIND A TOOL')))
+assert.ok(track.some((b) => label(b).includes('EXPERIENCE')))
+assert.ok(
+  all().some((n) => n.class?.includes('allowanceNumber') && n.text === '0'),
+)
+assert.equal(new Set(tree.style.match(/cdn\/value\.[a-f0-9]+\.ttf/g)).size, 6)
+assert.equal(
+  buttons().filter((n) => n.class?.includes('boardHex') && label(n) === '?')
+    .length,
+  0,
+)
 click(/^Roll Dice$/i)
 click(/^Use Roll$/i)
 const read = () =>
@@ -65,14 +87,16 @@ const read = () =>
     ],
   ).state
 assert.equal(read().turnPhase, 'moveOnTrack')
-const moves = buttons().filter((n) => n.style.includes('#ffe07d'))
+const moves = buttons().filter((n) =>
+  n.class?.includes('trackSquare reachable'),
+)
 assert.ok(moves.length)
 press(moves[0])
 assert.equal(read().turnPhase, 'resolveTrackAction')
 assert.equal(read().players[0].name, 'Ned')
 click(/^Continue$/)
 assert.equal(read().turnPhase, 'moveOnPlateau')
-const hex = buttons().find((n) => n.style.includes('#ffdb51'))
+const hex = buttons().find((n) => n.class?.includes('boardHex reachable'))
 assert.ok(hex)
 press(hex)
 assert.equal(read().turnPhase, 'endTurn')
@@ -112,9 +136,9 @@ for (const mode of ['hotseat', 'bot']) {
   }
   click(/^Roll Dice$/)
   click(/^Use Roll$/)
-  press(buttons().find((n) => n.style.includes('#ffe07d')))
+  press(buttons().find((n) => n.class?.includes('trackSquare reachable')))
   click(/^Continue$/)
-  press(buttons().find((n) => n.style.includes('#ffdb51')))
+  press(buttons().find((n) => n.class?.includes('boardHex reachable')))
   click(/^End Turn$/)
   assert.equal(read().currentPlayerIndex, 1)
   assert.equal(read().players[1].isAI, mode === 'bot')

@@ -65,10 +65,6 @@
   .GameView_saveLoadButton {
     padding: 6px;
   }
-  .expeditionBoard .button {
-    font-size: 8px;
-    overflow-wrap: anywhere;
-  }
   .MainMenu_card,
   .GameSetup_card,
   .ToolSelection_card {
@@ -108,10 +104,6 @@
   }
 }
 @media (max-width: 620px) {
-  .expeditionBoard .button {
-    font-size: 7px !important;
-    letter-spacing: -0.2px;
-  }
   .GameView_mainArea {
     grid-template-rows: clamp(320px, 91vw, 54vh) minmax(220px, 1fr);
   }
@@ -159,8 +151,218 @@
 }
 .GameView_finalScores .th,
 .strong {
-  font-weight: bold;
+  font-family: var(--font-bold);
+  font-weight: 400;
 }
 .GameView_finalScores .thead {
   background: #e5d3a9;
+}
+.expeditionBoard {
+  --board-limit: calc((100vh - 118px) * 1.018);
+  --track-size: calc((100vw - 540px) * 0.0131);
+  --site-size: calc((100vw - 540px) * 0.012);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 320px;
+  background: var(--color-parchment);
+}
+.boardFrame {
+  position: absolute;
+  inset: min(20px, 2.5vmin);
+  box-shadow: 0 0 0 2px var(--color-gold);
+}
+.mapOpening {
+  position: absolute;
+  left: 12.5%;
+  right: 12.5%;
+  top: 14.5%;
+  bottom: 13.5%;
+  background: var(--color-parchment);
+}
+.mapWell {
+  position: absolute;
+  inset: min(28px, 2.35vmin);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.plateau {
+  position: relative;
+  flex-shrink: 0;
+}
+.trackSquare {
+  position: absolute;
+  color: var(--color-dark-brown);
+  font-family: var(--font-bold);
+  font-weight: 400;
+  border: 1px solid var(--color-track-border);
+}
+.trackSquare.corner {
+  border: 2px solid var(--color-dark-brown);
+}
+.trackSquare.reachable {
+  box-shadow:
+    inset 0 0 0 3px var(--color-gold),
+    inset 0 0 0 5px #fff0a7;
+}
+.trackLabel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  transform: translateY(-50%);
+  font-size: clamp(5px, var(--track-size), 18px);
+  line-height: 0.93;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.trackLabel .span {
+  display: block;
+}
+.allowance {
+  position: absolute;
+  bottom: 9%;
+  right: 10%;
+  height: 33%;
+  aspect-ratio: 0.8660254;
+  background: var(--color-dark-brown);
+  pointer-events: none;
+}
+.allowanceNumber {
+  position: absolute;
+  inset: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  font-size: clamp(6px, calc(1.2 * var(--track-size)), 1.85vh);
+  line-height: 1;
+}
+.exitMarker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: clamp(7px, var(--track-size), 14px);
+  line-height: 1.05;
+  padding: 0 3px;
+  background: #f4e4c1dd;
+  border-radius: 2px;
+}
+.exit9 {
+  left: 0;
+  top: 100%;
+}
+.exit18 {
+  left: 0;
+  bottom: 100%;
+}
+.exit27 {
+  right: 0;
+  bottom: 100%;
+}
+.boardHex {
+  position: absolute;
+  font-size: clamp(6px, var(--site-size), 16px);
+  font-family: var(--font-body);
+  line-height: 1;
+  color: white;
+}
+.hexFace,
+.hexWash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hexFace {
+  inset: 0.5px;
+}
+.reachable .hexFace,
+.peek .hexFace {
+  inset: 2.5px;
+}
+.reachable .hexFace {
+  opacity: 0.82;
+}
+.siteName {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  text-align: center;
+  top: 50%;
+  transform: translateY(-50%);
+  text-shadow: 0 1px 2px #34250d;
+}
+.siteName.occupied {
+  top: 36%;
+}
+.siteName.visited {
+  top: 64%;
+}
+.boardCreature,
+.boardPawn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.boardCreature {
+  width: 31%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-dark-brown);
+  overflow: hidden;
+  background-color: #e7ca98 !important;
+}
+.boardPawn {
+  width: 34%;
+  height: 40%;
+}
+.trackSquare .boardPawn {
+  height: 39%;
+  width: 25%;
+}
+
+@media (max-width: 1150px) {
+  .expeditionBoard {
+    --track-size: calc((100vw - 410px) * 0.013);
+    --site-size: calc((100vw - 410px) * 0.012);
+  }
+}
+@media (max-width: 940px) {
+  .expeditionBoard {
+    --track-size: 1.3vw;
+    --site-size: 1.2vw;
+    --board-limit: min(100%, 55vh);
+  }
+}
+
+.trackSquare.corner .trackLabel,
+.trackSquare.side .trackLabel {
+  font-size: clamp(5px, calc(1.16 * var(--track-size)), 18px);
+}
+.PlayerPanel_cameraSection,
+.common_emptyText,
+.ActionPanel_instruction,
+.MainMenu_subtitle,
+.em {
+  font-family: var(--font-italic);
+  font-style: normal;
+}
+.PlayerPanel_escapeItem {
+  font-family: var(--font-semibold);
+  font-weight: 400;
+}
+.GameView_gameOverCard .h1 {
+  font-family: var(--font-heading-italic);
+  font-weight: 400;
+}
+.PlayerPanel_cardCountsButton {
+  justify-content: flex-start;
+}
+.PlayerPanel_itemCount {
+  display: inline;
 }

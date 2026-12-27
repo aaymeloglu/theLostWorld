@@ -14,12 +14,26 @@ export const art = readdirSync('public/assets', {
     const hash = createHash('sha256').update(readFileSync(file)).digest('hex')
     return { file, key: '/assets/' + name, asset: 'value.' + hash + '.webp' }
   })
+export const fonts = [
+  ['body', 'crimsontext/CrimsonText-Regular.ttf'],
+  ['semibold', 'crimsontext/CrimsonText-SemiBold.ttf'],
+  ['bold', 'crimsontext/CrimsonText-Bold.ttf'],
+  ['italic', 'crimsontext/CrimsonText-Italic.ttf'],
+  ['heading', 'imfellenglish/IMFeENrm28P.ttf'],
+  ['heading-italic', 'imfellenglish/IMFeENit28P.ttf'],
+].map(([variable, name]) => {
+  const file = 'spawn/fonts/' + name
+  const hash = createHash('sha256').update(readFileSync(file)).digest('hex')
+  return { file, variable, asset: 'value.' + hash + '.ttf' }
+})
 async function upload(world) {
   if (!/^[a-f0-9-]{36}$/.test(world)) throw Error('Provide the world UUID')
   const file =
     process.env.SPAWN_TOKEN_FILE || resolve(homedir(), '.spawn/token')
   const token = readFileSync(file, 'utf8').trim()
-  const queue = [...new Map(art.map((a) => [a.asset, a])).values()]
+  const queue = [
+    ...new Map([...art, ...fonts].map((a) => [a.asset, a])).values(),
+  ]
   const count = queue.length
   let done = 0
   async function worker() {
@@ -33,7 +47,9 @@ async function upload(world) {
           redirect: 'error',
           headers: {
             Authorization: 'Bearer ' + token,
-            'Content-Type': 'image/webp',
+            'Content-Type': item.file.endsWith('.ttf')
+              ? 'font/ttf'
+              : 'image/webp',
           },
           body: readFileSync(item.file),
         })

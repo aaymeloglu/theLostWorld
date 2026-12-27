@@ -13,7 +13,7 @@ import { getCreatureIcon } from './creatureImages'
 import { drawImageCover } from './boardImages'
 import { getPawnImage } from './pawnImages'
 
-const TRACK_FILL_BY_TYPE: Record<MovementTrackSquare['type'], string> = {
+export const TRACK_FILL_BY_TYPE: Record<MovementTrackSquare['type'], string> = {
   climbTree: '#c9794b',
   event: '#94c97e',
   experience: '#e57d74',
@@ -399,7 +399,7 @@ export function getCornerMarkerLayout(
   }
 }
 
-function getTrackLabelLines(square: MovementTrackSquare): string[] {
+export function getTrackLabelLines(square: MovementTrackSquare): string[] {
   if (square.isStart) return ['START']
 
   switch (square.type) {
