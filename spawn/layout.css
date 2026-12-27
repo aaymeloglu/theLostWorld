@@ -1,0 +1,166 @@
+.GameView_mainArea {
+  overflow: auto;
+}
+.GameView_topBar {
+  padding-right: 68px;
+}
+.ActionPanel_container {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  max-height: 36vh;
+  overflow: auto;
+}
+.GameView_currentPlayer {
+  font-weight: bold;
+}
+@media (max-width: 1150px) {
+  .common_panel {
+    width: 185px;
+    min-width: 185px;
+    padding: 8px;
+  }
+}
+@media (max-width: 940px) {
+  .GameView_mainArea {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: clamp(340px, 85vw, 58vh) auto;
+    overflow: auto;
+  }
+  .expeditionBoard {
+    grid-row: 1;
+    grid-column: 1/3;
+    order: -1;
+  }
+  .common_panel {
+    width: 100%;
+    min-width: 0;
+    max-height: 340px;
+  }
+  .GameView_topBar {
+    gap: 4px;
+    padding: 5px 52px 5px 10px;
+  }
+  .GameView_topBarRight {
+    gap: 4px;
+  }
+  .ActionPanel_container {
+    padding: 6px;
+    gap: 6px;
+  }
+}
+@media (max-width: 620px) {
+  .GameView_revealBanner {
+    padding: 4px 8px;
+    flex-wrap: wrap;
+    max-height: 20vh;
+    overflow: auto;
+  }
+  .GameView_topBar {
+    padding-right: 12px;
+  }
+  .GameView_topBarRight {
+    flex-wrap: wrap;
+  }
+  .GameView_saveLoadButton {
+    padding: 6px;
+  }
+  .expeditionBoard .button {
+    font-size: 8px;
+    overflow-wrap: anywhere;
+  }
+  .MainMenu_card,
+  .GameSetup_card,
+  .ToolSelection_card {
+    padding: 22px 12px;
+    width: 100%;
+  }
+  .MainMenu_title {
+    font-size: 27px;
+  }
+  .ToolSelection_toolGrid {
+    grid-template-columns: 1fr;
+  }
+  .GameSetup_playerRow {
+    flex-wrap: wrap;
+  }
+  .GameSetup_nameInput {
+    min-width: 75px;
+  }
+  .RulesGuide_dialog {
+    width: 90vw;
+    height: 86vh;
+  }
+}
+@media (max-width: 940px) {
+  .PlayerPanel_container {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .GameView_rightPanel {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .AdventurePanel_panel {
+    width: 94%;
+    max-height: 54vh;
+    overflow: auto;
+  }
+}
+@media (max-width: 620px) {
+  .expeditionBoard .button {
+    font-size: 7px !important;
+    letter-spacing: -0.2px;
+  }
+  .GameView_mainArea {
+    grid-template-rows: clamp(320px, 91vw, 54vh) minmax(220px, 1fr);
+  }
+}
+.AdventurePanel_artBanner {
+  height: clamp(108px, 23vh, 265px);
+  background-size: cover !important;
+}
+.AdventurePanel_panel {
+  max-height: 85%;
+  overflow-y: auto;
+}
+.dialog {
+  position: fixed !important;
+  inset: 4% !important;
+  margin: auto;
+}
+@media (max-width: 620px) {
+  .RulesGuide_navigation {
+    max-height: 130px;
+    overflow: auto;
+  }
+  .RulesGuide_body {
+    display: flex;
+    flex-direction: column;
+  }
+  .RulesGuide_header {
+    padding: 8px;
+  }
+}
+.GameView_gameOverCard .h1 {
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: bold;
+  margin: 12px 0;
+}
+.GameView_finalScores .caption {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+.GameView_finalScores .tr {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  border-bottom: 1px solid #a48a57;
+}
+.GameView_finalScores .th,
+.strong {
+  font-weight: bold;
+}
+.GameView_finalScores .thead {
+  background: #e5d3a9;
+}

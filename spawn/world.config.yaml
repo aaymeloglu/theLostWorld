@@ -1,0 +1,4 @@
+name: "The Lost World"
+description: "Lead an expedition across the plateau. Play solo, pass the board, or race a computer rival."
+engine:
+  core: 2

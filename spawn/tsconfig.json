@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": { "tsBuildInfoFile": "../node_modules/.tmp/spawn.tsbuildinfo" },
+  "include": ["*.tsx", "bots.ts", "view.ts", "../src/vite-env.d.ts"]
+}

@@ -2,7 +2,11 @@
 
 A web-based faithful adaptation of **Dinosaurs of the Lost World**, the 1987 Avalon Hill board game based on Arthur Conan Doyle's classic novel *The Lost World*.
 
-**Play now at [the-lost-world.vercel.app](https://the-lost-world.vercel.app/)**
+## Spawn 7
+
+GitHub is the source of truth for the [Spawn implementation](spawn/README.md). Run `npm ci` and `npm run spawn:test` with Node 24+ and Bun 1.5. The build uses the rules and interface in this repository. It supports solo expeditions, shared-device play and offline computer opponents.
+
+The rest of this README describes the original browser prototype.
 
 ## Quick Start
 

@@ -52,3 +52,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  spawn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: npm ci
+      - run: npm run spawn:test
