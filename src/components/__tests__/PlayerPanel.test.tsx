@@ -27,6 +27,7 @@ describe('PlayerPanel hidden information', () => {
     fireEvent.click(screen.getByRole('button', { name: /Bob/ }))
 
     expect(screen.getByText('Camera')).toBeInTheDocument()
+    expect(screen.queryByText('Camera acquired')).not.toBeInTheDocument()
     expect(screen.queryByText('River Crossing — Move 1')).not.toBeInTheDocument()
     expect(screen.queryByText('Capture Bothriolepis')).not.toBeInTheDocument()
     expect(

@@ -344,7 +344,6 @@
 .trackSquare.side .trackLabel {
   font-size: clamp(5px, calc(1.16 * var(--track-size)), 18px);
 }
-.PlayerPanel_cameraSection,
 .common_emptyText,
 .ActionPanel_instruction,
 .MainMenu_subtitle,

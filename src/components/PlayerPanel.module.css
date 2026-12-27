@@ -110,13 +110,6 @@
   font-weight: 600;
 }
 
-.cameraSection {
-  font-size: 14px;
-  color: var(--color-gold);
-  font-style: italic;
-  text-align: center;
-}
-
 /* Other players section */
 .otherPlayersDivider {
   height: 2px;
