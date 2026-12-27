@@ -134,3 +134,22 @@ describe('Auto-save failures (V-38)', () => {
     expect(result.current.revealEvent?.id ?? warning).toBe(warning)
   })
 })
+
+it('shows the lost turn on both discovery and re-entry into Bamboo Brake', () => {
+  const { result } = renderHook(() => useGameController(slowAI))
+  for (const revealed of [false, true]) {
+    const state = experienceSquare(0)
+    state.turnPhase = 'moveOnPlateau'
+    state.players[0].movementTrackPosition = 0
+    state.players[0].pawnHexId = 'hex_1_-2'
+    const targetHex = 'hex_0_-2'
+    delete state.unexploredTileAssignments[targetHex]
+    const sites = revealed ? state.revealedHexes : state.unexploredTileAssignments
+    sites[targetHex] = 'hazard-bamboo'
+    act(() => result.current.loadGame(state))
+    act(() => result.current.dispatch({ type: 'moveOnPlateau', targetHex }))
+    expect(result.current.revealEvent).toMatchObject({
+      title: 'Bamboo Brake', eyebrow: 'Hazard', description: 'Ann misses their next turn.',
+    })
+  }
+})

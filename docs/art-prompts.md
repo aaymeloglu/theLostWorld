@@ -156,3 +156,9 @@ Landscape banner images displayed in the adventure panel UI during gameplay. Eac
 - CRITICAL: Avoid words like "vintage", "naturalist", "1920s", "adventure serial", "comic book panel", "plate", or "illustration" in the style prefix when unwanted text appears. These terms have historically encouraged image models to add labels, scientific annotations, or speech bubbles.
 - For indoor-sounding descriptions (cages, specimens, labs), add "outdoors on a prehistoric plateau" to keep the setting consistent.
 - The no-text suffix ("this illustration contains absolutely zero text...") is essential. Shorter variants like "no text no border" are unreliable.
+
+### Geyser, frame 1 (D-01.webp)
+
+Generated with the built-in imagegen tool for the Dimetrodon battle.
+
+Create a single wide 16:9 landscape image, a detailed ink and watercolor painting on lightly textured warm paper, crisp fine sepia pen outlines and crosshatching with washes of olive, burnt sienna, tawny ochre and amber. A snarling Dimetrodon lunges over two helmeted adult explorers in a tight, low-angle close-up at a prehistoric geyser field. The animal fills the center and right of the image. Show its unmistakable huge high rounded orange-and-dark-striped fan sail rising from the length of its back, squat powerful four-legged lizard-like body, sprawling clawed forelegs braced on the rocks, thick neck and long deep skull, mouth open with prominent curved canine teeth. Its head lunges down toward the two small explorers in khaki and pith helmets recoiling in the left foreground. Behind it, a white jet of hot water spouts from a rocky vent amid clouds of steam. Energetic dramatic action clearly readable at small size, no injury or blood. Keep the whole sail, head, and both explorers inside the central 84 percent of the image. Full bleed edge to edge. Absolutely zero text, words, letters, numbers, annotations, captions, labels, titles, signatures or borders anywhere.

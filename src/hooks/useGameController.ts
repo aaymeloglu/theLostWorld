@@ -595,6 +595,20 @@ function buildRevealEvent(
   eventId: number,
 ): RevealEvent | null {
   const unexploredTileId = previous.unexploredTileAssignments[targetHex]
+  const revealedTileId = next.revealedHexes[targetHex]
+  if (revealedTileId?.startsWith('hazard') && previous.players[previous.currentPlayerIndex].pawnHexId !== targetHex) {
+    const tile = getTileById(revealedTileId)
+    const player = next.players[previous.currentPlayerIndex]
+    const penalty = tile.hazardEffect === 'loseTool' ? '' : `${player.name} misses their next turn.`
+    const toolLoss = tile.hazardEffect === 'loseTurn' ? '' : next.gameLog.at(-1)
+    return {
+      id: eventId,
+      eyebrow: 'Hazard',
+      variant: 'event-bad',
+      title: tile.name,
+      description: [penalty, toolLoss].filter(Boolean).join(' '),
+    }
+  }
   if (unexploredTileId) {
     const tile = getTileById(unexploredTileId)
     return {
@@ -603,16 +617,5 @@ function buildRevealEvent(
       description: next.gameLog.at(-1) ?? `Expedition discovers ${tile.name}.`,
     }
   }
-
-  const revealedTileId = next.revealedHexes[targetHex]
-  if (revealedTileId?.startsWith('hazard') && next.gameLog.length > previous.gameLog.length) {
-    const tile = getTileById(revealedTileId)
-    return {
-      id: eventId,
-      title: tile.name,
-      description: next.gameLog.at(-1) ?? `Expedition enters ${tile.name}.`,
-    }
-  }
-
   return null
 }

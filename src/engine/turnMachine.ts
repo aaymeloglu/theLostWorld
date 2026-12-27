@@ -784,6 +784,12 @@ export function advanceTurn(
 
 
     case 'endTurn': {
+      // A pending bonus turn is the next turn lost to a hazard (§16.4).
+      if (next.extraTurn > 0 && player.lostTurn) {
+        next.extraTurn -= 1
+        player.lostTurn = false
+        next.gameLog.push(`${player.name} skips their extra turn.`)
+      }
       if (next.extraTurn > 0) {
         next.extraTurn -= 1
         next.hasDeclaredAttackThisTurn = false
@@ -892,7 +898,8 @@ function advanceToNextPlayer(state: GameState): void {
     index = (index + 1) % playerCount
     if (index <= prev) turnsAdvanced++ // wrapped past the last player (or solo)
     if (state.players[index].lostTurn) {
-      state.players[index].lostTurn = false // skip this player, clear their flag
+      state.players[index].lostTurn = false
+      state.gameLog.push(`${state.players[index].name} skips this turn.`)
     } else {
       landed = true
     }

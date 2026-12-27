@@ -5,11 +5,11 @@ import {
   TRACK_FILL_BY_TYPE,
   getTrackLabelLines,
 } from '../src/canvas/hexRenderer'
+import { getVisibleSite, STAR_POINTS } from '../src/canvas/adventureStar'
 import { HEX_MAP } from '../src/engine/hexMap'
 import { getHexesWithCreatures } from '../src/engine/hexMovement'
 import { MOVEMENT_TRACK, getCornerExitDirection } from '../src/engine/board'
 import { getTileArtId } from '../src/canvas/tileImages'
-import { getTileById } from '../src/engine/tiles'
 import { COLORS } from '../src/styles/theme'
 import type { GameState } from '../src/engine/gameState'
 
@@ -24,6 +24,8 @@ const landmarks: Record<string, string> = {
 }
 const arrows = { left: '←', right: '→', up: '↑', down: '↓' }
 const polygon = 'polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)'
+const star =
+  'polygon(' + STAR_POINTS.map(([x, y]) => x + '% ' + y + '%').join(',') + ')'
 const pct = (fraction: number) => fraction * 100 + '%'
 
 // Normalize to the plateau itself. The surrounding track can stretch freely,
@@ -67,22 +69,37 @@ type Props = {
   onHexClick: (id: string) => void
 }
 
-function markers(players: GameState['players'], onTrack: boolean) {
+function markers(
+  players: GameState['players'],
+  position: 'track' | 'hex' | 'sides',
+) {
+  const onTrack = position === 'track'
+  const flankSite = position === 'sides'
   return players.map((player, i) => (
     <img
       key={player.id}
-      className="boardPawn"
+      className={
+        'boardPawn' +
+        (flankSite ? ' flanking' : '') +
+        (onTrack && player.lostTurn ? ' lostTurn' : '')
+      }
       src={'/assets/pawns/' + player.color + '-pawn.webp'}
       style={{
         left: pct(
-          players.length === 1
-            ? 0.5
-            : 0.5 + ((i % 2) - 0.5) * (onTrack ? 0.22 : 0.28),
+          flankSite
+            ? i % 2 === 0
+              ? 0.155
+              : 0.845
+            : players.length === 1
+              ? 0.5
+              : 0.5 + ((i % 2) - 0.5) * (onTrack ? 0.22 : 0.28),
         ),
         top: pct(
-          onTrack
-            ? (players.length <= 2 ? 0.41 : 0.3) + Math.floor(i / 2) * 0.25
-            : (players.length > 2 ? 0.24 : 0.32) + Math.floor(i / 2) * 0.29,
+          flankSite
+            ? 0.355 + Math.floor(i / 2) * 0.295
+            : onTrack
+              ? (players.length <= 2 ? 0.41 : 0.3) + Math.floor(i / 2) * 0.25
+              : (players.length > 2 ? 0.24 : 0.32) + Math.floor(i / 2) * 0.29,
         ),
       }}
     />
@@ -118,12 +135,10 @@ export function BoardCanvas({
               {cells.map(({ hex: h, position, forest }) => {
                 const id = h.id
                 const peek = peekedHexId === id
-                const tile = peek
-                  ? g.unexploredTileAssignments[id]
-                  : g.revealedHexes[id]
+                const { tile, chart } = getVisibleSite(h, g, peekedHexId)
                 const back = !tile && g.unexploredTileAssignments[id]
                 const art = tile
-                  ? 'tiles/' + getTileArtId(tile)
+                  ? 'tiles/' + getTileArtId(tile.id)
                   : back
                     ? 'tiles/tile-back'
                     : h.landmarkId === 'camp'
@@ -132,7 +147,7 @@ export function BoardCanvas({
                 const tint = back
                   ? COLORS.unexploredGreen + '33'
                   : tile
-                    ? (tile.startsWith('hazard')
+                    ? (tile.type === 'hazard'
                         ? COLORS.hazardRed
                         : COLORS.revealedGold) + '33'
                     : art
@@ -142,10 +157,9 @@ export function BoardCanvas({
                           : COLORS.emptyGreen) + '99'
                 const active = validHexMoves.includes(id)
                 const label =
-                  peek && tile
-                    ? getTileById(tile).name
-                    : landmarks[h.landmarkId || '']
+                  peek && tile ? tile.name : landmarks[h.landmarkId || '']
                 const animals = creatures[id] || []
+                const creatureY = label ? (chart ? 0.705 : 0.65) : 0.55
                 const players = g.players.filter((p) => p.pawnHexId === id)
                 return (
                   <button
@@ -177,15 +191,30 @@ export function BoardCanvas({
                     >
                       <div className="hexWash" style={{ background: tint }} />
                     </div>
+                    {chart && (
+                      <span
+                        className="adventureStar"
+                        style={{ clipPath: star }}
+                      >
+                        <span
+                          className="chartLetter"
+                          style={{ clipPath: star }}
+                        >
+                          {chart}
+                        </span>
+                      </span>
+                    )}
                     {label && (
                       <span
                         className={
                           'siteName' +
-                          (animals.length
-                            ? ' occupied'
-                            : players.length
-                              ? ' visited'
-                              : '')
+                          (chart
+                            ? ' starred'
+                            : animals.length
+                              ? ' occupied'
+                              : players.length
+                                ? ' visited'
+                                : '')
                         }
                       >
                         {label}
@@ -202,13 +231,14 @@ export function BoardCanvas({
                               ? 0.5
                               : 0.5 + ((i % 2) - 0.5) * 0.32,
                           ),
-                          top: pct(
-                            (label ? 0.65 : 0.55) + Math.floor(i / 2) * 0.22,
-                          ),
+                          top: pct(creatureY + Math.floor(i / 2) * 0.22),
                         }}
                       />
                     ))}
-                    {markers(players, false)}
+                    {markers(
+                      players,
+                      chart || (label && animals.length) ? 'sides' : 'hex',
+                    )}
                   </button>
                 )
               })}
@@ -257,7 +287,7 @@ export function BoardCanvas({
               )}
               {markers(
                 g.players.filter((p) => p.movementTrackPosition === s.index),
-                true,
+                'track',
               )}
             </button>
           )

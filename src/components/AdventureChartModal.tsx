@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { AdventureEffect, AdventureFrame } from '../engine/adventureData'
+import { TOOLS, type ToolId } from '../engine/tools'
 import styles from './AdventureChartModal.module.css'
 
 interface AdventureChartModalProps {
@@ -36,7 +37,7 @@ export function AdventureChartModal({
       <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
           <div>
-            <div className={styles.eyebrow}>{`Adventure ${adventureId}`}</div>
+            <div className={styles.eyebrow}>{`Adventure ${adventureId} · ${frames.length} frames`}</div>
             <h2 className={styles.title}>{title}</h2>
           </div>
           <button
@@ -47,7 +48,7 @@ export function AdventureChartModal({
             ×
           </button>
         </div>
-        <div className={styles.grid}>
+        <div className={styles.scrollGrid}>
           {frames.map((frame) => {
             const isCurrent = frame.number === currentFrameNumber
             const badge = summarizeEffects(frame.effects)
@@ -62,7 +63,7 @@ export function AdventureChartModal({
                 <div className={styles.cellHeader}>
                   <span className={styles.frameNumber}>{frame.number}</span>
                   {badge && (
-                    <span className={`${styles.badge} ${styles[badgeClass]}`}>
+                    <span className={`${styles.badge} ${styles[badgeClass]}`} title={frame.description}>
                       {badge}
                     </span>
                   )}
@@ -188,8 +189,11 @@ function summarizeEffect(effect: AdventureEffect): string | null {
       return 'Exit'
     case 'completeAdventure':
       return 'Complete'
-    case 'conditionalTool':
-      return `If ${capitalize(effect.requiredTool)}…`
+    case 'conditionalTool': {
+      const tool = TOOLS[effect.requiredTool as ToolId]?.name ?? effect.requiredTool
+      if (effect.ifAbsent?.some((e) => e.type === 'exitAdventure')) return `Exit without ${tool}`
+      return `Check ${tool}`
+    }
     default:
       return null
   }

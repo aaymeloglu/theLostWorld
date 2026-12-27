@@ -11,6 +11,7 @@ import {
   getExpeditionCombatDiceCount,
   type WeaponChoice,
 } from '../engine/combat'
+import { getExperienceCard } from '../engine/cards'
 import { canUseAllyHere, getAllyUses } from '../engine/allies'
 import type { ClimbTreePeek, MoveCreatureSelection } from './gameViewLogic'
 import {
@@ -42,6 +43,7 @@ interface ActionPanelProps {
   onResolveTrackAction: () => void
   onEndTurn: () => void
   diceRoll: [number, number] | null
+  automaticTrackMove?: boolean
   requiresSolitaireCreatureChoice?: boolean
   onSolitaireCreatureChoice?: (choice: 'indians' | 'apemen') => void
   isClimbTree?: boolean
@@ -235,7 +237,14 @@ function MovementRoll({ player, onRoll, onDiceShownChange }: {
       <button
         className={styles.actionButton}
         onClick={() => {
-          setDice(rollMovementDice())
+          const roll = rollMovementDice()
+          const canReroll = player && !player.cannotPlayTrackExperienceCards &&
+            player.experienceCards.some((id) => getExperienceCard(id).specialAbility === 'reroll')
+          if (!canReroll) {
+            onRoll(undefined, roll)
+            return
+          }
+          setDice(roll)
           onDiceShownChange?.(true)
         }}
       >
@@ -272,6 +281,7 @@ export function ActionPanel({
   onResolveTrackAction,
   onEndTurn,
   diceRoll,
+  automaticTrackMove,
   requiresSolitaireCreatureChoice,
   onSolitaireCreatureChoice,
   isClimbTree,
@@ -344,7 +354,7 @@ export function ActionPanel({
         }
         return (
           <div className={styles.instruction}>
-            Select your destination on the movement track
+            {automaticTrackMove ? 'Moving on the track' : 'Play an Event Card or select the highlighted square'}
             {diceRoll && (
               <span className={styles.diceInfo}>
                 {' '}(rolled {diceRoll[0] + diceRoll[1]})
@@ -383,17 +393,7 @@ export function ActionPanel({
           )
         }
         if (pawnInCamp) {
-          const label = trackSquareType ? SQUARE_TYPE_LABELS[trackSquareType] : 'Action'
-          return (
-            <>
-              <div className={styles.instruction}>
-                {label} — skipped while your pawn is in Camp
-              </div>
-              <button className={styles.actionButton} onClick={onResolveTrackAction}>
-                Continue
-              </button>
-            </>
-          )
+          return <div className={styles.instruction}>Track action skipped in Camp</div>
         }
         if (isMoveCreature) {
           if (!moveCreatureSelection && moveCreatureChoices?.length) {
@@ -637,7 +637,6 @@ export function ActionPanel({
 
   return (
     <div className={styles.container}>
-      <span className={styles.phaseLabel}>Phase: {phase}</span>
       {renderContent()}
     </div>
   )

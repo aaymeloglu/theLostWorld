@@ -16,7 +16,11 @@ export const jsx = (type: unknown, props: unknown, key?: string) => ({
 })
 export const jsxDEV = jsx,
   jsxs = jsx
-export const createPortal = (element: unknown) => element
+// A modal must escape its parent's scroll clip. Collect it during traversal
+// and render it at the screen root, after the ordinary page controls.
+const Portal = Symbol('portal')
+const portals: { children: unknown; id: string }[] = []
+export const createPortal = (children: unknown) => jsx(Portal, { children })
 function slot() {
   const i = current.cursor++
   return (current.slots[i] ??= {} as Slot)
@@ -263,6 +267,10 @@ function visit(v: unknown, path: string): Panel[] {
     (typeof type === 'function' ? type.name : String(type)) +
     ':' +
     (key ?? '')
+  if (type === Portal) {
+    portals.push({ children: p.children, id })
+    return []
+  }
   if (type === Fragment) return visit(p.children, id)
   if (typeof type === 'function') {
     seen.add(id)
@@ -368,7 +376,12 @@ export function render(node: unknown) {
   dirty = false
   handlers.clear()
   seen = new Set()
+  portals.length = 0
   const tree = visit(node, 'root')
+  for (const portal of portals) {
+    handlers.clear()
+    tree.push(...visit(portal.children, portal.id))
+  }
   const top = overlay()
   if (top) {
     handlers.clear()

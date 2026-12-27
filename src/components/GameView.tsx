@@ -2,7 +2,7 @@
  * Main in-game layout: top bar, left panel, canvas, right panel, bottom action bar.
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
 import type { RevealEvent, ChaseResult } from '../hooks/useGameController'
@@ -180,6 +180,25 @@ export function GameView({
     getForcedCreatureChoice(gameState) === null,
   )
 
+  // Leave a brief view of the roll and destination, but only wait for input
+  // when a human can make a decision. Never advance a computer seat here.
+  const canAdvance = !isAITurn && !currentPlayer.isAI && !gameState.gameOver &&
+    !gameState.pendingEventResolution && !gameState.pendingToolLoss &&
+    !gameState.pendingTrade && !gameState.pendingAdventureResolution
+  const automaticSquare = canAdvance && gameState.turnPhase === 'moveOnTrack' &&
+    validTrackMoves.length === 1 && !requiresSolitaireCreatureChoice &&
+    !currentPlayer.eventCards.some((id) => canPlayEventCardNow(gameState, gameState.currentPlayerIndex, id))
+    ? validTrackMoves[0] : undefined
+  const skipCampAction = canAdvance && gameState.turnPhase === 'resolveTrackAction' && currentPlayer.pawnInCamp
+  useEffect(() => {
+    if (showSaveLoad || (automaticSquare === undefined && !skipCampAction)) return
+    const timer = window.setTimeout(() => {
+      if (automaticSquare !== undefined) onDispatch({ type: 'moveOnTrack', targetSquare: automaticSquare })
+      else onDispatch({ type: 'resolveTrackAction' })
+    }, skipCampAction ? 450 : 350)
+    return () => window.clearTimeout(timer)
+  }, [automaticSquare, skipCampAction, showSaveLoad, onDispatch])
+
   const isClimbTreePhase = computeIsClimbTreePhase(gameState, currentPlayer)
   const isMoveCreaturePhase = computeIsMoveCreaturePhase(gameState, currentPlayer)
   const effectiveValidHexMoves = getEffectiveValidHexMoves(
@@ -190,7 +209,8 @@ export function GameView({
 
   const handleTrackSquareClick = (index: number) => {
     if (isAITurn) return
-    if (gameState.turnPhase === 'moveOnTrack' && !requiresSolitaireCreatureChoice) {
+    if (gameState.turnPhase === 'moveOnTrack' && automaticSquare === undefined &&
+        !requiresSolitaireCreatureChoice && validTrackMoves.includes(index)) {
       onDispatch({ type: 'moveOnTrack', targetSquare: index })
     }
   }
@@ -469,6 +489,7 @@ export function GameView({
         onResolveTrackAction={handleResolveTrackAction}
         onEndTurn={handleEndTurn}
         diceRoll={gameState.currentDiceRoll}
+        automaticTrackMove={automaticSquare !== undefined}
         requiresSolitaireCreatureChoice={requiresSolitaireCreatureChoice}
         onSolitaireCreatureChoice={handleSolitaireCreatureChoice}
         isClimbTree={isClimbTreePhase}

@@ -56,6 +56,12 @@ assert.equal(
   buttons().filter((n) => n.style.includes('clip-path:polygon')).length,
   60,
 )
+const stars = () =>
+  all()
+    .filter((n) => n.class?.includes('chartLetter'))
+    .map(label)
+    .sort()
+assert.deepEqual(stars(), ['C', 'F', 'I', 'K'])
 const track = buttons().filter((n) => n.class?.includes('trackSquare'))
 assert.equal(track.length, 36)
 assert.equal(
@@ -79,7 +85,7 @@ assert.equal(
   0,
 )
 click(/^Roll Dice$/i)
-click(/^Use Roll$/i)
+assert.ok(!buttons().some((b) => label(b) === 'Use Roll'))
 const read = () =>
   JSON.parse(
     JSON.parse(save.data.map((c) => String.fromCharCode(c)).join(''))[
@@ -90,11 +96,11 @@ assert.equal(read().turnPhase, 'moveOnTrack')
 const moves = buttons().filter((n) =>
   n.class?.includes('trackSquare reachable'),
 )
-assert.ok(moves.length)
-press(moves[0])
+assert.equal(moves.length, 1)
+step(0.5)
 assert.equal(read().turnPhase, 'resolveTrackAction')
 assert.equal(read().players[0].name, 'Ned')
-click(/^Continue$/)
+step(0.5)
 assert.equal(read().turnPhase, 'moveOnPlateau')
 const hex = buttons().find((n) => n.class?.includes('boardHex reachable'))
 assert.ok(hex)
@@ -117,6 +123,35 @@ assert.equal(read().turnNumber, completed.turnNumber)
 assert.ok(buttons().some((n) => label(n) === 'Roll Dice'))
 assert.ok(label(tree).includes('Ned'))
 console.log('Solo turn, manual save, autosave and reload passed')
+
+// Resume a board with every landmark and hazard face up.
+const autosave = JSON.parse(saved['lost-world-autosave'])
+const { revealedHexes, unexploredTileAssignments } = autosave.state
+for (const [id, tile] of Object.entries(unexploredTileAssignments)) {
+  if (!/^(landmark|hazard)-/.test(tile)) continue
+  revealedHexes[id] = tile
+  delete unexploredTileAssignments[id]
+}
+autosave.state.players[0].pawnHexId = 'rockyTract'
+autosave.state.players[0].pawnInCamp = false
+saved['lost-world-autosave'] = JSON.stringify(autosave)
+save.data = Array.from(JSON.stringify(saved), (c) => c.charCodeAt(0))
+;({ step } = await import(url + '?stars'))
+step(1 / 60)
+click(/^Continue$/)
+assert.deepEqual(stars(), Array.from('ABCDEFGHIJKLMNO'))
+click(/^View full chart$/)
+const chart=tree.children.find(n=>n.class?.includes('AdventureChartModal_overlay'))
+assert.ok(chart, 'Chart must escape the adventure panel')
+const grid=all(chart).find(n=>n.class?.includes('AdventureChartModal_scrollGrid'))
+assert.ok(grid.scroll)
+assert.equal(grid.children.length,16)
+assert.match(label(grid), /Exit without Pick/)
+assert.match(label(grid), /Battle Phorusrhacos/)
+assert.match(label(grid.children[15]), /Battle Tyrannosaurus/)
+click(/^×$/)
+assert.ok(buttons().some(n=>label(n)==='Have Adventure'))
+console.log('Adventure stars and full chart passed')
 for (const mode of ['hotseat', 'bot']) {
   save.data = []
   ;({ step } = await import(url + '?' + mode))
@@ -135,9 +170,9 @@ for (const mode of ['hotseat', 'bot']) {
     click(/^Confirm$/)
   }
   click(/^Roll Dice$/)
-  click(/^Use Roll$/)
-  press(buttons().find((n) => n.class?.includes('trackSquare reachable')))
-  click(/^Continue$/)
+  step(0.5)
+  step(0.5)
+  assert.equal(read().turnPhase, 'moveOnPlateau')
   press(buttons().find((n) => n.class?.includes('boardHex reachable')))
   click(/^End Turn$/)
   assert.equal(read().currentPlayerIndex, 1)

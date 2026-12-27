@@ -30,6 +30,13 @@
   font-weight: 400;
 }
 
+.lostTurn {
+  color: var(--color-danger-red);
+  text-align: center;
+  margin-bottom: 8px;
+  font-family: var(--font-heading);
+}
+
 /* Victory points */
 .vpSection {
   text-align: center;

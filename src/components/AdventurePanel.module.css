@@ -133,24 +133,6 @@
   animation: illustrationReveal 320ms ease-out both;
 }
 
-.artCaption {
-  position: absolute;
-  right: 11px;
-  bottom: 10px;
-  left: 11px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 5px 9px 4px;
-  color: var(--color-parchment-light);
-  background: linear-gradient(90deg, rgba(45, 27, 0, 0.88), rgba(45, 27, 0, 0.62));
-  border-top: 1px solid rgba(201, 168, 76, 0.72);
-  font-family: var(--font-heading);
-  font-size: 10px;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-}
-
 .body {
   display: flex;
   flex-direction: column;
