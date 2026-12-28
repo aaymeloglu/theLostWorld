@@ -3,8 +3,8 @@ export const RULES_TOPICS = [
   {
     title: 'Quick start',
     content: <>
-      <p><strong>Be the first to escape with at least 25 victory points (VP).</strong>
-        You earn points by discovering landmarks and taking adventures.</p>
+      <p><strong>Be the first to escape with at least 25 victory points (VP).</strong> You earn
+        points by discovering landmarks and taking adventures.</p>
       <ol>
         <li>Pack eight tools, including any weapons. Take at most two of each kind.
           A set of tools counts as one.</li>
@@ -16,8 +16,8 @@ export const RULES_TOPICS = [
         <li>Stop at a red star to take an adventure <strong>next turn</strong>.
           Choose <strong>Have Adventure</strong> before you roll.</li>
       </ol>
-      <p>Found a Rope, Lost Map or Tarpaulin? See <strong>Victory &amp; escape</strong>
-        for the route it opens.</p>
+      <p>Found a Rope, Lost Map or Tarpaulin? See <strong>Victory &amp; escape</strong> for
+        the route it opens.</p>
       <p>The game saves automatically. Use <strong>Save Game</strong> to keep a separate
         copy in one of five slots.</p>
     </>,

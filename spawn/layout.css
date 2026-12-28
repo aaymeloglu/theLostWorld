@@ -407,3 +407,39 @@
 .AdventureChartModal_thumb {
   flex-shrink: 0;
 }
+
+/* Spawn represents HTML tags as box classes, including the guide's table. */
+.RulesGuide_header .h2,
+.RulesGuide_content .h3,
+.RulesGuide_content .h4 {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+.RulesGuide_header .h2 {
+  margin-bottom: 0;
+}
+.RulesGuide_content .h4 {
+  font-size: 21px;
+  margin-top: 8px;
+}
+.RulesGuide_content .p,
+.RulesGuide_content .li,
+.RulesGuide_content .dd,
+.RulesGuide_content .table {
+  margin-bottom: 14px;
+}
+.RulesGuide_content .dt,
+.RulesGuide_content .th,
+.RulesGuide_content .caption {
+  font-family: var(--font-semibold);
+}
+.RulesGuide_content .tr {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  border-bottom: 1px solid #ba9c65;
+}
+.RulesGuide_content .th,
+.RulesGuide_content .td {
+  padding: 6px 4px;
+}

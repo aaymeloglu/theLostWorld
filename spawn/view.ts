@@ -365,6 +365,19 @@ function visit(v: unknown, path: string): Panel[] {
   const parts = [children]
     .flat(Infinity)
     .filter((x) => x != null && typeof x !== 'boolean')
+  // Spawn lays out sibling boxes vertically. Keep mixed prose in a single
+  // text box, without swallowing controls or separately styled elements.
+  if (parts.length > 1) {
+    for (const [i, part] of parts.entries()) {
+      if (typeof part !== 'object') continue
+      const { type, props } = part as ElementNode
+      if (
+        (type === 'strong' || type === 'em') &&
+        Object.keys(props).length === 1 &&
+        typeof props.children === 'string'
+      ) parts[i] = props.children
+    }
+  }
   if (parts.every((c) => typeof c !== 'object')) {
     if (parts.length) out.text = parts.join('')
   } else out.children = visit(children, id)
