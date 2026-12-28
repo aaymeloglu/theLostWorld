@@ -57,7 +57,7 @@ export function ToolSelection({ playerName, playerColor, onConfirm }: ToolSelect
         </h2>
         <p className={styles.subtitle}>
           <span style={{ color: playerColor, fontWeight: 'bold' }}>{playerName}</span>
-          {' \u2014 select 8 tools (max 2 of each)'}
+          {', choose 8 tools (up to 2 of each).'}
         </p>
 
         <div className={styles.toolGrid}>

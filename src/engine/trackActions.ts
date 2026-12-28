@@ -7,6 +7,7 @@
  */
 
 import type { GameState } from './gameState'
+import { CREATURES, type CreatureId } from './creatures'
 import { getSquare } from './board'
 import { drawEventCard, drawExperienceCardInPlace, getExperienceCard } from './cards'
 import { drawToolFromPileInPlace } from './losses'
@@ -119,7 +120,7 @@ export function resolveTrackAction(
           next.pendingCreatureAttack = { creatureId, playerIndex: defenderIndex }
           if (defender.capturedByApemen) {
             defender.capturedByApemen = false
-            next.gameLog.push(`${defender.name} escapes the Apemen when ${creatureId} attacks.`)
+            next.gameLog.push(`${defender.name} escapes the Apemen.`)
           }
           // The Creature's attack is its own (§8.3): it leaves the mover's
           // expedition attack and trading (§11) open for later this turn.
@@ -129,7 +130,7 @@ export function resolveTrackAction(
           next.lastCombatResult = null
           next.turnPhase = 'combat'
           next.gameLog.push(
-            `${player.name} sends ${creatureId} to attack ${defender.name}.`,
+            `${player.name} sends ${CREATURES[creatureId as CreatureId]?.name ?? creatureId} to attack ${defender.name}.`,
           )
         }
       }
@@ -149,7 +150,7 @@ export function resolveTrackAction(
           playerIndex,
           cardId,
           name: card.name,
-          description: `Movement value: ${card.movementValue}${card.specialAbility ? ` | Special: ${card.specialAbility}` : ''}`,
+          description: `Move ${card.movementValue}${card.specialAbility === 'reroll' ? ' or reroll one die' : ''}`,
           immediate: false,
         }
       }

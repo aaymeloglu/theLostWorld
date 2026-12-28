@@ -243,7 +243,7 @@ describe('useGameController flow scenarios', () => {
     expect(result.current.gameState?.players[0].cannotPlayTrackExperienceCards).toBe(true)
     expect(result.current.revealEvent).toMatchObject({
       title: 'Guide Has Deserted You',
-      eyebrow: 'Event Card — Immediate!',
+      eyebrow: 'Immediate Event',
       variant: 'event-bad',
       imageUrl: '/assets/cards/event/evt_34.webp',
     })

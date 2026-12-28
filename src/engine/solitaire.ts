@@ -329,6 +329,6 @@ export function applySolitaireTurnLoss(state: GameState): GameState {
   if (!state.solitaire) return state
   const next = structuredClone(state)
   next.turnNumber++
-  next.gameLog.push('Turn lost — turn counter advanced (solitaire rule).')
+  next.gameLog.push('You lose a turn.')
   return next
 }

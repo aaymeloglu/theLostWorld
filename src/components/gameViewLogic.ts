@@ -35,27 +35,27 @@ export function getGameOverCopy(gameState: GameState): GameOverCopy {
   switch (outcome) {
     case 'solitaireEscapeTie':
       return {
-        eyebrow: 'Expedition Survives',
-        title: `${explorerName} escaped with their life!`,
-        summary: `${explorerName} escapes before the plateau is destroyed with ${explorer?.victoryPoints ?? 0} Victory Points. The solitaire game ends in a tie.`,
+        eyebrow: 'Tie',
+        title: `${explorerName} escaped the eruption.`,
+        summary: `${explorerName} scored ${explorer?.victoryPoints ?? 0} VP. Escaping with fewer than 25 VP during an eruption counts as a tie.`,
       }
     case 'solitaireTurnLimitDefeat':
       return {
         eyebrow: 'Expedition Lost',
-        title: 'The 40-turn limit has elapsed.',
-        summary: `${explorerName} did not escape before time ran out.`,
+        title: 'Time ran out.',
+        summary: `${explorerName} did not escape in 40 turns.`,
       }
     case 'solitaireVolcanoDefeat':
       return {
-        eyebrow: 'Plateau Destroyed',
-        title: 'The Lost World has been destroyed!',
-        summary: `The volcano erupts before ${explorerName} can escape.`,
+        eyebrow: 'Expedition Lost',
+        title: 'The volcano destroyed the plateau.',
+        summary: `${explorerName} didn’t escape in time.`,
       }
     case 'solitaireExpeditionKilled':
       return {
         eyebrow: 'Expedition Lost',
         title: `${explorerName}'s expedition has been killed.`,
-        summary: 'With no Tool available to sacrifice, the expedition could not survive.',
+        summary: 'You had to give up a Tool and had none left.',
       }
     default:
       return {

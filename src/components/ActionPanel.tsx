@@ -26,7 +26,7 @@ import { rollDice as rollMovementDice, rollSingleDie } from '../engine/dice'
 
 const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
   climbTree: 'Climb a Tree',
-  findTrail: 'Find a Trail',
+  findTrail: 'Find a Path',
   moveCreature: 'Move a Creature',
   experience: 'Draw Experience Card',
   event: 'Draw Event Card',
@@ -174,7 +174,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
       )}
 
       <div className={styles.dicePreview}>
-        {isGasBombSelected ? 'Gas Bomb — automatic victory!' : `You will roll ${totalDice} ${totalDice === 1 ? 'die' : 'dice'}`}
+        {isGasBombSelected ? 'The Gas Bomb wins this battle without a roll.' : `You will roll ${totalDice} ${totalDice === 1 ? 'die' : 'dice'}`}
       </div>
 
       {!isGasBombSelected && expeditionDieRolls && (
@@ -335,7 +335,7 @@ export function ActionPanel({
           return (
             <div className={styles.combatPanel}>
               <div className={styles.instruction}>
-                A roll of 10 lets you choose which group moves before resolving the square.
+                You rolled 10. Which group moves?
               </div>
               <button
                 className={styles.actionButton}
@@ -383,8 +383,8 @@ export function ActionPanel({
             <>
               <div className={styles.instruction}>
                 {climbTreeHasTargets
-                  ? 'Select an unexplored tile on the map to peek at'
-                  : 'Every site has been explored — there is nothing left to see'}
+                  ? 'Choose a hidden site to peek at.'
+                  : 'All sites have been explored.'}
               </div>
               <button className={styles.actionButton} onClick={onResolveTrackAction}>
                 {climbTreeHasTargets ? "Don't Peek" : 'Continue'}
@@ -432,7 +432,7 @@ export function ActionPanel({
             return (
               <>
                 <div className={styles.instruction}>
-                  Moving <strong>{creatureName(moveCreatureSelection.creatureId)}</strong> — select an adjacent hex
+                  Choose an adjacent hex for <strong>{creatureName(moveCreatureSelection.creatureId)}</strong>.
                 </div>
                 {moveCreatureAttackTargets.map((target) => (
                   <button
@@ -452,7 +452,7 @@ export function ActionPanel({
           return (
             <>
               <div className={styles.instruction}>
-                Move <strong>{creatureName(moveCreatureSelection.creatureId)}</strong> to {moveCreatureSelection.targetHex}?
+                Move <strong>{creatureName(moveCreatureSelection.creatureId)}</strong> to the selected hex?
               </div>
               <button className={styles.actionButton} onClick={onResolveTrackAction}>
                 Move Only
@@ -514,7 +514,7 @@ export function ActionPanel({
 
       case 'combat': {
         if (!pendingCreatureAttack) {
-          return <div className={styles.instruction}>Combat in progress...</div>
+          return null
         }
         const creature = CREATURES[pendingCreatureAttack.creatureId as CreatureId]
 
@@ -599,37 +599,10 @@ export function ActionPanel({
           )
         }
 
-        return <div className={styles.instruction}>Combat in progress...</div>
+        return null
       }
 
-      case 'chase':
-        return (
-          <div className={styles.instruction}>
-            Chase sequence...
-          </div>
-        )
-
-      case 'adventure':
-        return (
-          <div className={styles.instruction}>
-            Adventure in progress...
-          </div>
-        )
-
-      case 'adventureEnd':
-        return (
-          <div className={styles.instruction}>
-            Adventure ending — finish in the adventure panel
-          </div>
-        )
-
-      case 'resolveEvent':
-        return (
-          <div className={styles.instruction}>
-            Resolve the Event Card before continuing
-          </div>
-        )
-
+      // The open panel already presents the next action.
       default:
         return null
     }

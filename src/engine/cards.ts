@@ -325,11 +325,11 @@ export function drawEventCardInPlace(
     state.pendingEventResumePhase = resumePhase
     state.turnPhase = 'resolveEvent'
     state.eventDiscard.push(cardId)
-    state.gameLog.push(`${player.name} draws ${card.name} — awaiting resolution.`)
+    state.gameLog.push(`${player.name} draws ${card.name}.`)
   } else if (card.isImmediate) {
     applyEventEffect(state, playerIndex, card)
     state.eventDiscard.push(cardId)
-    state.gameLog.push(`${player.name} draws ${card.name} — resolved immediately!`)
+    state.gameLog.push(`${player.name} draws ${card.name}.`)
   } else {
     player.eventCards.push(cardId)
     // Optional (black) cards are kept face down until played (§15.2).
@@ -545,7 +545,6 @@ export function resolvePendingEvent(
     if (newState.turnPhase === 'adventure' && !player.currentAdventure) {
       newState.turnPhase = 'endTurn'
     }
-    newState.gameLog.push(`${getEventCard(resolution.cardId).name} resolves.`)
     return newState
   }
 
@@ -922,7 +921,6 @@ export function resolvePendingEvent(
       if (!chased.eventDiscard.includes(resolution.cardId)) {
         chased.eventDiscard.push(resolution.cardId)
       }
-      chased.gameLog.push(`${getEventCard(resolution.cardId).name} resolves.`)
       return chased
     }
 
@@ -1542,7 +1540,7 @@ export function playEventCard(
     newState.pendingEventResumePhase = state.turnPhase
     newState.turnPhase = 'resolveEvent'
     newState.eventDiscard.push(card.id)
-    newState.gameLog.push(`${player.name} plays ${card.name} — choose the movement distance.`)
+    newState.gameLog.push(`${player.name} plays ${card.name}. Choose how far to move.`)
     return newState
   }
 
@@ -1554,7 +1552,7 @@ export function playEventCard(
     }
     newState.pendingEventResumePhase = state.turnPhase
     newState.turnPhase = 'resolveEvent'
-    newState.gameLog.push(`${player.name} plays ${card.name} — resolve the rescue attempt.`)
+    newState.gameLog.push(`${player.name} plays ${card.name}.`)
     return newState
   }
 
@@ -1585,13 +1583,7 @@ export function playEventCard(
     newState.pendingEventResumePhase = state.turnPhase
     newState.turnPhase = 'resolveEvent'
     newState.eventDiscard.push(card.id)
-    newState.gameLog.push(
-      card.effect.type === 'summonDefenderCreature'
-        ? `${player.name} plays ${card.name} — choose a defending creature.`
-        : card.effect.type === 'stealFromExpedition'
-        ? `${player.name} plays ${card.name} — choose a target expedition.`
-        : `${player.name} plays ${card.name} — choose a tool.`,
-    )
+    newState.gameLog.push(`${player.name} plays ${card.name}.`)
     return newState
   }
 
@@ -1601,7 +1593,7 @@ export function playEventCard(
     if ('grantsAllyType' in card.effect && card.effect.grantsAllyType === 'indianAlly') {
       grantAlly(player, 'indianAlly')
     }
-    newState.gameLog.push(`${player.name} reveals ${card.name} — escape item acquired!`)
+    newState.gameLog.push(`${player.name} reveals ${card.name} as an escape item.`)
   } else {
     // Resolve effect and discard
     applyEventEffect(newState, playerIndex, card)

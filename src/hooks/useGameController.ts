@@ -208,7 +208,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
               ? 'event-good'
               : 'card'
           const eyebrow = notif.cardType === 'event'
-            ? (notif.immediate ? 'Event Card — Immediate!' : 'Event Card')
+            ? (notif.immediate ? 'Immediate Event' : 'Event Card')
             : notif.cardType === 'experience'
               ? 'Experience Card'
               : 'Tool Found'
@@ -486,7 +486,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
       }
       if (!current.chaseState) {
         const reason = getChaseEndReason(endingPrevPosition, endingExpeditionRoll) ?? 'camp'
-        current.gameLog = [...current.gameLog, `Chase auto-resolved after ${rounds} round(s). Expedition returns to camp.`]
+        current.gameLog = [...current.gameLog, `The expedition returns to Camp after ${rounds} ${rounds === 1 ? 'round' : 'rounds'}.`]
         setChaseResult({ reason, creatureId: pursuingCreatureId })
       }
       reportAutoSave(autoSave(current))

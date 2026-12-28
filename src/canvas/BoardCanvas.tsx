@@ -100,13 +100,13 @@ const LANDMARK_FULL_NAMES: Record<string, string> = {
 
 // Track square type descriptions
 const SQUARE_TYPE_DESCRIPTIONS: Record<string, string> = {
-  climbTree: 'Climb a Tree — peek at a nearby unexplored tile',
-  findTrail: 'Find a Path — take an extra turn',
-  moveCreature: 'Move a Creature — relocate a dinosaur on the map',
-  experience: 'Experience — draw an experience card',
-  event: 'Event — draw an event card',
-  findTool: 'Find a Tool — draw a tool or weapon',
-  start: 'Start — expedition base camp',
+  climbTree: 'Climb a Tree · Peek at a hidden site',
+  findTrail: 'Find a Path · Take an extra turn',
+  moveCreature: 'Move a Creature · Move a creature or attack',
+  experience: 'Experience · Draw an Experience Card',
+  event: 'Event · Draw an Event Card',
+  findTool: 'Find a Tool · Draw a tool or weapon',
+  start: 'Start · Base camp',
 }
 
 // Hazard effect display labels

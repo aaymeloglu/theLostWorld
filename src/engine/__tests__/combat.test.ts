@@ -876,14 +876,14 @@ describe('Chase Track', () => {
         { kind: 'tool', toolIndex: 1 },
         { kind: 'experience', cardId: 'exp_01' },
       ])
-      expect(caught.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice must abandon a Tool or Experience Card.')
+      expect(caught.gameLog.at(-1)).toBe('Tyrannosaurus catches up. Alice must abandon a Tool or Experience Card.')
       expect(() => advanceChase(caught, 1, 1)).toThrow('Choose what to abandon')
 
       const dropped = abandonChaseItem(caught, { kind: 'tool', toolIndex: 1 })
       expect(dropped.players[0].tools).toEqual(['rifle'])
       expect(dropped.players[0].rifleAmmo).toEqual([5])
       expect(dropped.chaseState?.awaitingDrop).toBe(false)
-      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Machete.')
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up. Alice drops the Machete.')
       expect(() => advanceChase(dropped, 1, 1)).not.toThrow()
     })
 
@@ -893,7 +893,7 @@ describe('Chase Track', () => {
 
       expect(dropped.players[0].experienceCards).toEqual(['exp_01'])
       expect(dropped.experienceDiscard).toContain('exp_02')
-      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice loses an Experience Card.')
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up. Alice loses an Experience Card.')
     })
 
     it('drops a caught Rifle together with its ammunition', () => {
@@ -902,7 +902,7 @@ describe('Chase Track', () => {
 
       expect(dropped.players[0].tools).toEqual(['rifle', 'machete'])
       expect(dropped.players[0].rifleAmmo).toEqual([5])
-      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Rifle.')
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up. Alice drops the Rifle.')
     })
 
     it('leaves no phantom Rifle to fire after the last one is dropped', () => {
@@ -930,7 +930,7 @@ describe('Chase Track', () => {
 
       const dropped = abandonChaseItem(caught, { kind: 'tool', toolIndex: 0 })
       expect(dropped.players[0].tools).toEqual(['camera'])
-      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up — Alice drops the Food Stores & Flashlight.')
+      expect(dropped.gameLog.at(-1)).toBe('Tyrannosaurus catches up. Alice drops the Food Stores & Flashlight.')
     })
 
     it('never abandons Escape items, and rejects items that are not options', () => {

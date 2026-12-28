@@ -22,13 +22,13 @@ describe('PlayerPanel hidden information', () => {
       name: 'Exp: 1Evt: 1',
     })
     fireEvent.click(activeCardButton)
-    expect(screen.getByText('Jungle Path — Move 1')).toBeInTheDocument()
+    expect(screen.getByText('Jungle Path · Move 1')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Bob/ }))
 
     expect(screen.getByText('Camera')).toBeInTheDocument()
     expect(screen.queryByText('Camera acquired')).not.toBeInTheDocument()
-    expect(screen.queryByText('River Crossing — Move 1')).not.toBeInTheDocument()
+    expect(screen.queryByText('River Crossing · Move 1')).not.toBeInTheDocument()
     expect(screen.queryByText('Capture Bothriolepis')).not.toBeInTheDocument()
     expect(
       screen.getAllByRole('button', { name: 'Exp: 1Evt: 1' }),

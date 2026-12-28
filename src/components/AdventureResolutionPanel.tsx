@@ -39,7 +39,15 @@ export function AdventureResolutionPanel({
         <span className={styles.eyebrow}>
           Adventure {adventure.id} · Frame {resolution.frameNumber}
         </span>
-        <h2 id="adventure-resolution-title">Choose how to proceed</h2>
+        <h2 id="adventure-resolution-title">
+          {resolution.kind === 'loseAmmoOrExit'
+            ? 'Stay or leave?'
+            : resolution.kind === 'chooseForwardMove'
+              ? 'How far will you move?'
+              : resolution.kind === 'loseAdventureItem'
+                ? 'What will you give up?'
+                : 'Play a card or return to Camp?'}
+        </h2>
         <p className={styles.rules}>{frame.description}</p>
 
         {resolution.kind === 'loseAmmoOrExit' ? (

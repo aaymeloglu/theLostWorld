@@ -730,12 +730,12 @@ export function advanceChase(
 
     if (options.length === 0) {
       player.victoryPoints = Math.max(0, player.victoryPoints - 1)
-      newState.gameLog.push(`${creatureName} catches up — ${player.name} loses 1 VP.`)
+      newState.gameLog.push(`${creatureName} catches up. ${player.name} loses 1 VP.`)
     } else if (options.length === 1) {
       dropChaseItem(newState, chase.fleeingPlayerId, options[0], creatureName)
     } else {
       chase.awaitingDrop = true
-      newState.gameLog.push(`${creatureName} catches up — ${player.name} must abandon a Tool or Experience Card.`)
+      newState.gameLog.push(`${creatureName} catches up. ${player.name} must abandon a Tool or Experience Card.`)
     }
   }
 
@@ -789,13 +789,13 @@ function dropChaseItem(
     // Through the shared loss helper so a dropped Rifle takes its ammunition with it.
     const lost = removeToolOrVP(player, undefined, choice.toolIndex)
     const lostName = lost.kind === 'tool' ? lost.label : 'a Tool'
-    state.gameLog.push(`${creatureName} catches up — ${player.name} drops the ${lostName}.`)
+    state.gameLog.push(`${creatureName} catches up. ${player.name} drops the ${lostName}.`)
   } else {
     // Discarded, not destroyed, so the deck is conserved through reshuffles (#51).
     player.experienceCards.splice(player.experienceCards.indexOf(choice.cardId), 1)
     state.experienceDiscard.push(choice.cardId)
     // Experience Cards are hidden: the journal only says one was lost.
-    state.gameLog.push(`${creatureName} catches up — ${player.name} loses an Experience Card.`)
+    state.gameLog.push(`${creatureName} catches up. ${player.name} loses an Experience Card.`)
   }
 }
 

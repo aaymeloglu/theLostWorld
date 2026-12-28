@@ -27,7 +27,7 @@ describe('The public journal keeps hidden cards hidden (V-33)', () => {
   it('still names an immediate Event Card, which is read aloud (§15.2)', () => {
     const state = createInitialGameState({ playerCount: 2, aiPlayers: [], playerNames: ['Ann', 'Bo'] })
     state.eventDeck = ['evt_33']
-    expect(drawEventCard(state, 0).gameLog.at(-1)).toBe('Ann draws Pterodactyl Theft — awaiting resolution.')
+    expect(drawEventCard(state, 0).gameLog.at(-1)).toBe('Ann draws Pterodactyl Theft.')
   })
 
   it('logs loot by what it is, never by id or hidden card name', () => {

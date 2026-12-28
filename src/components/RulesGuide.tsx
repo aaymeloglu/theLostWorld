@@ -30,10 +30,7 @@ export function RulesGuide({ label = 'Rules', className }: RulesGuideProps) {
         aria-labelledby={`${id}-title`}
       >
         <header className={styles.header}>
-          <div>
-            <p className={styles.eyebrow}>The expedition field guide</p>
-            <h2 id={`${id}-title`}>Rules of the Lost World</h2>
-          </div>
+          <h2 id={`${id}-title`}>Rules of the Lost World</h2>
           <button
             className={styles.closeButton}
             onClick={() => dialogRef.current?.close()}
@@ -69,15 +66,10 @@ export function RulesGuide({ label = 'Rules', className }: RulesGuideProps) {
             aria-labelledby={`${id}-topic`}
             tabIndex={0}
           >
-            <p className={styles.eyebrow}>Field notes · {String(topicIndex + 1).padStart(2, '0')}</p>
             <h3 id={`${id}-topic`}>{topic.title}</h3>
             {topic.content}
           </section>
         </div>
-        <footer className={styles.footer}>
-          A playing guide to the 1987 Avalon Hill game.
-          <span>Press Esc to return.</span>
-        </footer>
       </dialog>
     </>
   )

@@ -59,7 +59,7 @@ export function SaveLoadDialog({
                 <span className={styles.slotName}>Auto-Save</span>
                 {autoSaveState ? (
                   <span className={styles.slotDetail}>
-                    Turn {autoSaveState.turnNumber} &mdash;{' '}
+                    Turn {autoSaveState.turnNumber} ·{' '}
                     {autoSaveState.players[autoSaveState.currentPlayerIndex].name}'s turn
                   </span>
                 ) : (
@@ -90,8 +90,8 @@ export function SaveLoadDialog({
                     <>
                       <span className={styles.slotName}>{info.name}</span>
                       <span className={styles.slotDetail}>
-                        {formatSaveTimestamp(info.timestamp)} &mdash; {info.playerCount} player
-                        {info.playerCount !== 1 ? 's' : ''} &mdash; {info.currentPlayer}'s turn
+                        {formatSaveTimestamp(info.timestamp)} · {info.playerCount} player
+                        {info.playerCount !== 1 ? 's' : ''} · {info.currentPlayer}'s turn
                       </span>
                     </>
                   ) : (

@@ -165,7 +165,7 @@ describe('Tallest Tree (evt_31)', () => {
     expect(screen.queryByText(/Apetown|Pit Trap/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Look at 1 site' }))
-    expect(screen.getByText(`${first} — Apetown`)).toBeInTheDocument()
+    expect(screen.getByText(`${first} · Apetown`)).toBeInTheDocument()
     expect(screen.queryByText(/Pit Trap/)).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
 

@@ -46,12 +46,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <main className={styles.screen}>
         <section className={styles.card} role="alert" aria-labelledby="crash-title">
-          <h1 id="crash-title" className={styles.title}>The expedition has run into trouble</h1>
+          <h1 id="crash-title" className={styles.title}>The game stopped</h1>
           <p>
-            Something went wrong and the game could not continue. Your last
-            auto-save is still available from the main menu. If the problem
-            happens again when you continue, discard the auto-save and start
-            a new game.
+            Try Continue from the main menu. If the game stops again, load a manual
+            save or start a new game.
           </p>
           <p className={styles.detail}>{error.message}</p>
           <div className={styles.actions}>

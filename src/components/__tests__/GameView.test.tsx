@@ -253,7 +253,7 @@ describe('GameView reveal banner', () => {
       />,
     )
 
-    expect(screen.getByRole('dialog', { name: 'Choose how to proceed' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'What will you give up?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Lose Camera' }))
     expect(onDispatch).toHaveBeenCalledWith({
       type: 'resolveAdventureChoice',
@@ -303,10 +303,10 @@ describe('GameView reveal banner', () => {
   })
 
   it.each([
-    ['solitaireEscapeTie', 'Alice escaped with their life!', /ends in a tie/i],
-    ['solitaireVolcanoDefeat', 'The Lost World has been destroyed!', /volcano erupts/i],
-    ['solitaireExpeditionKilled', "Alice's expedition has been killed.", /no Tool available/i],
-    ['solitaireTurnLimitDefeat', 'The 40-turn limit has elapsed.', /time ran out/i],
+    ['solitaireEscapeTie', 'Alice escaped the eruption.', /counts as a tie/i],
+    ['solitaireVolcanoDefeat', 'The volcano destroyed the plateau.', /didn’t escape in time/i],
+    ['solitaireExpeditionKilled', "Alice's expedition has been killed.", /had none left/i],
+    ['solitaireTurnLimitDefeat', 'Time ran out.', /in 40 turns/i],
   ] as const)('renders the %s solitaire result', (gameOutcome, heading, summary) => {
     const finishedState = createInitialGameState({
       playerCount: 1,

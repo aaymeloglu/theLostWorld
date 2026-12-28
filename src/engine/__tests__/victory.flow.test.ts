@@ -66,7 +66,7 @@ describe('victory and escape flow', () => {
     expect(state.gameOver).toBe(false)
     expect(state.winnerId).toBeNull()
     expect(state.players[0].completedAdventures).toContain('I')
-    expect(state.gameLog.at(-1)).toContain('may retry')
+    expect(state.gameLog.at(-1)).toContain('Try again next turn')
 
     state = advanceTurn(state, { type: 'endTurn' })
     state = advanceTurn(state, { type: 'skipToAdventure' })
