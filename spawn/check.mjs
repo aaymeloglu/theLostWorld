@@ -51,6 +51,9 @@ for (const key of ['Clear', 'N', 'E', 'D', 'Done'])
   click(new RegExp('^' + key + '$'))
 assert.ok(buttons().some((b) => label(b) === 'Ned'))
 click(/start expedition/i)
+click(/^Back$/)
+assert.ok(buttons().some((b) => label(b) === 'Ned'))
+click(/start expedition/i)
 for (let i = 0; i < 8; i++) {
   const rows = all().filter((x) => x.class?.includes('ToolSelection_toolRow'))
   press(all(rows[i]).find((n) => n.press && n.text === '1'))
@@ -158,6 +161,7 @@ assert.match(label(grid.children[15]), /Battle Tyrannosaurus/)
 click(/^×$/)
 assert.ok(buttons().some(n=>label(n)==='Have Adventure'))
 console.log('Adventure stars and full chart passed')
+let hotseat
 for (const mode of ['hotseat', 'bot']) {
   save.data = []
   ;({ step } = await import(url + '?' + mode))
@@ -175,6 +179,8 @@ for (const mode of ['hotseat', 'bot']) {
     }
     click(/^Confirm$/)
   }
+  assert.equal(read().turnPhase, 'rollDice', 'Save immediately after setup')
+  if (mode === 'hotseat') hotseat = read()
   click(/^Roll Dice$/)
   step(0.5)
   step(0.5)
@@ -193,3 +199,152 @@ for (const mode of ['hotseat', 'bot']) {
   Math.random = rand
   console.log(mode, 'handoff passed')
 }
+
+// Reopen the compiled table with only the persisted bytes from the previous one.
+let reloadNumber = 0
+async function resume(state) {
+  if (state) {
+    const auto = JSON.stringify({ version: autosave.version, state })
+    save.data = Array.from(JSON.stringify({ 'lost-world-autosave': auto }), c => c.charCodeAt(0))
+  }
+  ;({ step } = await import(url + '?resume' + ++reloadNumber))
+  step(1 / 60)
+  click(/^Continue$/)
+}
+const hasButton = (text) => buttons().some(b => label(b) === text)
+const reachable = () => buttons().filter(b => b.class?.includes('boardHex reachable'))
+const hand = () => all().filter(n => n.class?.includes('CardInventoryPopover_cardName'))
+const banner = () => all().find(n => n.class?.includes('GameView_revealTitle'))
+const deal = (state, i, id) => {
+  state.players[i].experienceCards = [id]
+  state.experienceDeck = state.experienceDeck.filter(x => x !== id)
+}
+const handoff = structuredClone(hotseat)
+deal(handoff, 0, 'exp_01')
+deal(handoff, 1, 'exp_03')
+handoff.turnPhase = 'endTurn'
+await resume(handoff)
+click(/^Exp: /)
+assert.equal(hand().length, 1)
+click(/^End Turn$/)
+assert.equal(hand().length, 0)
+click(/^Exp: /)
+assert.equal(hand().length, 1)
+const field = structuredClone(hotseat)
+field.turnPhase = 'resolveTrackAction'
+field.currentDiceRoll = [2, 3]
+Object.assign(field.players[0], { pawnHexId: 'pinnacle', pawnInCamp: false, movementTrackPosition: 15 })
+await resume(field)
+click(/draw experience card/i)
+assert.ok(banner())
+press(reachable().find(n => label(n).includes('Pinnacle')))
+click(/^End Turn$/)
+assert.ok(!banner())
+console.log('Private cards and draw banners clear at handoff')
+
+const river = structuredClone(hotseat)
+deal(river, 0, 'exp_02')
+await resume(river)
+Math.random = () => 0.01
+click(/^Roll Dice$/)
+assert.deepEqual(read().pendingDecision, { kind: 'movement', dice: [1, 1] })
+click(/^Save Game$/)
+click(/^Save$/)
+;({ step } = await import(url + '?slot'))
+step(1 / 60)
+click(/^Load Game$/)
+click(/^Load$/)
+Math.random = () => 0.99
+assert.ok(!hasButton('Roll Dice'))
+click(/^Use Roll$/)
+assert.deepEqual(read().currentDiceRoll, [1, 1])
+assert.ok(!read().pendingDecision)
+Math.random = rand
+field.players[0].movementTrackPosition = 5
+await resume(field)
+press(reachable()[0])
+const peek = read().pendingDecision
+assert.equal(peek.kind, 'tree')
+click(/^Menu$/)
+click(/^Continue$/)
+assert.equal(reachable().length, 1)
+assert.deepEqual(read().pendingDecision, peek)
+click(/^Done Peeking$/)
+assert.ok(!read().pendingDecision)
+console.log('Manual load and Menu / Continue keep committed dice and tree peeks')
+
+field.turnPhase = 'resolveEvent'
+field.pendingEventResolution = { kind: 'peekUnexploredSites', cardId: 'evt_31', playerIndex: 0, count: 5 }
+await resume(field)
+for (let i = 1; i <= 5; i++) click(new RegExp('^' + i + '$'))
+click(/^Look at 5 sites$/)
+assert.equal(read().pendingDecision.hexIds.length, 5)
+await resume()
+assert.doesNotMatch(label(tree), /hex_-/)
+assert.match(label(tree), /Site 5 · /)
+click(/^Done$/)
+assert.ok(!read().pendingDecision)
+const lost = structuredClone(autosave.state)
+lost.turnPhase = 'resolveEvent'
+lost.players[0].pawnHexId = 'pinnacle'
+for (let directionDie = 1; directionDie <= 6; directionDie++) {
+  lost.pendingEventResolution = {
+    kind: 'forcedExpeditionMovement', cardId: 'evt_30', playerIndex: 0,
+    chooserIndex: 0, distance: 1, directionDie,
+  }
+  await resume(lost)
+  assert.equal(reachable().length, 1)
+  click(/^Move to highlighted hex$/)
+  assert.notEqual(read().pendingEventResolution?.cardId, 'evt_30')
+}
+console.log('Tallest Tree and all six Lost! directions passed')
+
+const battle = structuredClone(field)
+battle.pendingEventResolution = null
+battle.turnPhase = 'combat'
+battle.pendingCreatureAttack = { creatureId: 'stegosaurus', playerIndex: 0 }
+battle.combatSubPhase = 'weaponSelect'
+battle.combatCreatureDieRoll = 6
+battle.players[0].tools[0] = "rifle"
+battle.players[0].rifleAmmo = [5]
+await resume(battle)
+click(/^Rifle /)
+click(/^Roll 2 Dice$/)
+assert.equal(read().pendingDecision.kind, 'battle')
+await resume()
+assert.ok(!hasButton('Roll 2 Dice'))
+click(/^Resolve Battle$/)
+assert.ok(!read().pendingDecision)
+
+const duel = structuredClone(handoff)
+duel.turnPhase = 'combat'
+for (const p of duel.players) Object.assign(p, { pawnHexId: 'pinnacle', pawnInCamp: false })
+duel.pendingExpeditionCombat = {
+  attackerIndex: 0, defenderIndex: 1, subPhase: 'attackerWeapons', attackerWeapons: [], result: null,
+}
+await resume(duel)
+click(/^Exp: /)
+assert.equal(hand().length, 1)
+click(/^Fight Bare-Handed$/)
+assert.equal(hand().length, 0)
+click(/^Roll Battle Dice$/)
+assert.equal(read().pendingDecision.kind, 'duel')
+await resume()
+assert.ok(!hasButton('Roll Battle Dice'))
+click(/^Resolve Battle$/)
+assert.ok(!read().pendingDecision)
+
+const chase = structuredClone(hotseat)
+chase.turnPhase = 'chase'
+chase.chaseState = {
+  fleeingPlayerId: 0, pursuingCreatureId: 'tyrannosaurus',
+  expeditionPosition: 0, creaturePosition: -1,
+}
+await resume(chase)
+click(/^Roll to Flee$/)
+assert.equal(read().pendingDecision.kind, 'chase')
+await resume()
+assert.ok(!hasButton('Roll to Flee'))
+click(/^Resolve Chase Roll$/)
+assert.ok(!read().pendingDecision)
+console.log('Battle, defender handoff and chase reload passed')

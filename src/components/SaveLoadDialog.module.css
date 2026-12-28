@@ -5,7 +5,10 @@
 .dialog {
   composes: card from '../styles/common.module.css';
   composes: dialogFrame from '../styles/common.module.css';
-  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+  padding: 18px 22px;
   max-width: 600px;
   width: 90%;
 }
@@ -51,12 +54,15 @@
 }
 
 .slotsContainer {
+  overflow-y: auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .slotRow {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -67,6 +73,7 @@
 }
 
 .slotInfo {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -132,4 +139,18 @@
   border: 1px solid var(--color-danger-red);
   border-radius: 3px;
   cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .dialog { width: 96%; padding: 12px; }
+  .slotRow { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; }
+  .slotInfo { flex: none; }
+  .slotActions { justify-content: flex-end; margin: 0; }
+  .slotActions > button { min-height: 40px; }
+}
+@media (max-height: 500px) {
+  .dialog { padding: 8px 14px; max-height: 96vh; }
+  .divider { margin: 4px 0; }
+  .slotRow { padding: 5px 10px; }
+  .autoSaveSection { margin: 0; }
 }

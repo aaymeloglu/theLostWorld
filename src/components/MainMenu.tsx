@@ -36,9 +36,9 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
   return (
     <div className={styles.container}>
       <div className={styles.card}>
-        <div className={styles.ornamentTop}>--- * ---</div>
-
-        <h1 className={styles.title}>Dinosaurs of the Lost World</h1>
+        <h1 className={styles.title}>
+          <img className={styles.titleArt} src="/assets/spawn/title.webp" alt="The Lost World" />
+        </h1>
 
         <p className={styles.subtitle}>
           Escape the plateau with 25 victory points.
@@ -94,9 +94,8 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
           </div>
         )}
 
-        <div className={styles.ornamentBottom}>--- * ---</div>
         <p className={styles.credit}>
-          Unofficial adaptation of the 1987 Avalon Hill board game.
+          Unofficial adaptation of Dinosaurs of the Lost World (Avalon Hill, 1987).
           No affiliation with Avalon Hill or Hasbro.
         </p>
       </div>

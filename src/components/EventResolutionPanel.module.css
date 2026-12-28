@@ -40,36 +40,22 @@
   min-width: 0;
 }
 
-/*
- * Doubled selector: the composed `overlay` class centres, dims and blurs, and
- * must lose here regardless of stylesheet order.
- */
-.backdrop.boardTargetBackdrop {
+.moveBar {
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  padding: 64px 8px 8px;
-  pointer-events: none;
-  background: transparent;
-  backdrop-filter: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  flex-shrink: 0;
+  padding: 6px;
+  border-top: 2px solid var(--color-gold);
+  background: var(--color-parchment);
+  font-size: 16px;
 }
-
-/* Sits over the 250px right-hand column so every hex stays clickable. */
-.panel.dockedPanel {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  width: 234px;
-  max-height: calc(100vh - 80px);
-  padding: 16px;
-  pointer-events: auto;
-}
-
-.panel.dockedPanel h2 {
-  font-size: 22px;
-}
-
-.dockedPanel .rules {
-  font-size: 14px;
+.moveButton {
+  composes: btnVictorian from '../styles/common.module.css';
+  padding: 10px 15px;
+  font-size: 16px;
 }
 
 .panel h2 {
@@ -135,33 +121,6 @@
 .field select {
   padding: 6px 10px;
   font: inherit;
-}
-
-.siteList {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 6px 14px;
-  max-height: 260px;
-  padding: 10px;
-  overflow: auto;
-  background: var(--color-parchment-dark);
-}
-
-.siteList li {
-  list-style: none;
-}
-
-.siteList label {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-}
-
-.instruction {
-  padding: 14px;
-  font-weight: 700;
-  text-align: center;
-  border: 1px dashed var(--color-gold);
 }
 
 @media (max-width: 620px) {

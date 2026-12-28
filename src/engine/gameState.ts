@@ -214,6 +214,7 @@ export type PendingAdventureResolution =
 // --- Game State ---
 
 export interface GameState {
+  pendingDecision?: import('./decision').Decision
   players: PlayerState[]
   currentPlayerIndex: number
   turnPhase: TurnPhase

@@ -1,3 +1,4 @@
+import { advanceTurn } from '../turnMachine'
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   autoSave,
@@ -66,6 +67,29 @@ describe('Save/Load Engine', () => {
   })
 
   describe('loadAutoSave', () => {
+    it('restores the original roll and prevents replacement before it is used', () => {
+      const state = makeTestState()
+      const rolled = advanceTurn(state, { type: 'commitDecision', decision: { kind: 'movement', dice: [2, 5] } })
+      autoSave(rolled, storage)
+      const resumed = loadAutoSave(storage)!
+      expect(() => advanceTurn(resumed, {
+        type: 'commitDecision', decision: { kind: 'movement', dice: [6, 6] },
+      })).toThrow(/replace/)
+      const next = advanceTurn(resumed, { type: 'rollDice', diceRoll: [6, 6] })
+      expect(next.currentDiceRoll).toEqual([2, 5])
+      expect(next.pendingDecision).toBeUndefined()
+      expect(state.pendingDecision).toBeUndefined()
+    })
+
+    it('rejects impossible dice and choices from a different phase', () => {
+      const state = makeTestState({ pendingDecision: { kind: 'movement', dice: [0, 7] } })
+      autoSave(state, storage)
+      expect(loadAutoSave(storage)).toBeNull()
+      state.pendingDecision = { kind: 'tree', hexId: Object.keys(state.unexploredTileAssignments)[0] }
+      autoSave(state, storage)
+      expect(loadAutoSave(storage)).toBeNull()
+    })
+
     it('retrieves and deserializes state correctly', () => {
       const state = makeTestState({ turnNumber: 7 })
       autoSave(state, storage)

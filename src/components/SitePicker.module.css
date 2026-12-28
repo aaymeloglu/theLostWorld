@@ -1,0 +1,32 @@
+.panel {
+  composes: card from '../styles/common.module.css';
+  width: min(560px, 96vw);
+  padding: 14px;
+  max-height: 92vh;
+  overflow: auto;
+  text-align: center;
+  color: var(--color-dark-brown);
+}
+.title { font-family: var(--font-heading); font-size: 23px; margin: 0 0 6px; }
+.map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.55;
+  margin: 12px 0;
+}
+.cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 9.7%;
+  height: 14%;
+  padding: 0;
+  border: 0;
+  clip-path: polygon(50% 0,100% 20%,100% 80%,50% 100%,0 80%,0 20%);
+}
+.site, .selected { font-family: var(--font-heading); font-size: 16px; cursor: pointer; }
+.site { composes: cell; background: var(--color-jungle-green); color: var(--color-parchment-light); }
+.selected { composes: cell; background: var(--color-danger-red); color: var(--color-white); }
+.land { composes: cell; background: var(--color-parchment-dark); font-size: clamp(9px, 2.5vw, 13px); }
+.confirm { composes: btnVictorian from '../styles/common.module.css'; margin: 12px auto 0; padding: 12px 24px; font-size: 16px; }

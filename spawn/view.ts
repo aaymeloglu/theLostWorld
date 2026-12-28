@@ -243,6 +243,7 @@ type ElementProps = {
   placeholder?: string
   src?: string
   checked?: boolean
+  'data-selected'?: boolean
   disabled?: boolean
   type?: string
   ref?: { current: unknown }
@@ -341,6 +342,7 @@ function visit(v: unknown, path: string): Panel[] {
       }
     }
   }
+  if (p['data-selected']) style += 'background:#285538;color:#fff;border-color:#183322;'
   if (p.disabled) {
     style += 'opacity:0.48;'
     click = undefined
@@ -357,7 +359,7 @@ function visit(v: unknown, path: string): Panel[] {
     )
   }
   if (
-    /(mainArea|scroll|list|inventory|sidebar|journal|dialog|column|panel|content|menu_container|setup_container|selection_container)/i.test(
+    /(mainArea|revealBanner|ActionPanel_container|ExpeditionCombatPanel_container|scroll|slotsContainer|list|inventory|sidebar|journal|dialog|column|panel|content|menu_container|setup_container|selection_container)/i.test(
       out.class!,
     )
   )

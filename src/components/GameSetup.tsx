@@ -16,14 +16,16 @@ const COLOR_LABELS: Record<PlayerColor, string> = {
 }
 
 interface GameSetupProps {
+  initial?: GameSetupOptions | null
   onStart: (options: GameSetupOptions) => void
   onBack: () => void
 }
 
-export function GameSetup({ onStart, onBack }: GameSetupProps) {
-  const [playerCount, setPlayerCount] = useState(2)
-  const [names, setNames] = useState(['Explorer 1', 'Explorer 2', 'Explorer 3', 'Explorer 4'])
-  const [aiFlags, setAiFlags] = useState([false, true, true, true])
+export function GameSetup({ initial, onStart, onBack }: GameSetupProps) {
+  const [playerCount, setPlayerCount] = useState(initial?.playerCount ?? 2)
+  const [names, setNames] = useState(() => Array.from({ length: 4 }, (_, i) => initial?.playerNames?.[i] ?? `Explorer ${i + 1}`))
+  const [aiFlags, setAiFlags] = useState(() => Array.from({ length: 4 }, (_, i) =>
+    initial && i < initial.playerCount ? initial.aiPlayers.includes(i) : i !== 0))
 
   const handleNameChange = (index: number, name: string) => {
     setNames((prev) => {

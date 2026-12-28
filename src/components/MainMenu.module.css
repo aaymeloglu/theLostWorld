@@ -5,29 +5,24 @@
 .card {
   composes: card from '../styles/common.module.css';
   composes: ornateFrame from '../styles/common.module.css';
-  padding: 60px 80px;
-  max-width: 600px;
+  padding: 18px;
+  max-width: min(600px, max(410px, 68vh));
   width: 90%;
   text-align: center;
   position: relative;
 }
 
-.ornamentTop {
-  font-family: var(--font-heading);
-  color: var(--color-gold);
-  font-size: 18px;
-  margin-bottom: 16px;
-  letter-spacing: 8px;
+.title {
+  margin: 0 0 12px;
+  line-height: 1;
 }
 
-.title {
-  font-family: var(--font-heading);
-  font-size: 42px;
-  color: var(--color-dark-brown);
-  margin: 0 0 16px;
-  line-height: 1.2;
-  font-weight: 400;
-  text-shadow: 1px 1px 2px rgba(139, 105, 20, 0.2);
+.titleArt {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 4px;
 }
 
 .subtitle {
@@ -41,22 +36,22 @@
 .divider {
   composes: divider from '../styles/common.module.css';
   width: 60%;
-  margin: 32px auto;
+  margin: 14px auto;
 }
 
 .buttonGroup {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 9px;
   align-items: center;
 }
 
 .button {
   composes: btnVictorian from '../styles/common.module.css';
   font-size: 20px;
-  padding: 14px 48px;
+  padding: 10px 24px;
   letter-spacing: 2px;
-  width: 260px;
+  width: min(260px, 100%);
 }
 
 .buttonDisabled {
@@ -83,14 +78,6 @@
 .rulesButton:focus-visible {
   outline: 2px solid var(--color-jungle-green);
   outline-offset: 2px;
-}
-
-.ornamentBottom {
-  font-family: var(--font-heading);
-  color: var(--color-gold);
-  font-size: 18px;
-  margin-top: 32px;
-  letter-spacing: 8px;
 }
 
 .warningOverlay {
@@ -135,8 +122,26 @@
 }
 
 .credit {
-  margin: 16px 0 0;
+  margin: 8px 0 0;
   color: var(--color-gold);
   font-size: 13px;
   font-style: italic;
+}
+
+@media (max-height: 520px) and (min-width: 520px) {
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(180px, 1fr);
+    gap: 6px 16px;
+    align-items: center;
+    width: 98%;
+    max-width: min(800px, 206vh);
+    padding: 14px;
+  }
+  .title { margin: 0; grid-column: 1; grid-row: 1; }
+  .divider { display: none; }
+  .buttonGroup { grid-column: 2; grid-row: 1 / 3; gap: 6px; }
+  .button { font-size: 17px; padding: 7px 10px; }
+  .subtitle { font-size: 16px; grid-column: 1; grid-row: 2; }
+  .credit, .storageNotice { grid-column: 1 / 3; margin: 0; }
 }

@@ -3,6 +3,7 @@ import { getToolMarkerName, TOOLS, SELECTABLE_TOOLS, type ToolId } from '../engi
 import styles from './ToolSelection.module.css'
 
 interface ToolSelectionProps {
+  onBack: () => void
   playerName: string
   playerColor: string
   onConfirm: (picks: ToolId[]) => void
@@ -26,7 +27,7 @@ function getDisplayTools() {
 
 const DISPLAY_TOOLS = getDisplayTools()
 
-export function ToolSelection({ playerName, playerColor, onConfirm }: ToolSelectionProps) {
+export function ToolSelection({ onBack, playerName, playerColor, onConfirm }: ToolSelectionProps) {
   const [counts, setCounts] = useState<Partial<Record<ToolId, number>>>({})
   const displayTools = DISPLAY_TOOLS
 
@@ -55,9 +56,8 @@ export function ToolSelection({ playerName, playerColor, onConfirm }: ToolSelect
         <h2 className={styles.title}>
           Outfit Your Expedition
         </h2>
-        <p className={styles.subtitle}>
-          <span style={{ color: playerColor, fontWeight: 'bold' }}>{playerName}</span>
-          {', choose 8 tools (up to 2 of each).'}
+        <p className={styles.subtitle} style={{ borderLeftColor: playerColor }}>
+          {`${playerName}, choose 8 tools (up to 2 of each).`}
         </p>
 
         <div className={styles.toolGrid}>
@@ -85,6 +85,7 @@ export function ToolSelection({ playerName, playerColor, onConfirm }: ToolSelect
         </div>
 
         <div className={styles.footer}>
+          <button className={styles.backButton} onClick={onBack}>Back</button>
           <span className={`${styles.pickCount} ${isFull ? styles.pickCountFull : ''} ${isOver ? styles.pickCountOver : ''}`}>
             {totalPicks} / 8 tools
           </span>

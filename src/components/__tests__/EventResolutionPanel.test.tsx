@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { EventResolutionPanel } from '../EventResolutionPanel'
 import { createInitialGameState, type GameState } from '../../engine/gameState'
-import styles from '../EventResolutionPanel.module.css'
 
 function withPendingEvent(
   resolution: NonNullable<GameState['pendingEventResolution']>,
@@ -15,19 +14,25 @@ function withPendingEvent(
 }
 
 describe('EventResolutionPanel', () => {
-  it('docks the Lost! panel beside the board so hexes stay clickable', () => {
+  it('keeps Lost! in the action bar and offers the only legal destination', () => {
+    const state = withPendingEvent({
+      kind: 'forcedExpeditionMovement', cardId: 'evt_30', playerIndex: 0, distance: 1, chooserIndex: 0, directionDie: 1,
+    })
+    state.solitaire = true
+    const onResolve = vi.fn()
+    render(<EventResolutionPanel gameState={state} onResolve={onResolve} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Move to highlighted hex' }))
+    expect(onResolve).toHaveBeenCalledWith({ type: 'resolveForcedExpeditionMovement', targetHex: 'pinnacle' })
+  })
+
+  it('lets the chooser pick the destination when several are legal', () => {
     const state = withPendingEvent({
       kind: 'forcedExpeditionMovement', cardId: 'evt_30', playerIndex: 0, distance: 3, chooserIndex: 1,
     })
     render(<EventResolutionPanel gameState={state} onResolve={() => {}} />)
-
-    const dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveClass(styles.boardTargetBackdrop)
-    expect(dialog).not.toHaveAttribute('aria-modal', 'true')
-    expect(dialog.querySelector('section')).toHaveClass(styles.dockedPanel)
-    expect(screen.queryByRole('img')).toBeNull()
-    expect(screen.getByText("Expedition 2: move Expedition 1's expedition 3 hexes. Click a highlighted hex."))
-      .toBeInTheDocument()
+    expect(screen.getByText(/Expedition 2, move Expedition 1/)).toBeInTheDocument()
+    expect(screen.getByText('Choose a highlighted hex.')).toBeInTheDocument()
   })
 
   it('keeps ordinary events as a centred modal with card art', () => {
@@ -158,16 +163,16 @@ describe('Tallest Tree (evt_31)', () => {
     const onResolve = vi.fn()
     render(<EventResolutionPanel gameState={state} onResolve={onResolve} />)
 
-    // Ticking a site no longer names its tile, so tick/untick can't scan the board.
-    fireEvent.click(screen.getByRole('checkbox', { name: second }))
-    fireEvent.click(screen.getByRole('checkbox', { name: second }))
-    fireEvent.click(screen.getByRole('checkbox', { name: first }))
+    expect(screen.queryByText(/hex_/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Site 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Site 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Site 1' }))
     expect(screen.queryByText(/Apetown|Pit Trap/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Look at 1 site' }))
-    expect(screen.getByText(`${first} · Apetown`)).toBeInTheDocument()
+    expect(screen.getByText('Site 1 · Apetown')).toBeInTheDocument()
     expect(screen.queryByText(/Pit Trap/)).toBeNull()
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Site 1' })).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(onResolve).toHaveBeenCalledWith({ type: 'resolvePeekUnexploredSites', hexIds: [first] })

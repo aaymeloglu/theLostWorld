@@ -14,6 +14,7 @@ import {
 } from './gameState'
 import { toAllyType } from './allies'
 import { rollLostMovement } from './cards'
+import { validDecision } from './decision'
 import { getHex } from './hexMap'
 
 export const AUTOSAVE_KEY = 'lost-world-autosave'
@@ -382,7 +383,7 @@ function decodeState(value: unknown, version: number | null): LoadGameResult {
     : version === 2 || version === 3 || version === 4
       ? migrateVersionedState(value, version)
       : value
-  if (!isValidGameState(state)) {
+  if (!isValidGameState(state) || (state.pendingDecision !== undefined && !validDecision(state, state.pendingDecision))) {
     return { state: null, error: 'This save is corrupt or incompatible.' }
   }
   const withDefaults = { ...state, pendingToolLoss: state.pendingToolLoss ?? null }
