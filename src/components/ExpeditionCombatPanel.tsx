@@ -1,3 +1,4 @@
+import type { Decision } from '../engine/decision'
 import { useState } from 'react'
 import {
   getExpeditionCombatDiceCount,
@@ -21,6 +22,7 @@ interface PreparedExpeditionRolls {
 }
 
 interface ExpeditionCombatPanelProps {
+  onCommit?: (decision: Decision) => void
   gameState: GameState
   onSelectAttackerWeapons: (weapons: WeaponChoice[]) => void
   onResolveCombat: (
@@ -104,7 +106,9 @@ function WeaponDeclaration({
   )
 }
 
-function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }: {
+function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve, pending, onCommit }: {
+  pending?: Decision
+  onCommit?: (decision: Decision) => void
   attacker: PlayerState
   defender: PlayerState
   attackerWeapons: WeaponChoice[]
@@ -115,8 +119,9 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
     preparedRolls?: PreparedExpeditionRolls,
   ) => void
 }) {
-  const [defenderWeapons, setDefenderWeapons] = useState<WeaponChoice[]>([])
-  const [rolls, setRolls] = useState<PreparedExpeditionRolls | null>(null)
+  const saved = pending?.kind === 'duel' ? pending : null
+  const [defenderWeapons, setDefenderWeapons] = useState<WeaponChoice[]>(saved?.weapons ?? [])
+  const [rolls, setRolls] = useState<PreparedExpeditionRolls | null>(saved)
   const [attackerSpecial, setAttackerSpecial] = useState<ExperienceSpecialIntent | null>(null)
   const [defenderSpecial, setDefenderSpecial] = useState<ExperienceSpecialIntent | null>(null)
   const attackerDiceCount = getExpeditionCombatDiceCount(attackerWeapons)
@@ -180,10 +185,14 @@ function DefenderDeclaration({ attacker, defender, attackerWeapons, onResolve }:
       {!rolls ? (
         <button
           className={styles.actionButton}
-          onClick={() => setRolls({
-            attackerDice: Array.from({ length: attackerDiceCount }, () => rollSingleDie()),
-            defenderDice: Array.from({ length: defenderDiceCount }, () => rollSingleDie()),
-          })}
+          onClick={() => {
+            const dice = {
+              attackerDice: Array.from({ length: attackerDiceCount }, () => rollSingleDie()),
+              defenderDice: Array.from({ length: defenderDiceCount }, () => rollSingleDie()),
+            }
+            onCommit?.({ kind: 'duel', weapons: defenderWeapons, ...dice })
+            setRolls(dice)
+          }}
         >
           Roll Battle Dice
         </button>
@@ -237,6 +246,7 @@ function lootLabel(choice: ExpeditionCombatLootChoice, loser: PlayerState): stri
 }
 
 export function ExpeditionCombatPanel({
+  onCommit,
   gameState,
   onSelectAttackerWeapons,
   onResolveCombat,
@@ -278,6 +288,8 @@ export function ExpeditionCombatPanel({
     return (
       <section className={styles.container} aria-label="Expedition combat">
         <DefenderDeclaration
+          pending={gameState.pendingDecision}
+          onCommit={onCommit}
           key={`defender-${defender.id}`}
           attacker={attacker}
           defender={defender}

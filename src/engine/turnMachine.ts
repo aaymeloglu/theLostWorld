@@ -5,6 +5,7 @@
  * it returns a new GameState. It never mutates the input.
  */
 
+import { validDecision, type Decision } from './decision'
 import type { GameState, TurnPhase } from './gameState'
 import {
   completeAdventure,
@@ -75,6 +76,7 @@ import {
 // --- TurnAction discriminated union ---
 
 export type TurnAction =
+  | { type: 'commitDecision'; decision: Decision }
   | { type: 'rollDice'; diceRoll: [number, number]; experienceSpecial?: ExperienceSpecialPlay }
   | {
     type: 'moveOnTrack'
@@ -128,6 +130,7 @@ export type TurnAction =
 
 /** Map from action type to the phase(s) it is valid in. */
 const VALID_PHASES: Record<TurnAction['type'], TurnPhase[]> = {
+  commitDecision: ['rollDice', 'resolveTrackAction', 'resolveEvent', 'combat', 'chase'],
   rollDice: ['rollDice'],
   moveOnTrack: ['moveOnTrack'],
   resolveTrackAction: ['resolveTrackAction'],
@@ -192,6 +195,38 @@ function assertDieFace(value: number, label: string): void {
   }
 }
 
+// Only the player’s remaining choice (e.g. which die to reroll) can change.
+function applyDecision(d: Decision, action: TurnAction): Exclude<TurnAction, { type: 'commitDecision' }> {
+  switch (d.kind) {
+    case 'movement':
+      if (action.type === 'rollDice') return { ...action, diceRoll: d.dice }
+      break
+    case 'tree':
+      if (action.type === 'resolveTrackAction') return { type: 'resolveTrackAction' }
+      break
+    case 'sites':
+      if (action.type === 'resolveEvent') {
+        return { type: 'resolveEvent', action: { type: 'resolvePeekUnexploredSites', hexIds: d.hexIds } }
+      }
+      break
+    case 'battle':
+      if (action.type === 'resolveCombat') {
+        return { ...action, weaponChoices: d.weapons, expeditionDieRolls: d.dice }
+      }
+      break
+    case 'duel':
+      if (action.type === 'resolveExpeditionCombat') {
+        return { ...action, defenderWeapons: d.weapons, attackerDice: d.attackerDice, defenderDice: d.defenderDice }
+      }
+      break
+    case 'chase':
+      if (action.type === 'advanceChase') {
+        return { ...action, expeditionDieRoll: d.expeditionDieRoll, creatureDieRoll: d.creatureDieRoll }
+      }
+  }
+  throw new Error('Finish the current choice first.')
+}
+
 // --- Core turn advancement ---
 
 export function advanceTurn(
@@ -202,6 +237,14 @@ export function advanceTurn(
   if (state.gameOver) {
     throw new Error('Cannot advance a game that is already over.')
   }
+  if (action.type === 'commitDecision') {
+    validateAction(state.turnPhase, action)
+    if (state.pendingDecision || !validDecision(state, action.decision)) {
+      throw new Error('Cannot replace a revealed choice or roll.')
+    }
+    return { ...state, pendingDecision: structuredClone(action.decision), cardNotification: null }
+  }
+  if (state.pendingDecision) action = applyDecision(state.pendingDecision, action)
   if (state.pendingEventResolution && action.type !== 'resolveEvent') {
     throw new Error('The pending Event Card must be resolved before taking another action.')
   }
@@ -226,6 +269,7 @@ export function advanceTurn(
   }
 
   const next = structuredClone(state)
+  delete next.pendingDecision
   // Notifications describe only draws performed by this action. Clearing the
   // previous one prevents unrelated later actions from replaying its banner.
   next.cardNotification = null

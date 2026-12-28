@@ -8,19 +8,20 @@ import {
   type PendingEventResolutionAction,
 } from '../engine/cards'
 import { CREATURES } from '../engine/creatures'
-import { getTileById } from '../engine/tiles'
+import type { Decision } from '../engine/decision'
+import { getLostDestinations } from '../engine/hexMovement'
+import { SitePicker } from './SitePicker'
 import { getToolMarkerName, groupToolLots, SELECTABLE_TOOLS, type ToolId } from '../engine/tools'
 import styles from './EventResolutionPanel.module.css'
 
 interface EventResolutionPanelProps {
+  onCommit?: (decision: Decision) => void
   gameState: GameState
   onResolve: (action: PendingEventResolutionAction) => void
 }
 
-export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPanelProps) {
+export function EventResolutionPanel({ gameState, onResolve, onCommit }: EventResolutionPanelProps) {
   const resolution = gameState.pendingEventResolution
-  const [selectedHexes, setSelectedHexes] = useState<string[]>([])
-  const [sitesRevealed, setSitesRevealed] = useState(false)
   const [rifleChoice, setRifleChoice] = useState<number | null>(null)
   const [lostToolChoice, setLostToolChoice] = useState<ToolId | null>(null)
 
@@ -51,6 +52,35 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
   const lostToolId = lostToolChoice !== null && player.tools.includes(lostToolChoice)
     ? lostToolChoice
     : player.tools[0] as ToolId | undefined
+
+  if (resolution.kind === 'forcedExpeditionMovement') {
+    const destinations = getLostDestinations(gameState)
+    const distance = resolution.distance ?? 0
+    const hexes = `${distance} ${distance === 1 ? 'hex' : 'hexes'}`
+    const chooser = gameState.players[resolution.chooserIndex ?? resolution.playerIndex]
+    return (
+      <section className={styles.moveBar} aria-label="Lost!">
+        <span>{chooser === player
+          ? `Lost! Your expedition wanders ${hexes}.`
+          : `Lost! ${chooser.name}, move ${player.name} ${hexes}.`}</span>
+        {destinations.length === 1 ? (
+          <button className={styles.moveButton} onClick={() => onResolve({
+            type: 'resolveForcedExpeditionMovement', targetHex: destinations[0],
+          })}>Move to highlighted hex</button>
+        ) : <span>Choose a highlighted hex.</span>}
+      </section>
+    )
+  }
+
+  if (resolution.kind === 'peekUnexploredSites') {
+    return (
+      <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label={card.name}>
+        <SitePicker state={gameState}
+          onReveal={hexIds => onCommit?.({ kind: 'sites', hexIds })}
+          onDone={hexIds => onResolve({ type: 'resolvePeekUnexploredSites', hexIds })} />
+      </div>
+    )
+  }
 
   const renderChoices = () => {
     switch (resolution.kind) {
@@ -158,73 +188,6 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
             Roll the die
           </button>
         )
-
-      case 'forcedExpeditionMovement': {
-        const distance = resolution.distance ?? 0
-        const hexes = `${distance} ${distance === 1 ? 'hex' : 'hexes'}`
-        if (gameState.solitaire || resolution.chooserIndex === resolution.playerIndex) {
-          return (
-            <p className={styles.instruction}>
-              Your expedition wanders {hexes}. Click the highlighted hex to move it there.
-            </p>
-          )
-        }
-        const chooser = gameState.players[resolution.chooserIndex ?? resolution.playerIndex]
-        return (
-          <p className={styles.instruction}>
-            {chooser.name}: move {player.name}'s expedition {hexes}. Click a highlighted hex.
-          </p>
-        )
-      }
-
-      case 'peekUnexploredSites': {
-        // Choose first, then look: once the tiles are shown the choice is
-        // locked, so unticking and re-ticking can't reveal more than five.
-        const unexploredHexIds = Object.keys(gameState.unexploredTileAssignments)
-        if (sitesRevealed) {
-          return (
-            <div className={styles.choices}>
-              <p>You see (keep these to yourself):</p>
-              <ul className={styles.siteList}>
-                {selectedHexes.map((hexId) => (
-                  <li key={hexId}>
-                    {hexId} · {getTileById(gameState.unexploredTileAssignments[hexId]).name}
-                  </li>
-                ))}
-              </ul>
-              <button onClick={() => onResolve({ type: 'resolvePeekUnexploredSites', hexIds: selectedHexes })}>
-                Done
-              </button>
-            </div>
-          )
-        }
-        return (
-          <div className={styles.choices}>
-            <p>Choose up to five sites to look at. Once you look, the choice is final.</p>
-            <div className={styles.siteList}>
-              {unexploredHexIds.map((hexId) => {
-                const selected = selectedHexes.includes(hexId)
-                return (
-                  <label key={hexId}>
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      disabled={!selected && selectedHexes.length >= 5}
-                      onChange={() => setSelectedHexes((current) =>
-                        selected ? current.filter((id) => id !== hexId) : [...current, hexId],
-                      )}
-                    />
-                    {hexId}
-                  </label>
-                )
-              })}
-            </div>
-            <button onClick={() => setSitesRevealed(true)}>
-              {selectedHexes.length === 0 ? 'Look at none' : `Look at ${selectedHexes.length} ${selectedHexes.length === 1 ? 'site' : 'sites'}`}
-            </button>
-          </div>
-        )
-      }
 
       case 'interveneInAllyBattle': {
         const alliedIndians = player.allies.includes('indianAlly')
@@ -425,25 +388,10 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
     }
   }
 
-  // Board-target events are resolved by clicking a hex, so the panel docks over
-  // the right-hand column instead of covering the map.
-  const targetsBoard = resolution.kind === 'forcedExpeditionMovement'
-
   return (
-    <div
-      className={`${styles.backdrop} ${targetsBoard ? styles.boardTargetBackdrop : ''}`}
-      role="dialog"
-      aria-modal={!targetsBoard}
-      aria-labelledby="event-title"
-    >
-      <section className={`${styles.panel} ${targetsBoard ? styles.dockedPanel : ''}`}>
-        {!targetsBoard && (
-          <img
-            className={styles.cardArt}
-            src={`/assets/cards/event/${card.id}.webp`}
-            alt={`${card.name} card artwork`}
-          />
-        )}
+    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="event-title">
+      <section className={styles.panel}>
+        <img className={styles.cardArt} src={`/assets/cards/event/${card.id}.webp`} alt={card.name} />
         <div className={styles.eventBody}>
           <span className={styles.eyebrow}>Immediate Event Card</span>
           <h2 id="event-title">{card.name}</h2>

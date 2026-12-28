@@ -14,6 +14,7 @@ import {
   getLostDestinations,
 } from '../engine/hexMovement'
 import { getSquare } from '../engine/board'
+import { getInteractionPlayerIndex } from '../engine/interaction'
 import { autoSave, saveToSlot, hasSaveData } from '../engine/saveLoad'
 import { getTileById } from '../engine/tiles'
 import {
@@ -82,7 +83,7 @@ export interface GameController {
   dismissChaseResult: () => void
   loadGame: (state: GameState) => void
   /** Leave the current game; it stays in the auto-save. */
-  exitGame: () => void
+  exitGame: () => boolean
   /** Changes whenever a game is started, loaded, or left. */
   sessionId: number
   saveGame: (slot: number, name?: string) => void
@@ -145,15 +146,6 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
     setGameState(state)
   }, [ai])
 
-  const startGame = useCallback((options: GameSetupOptions) => {
-    const state = createInitialGameState(options)
-    state.gameLog.push('The expedition begins! Welcome to the Lost World.')
-    resetSession(state)
-  }, [resetSession])
-
-  /** Leave the current game (e.g. Back to Menu); it stays in the auto-save. */
-  const exitGame = useCallback(() => resetSession(null), [resetSession])
-
   const showRulesError = useCallback((
     description: string,
     title = 'Action failed',
@@ -191,12 +183,35 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
     }
   }, [showRulesError])
 
+  const startGame = useCallback((options: GameSetupOptions) => {
+    const state = createInitialGameState(options)
+    state.gameLog.push('The expedition begins! Welcome to the Lost World.')
+    resetSession(state)
+    reportAutoSave(autoSave(state))
+  }, [resetSession, reportAutoSave])
+
+  /** Leave the current game (e.g. Back to Menu); it stays in the auto-save. */
+  const exitGame = useCallback(() => {
+    if (gameState && !gameState.gameOver && !autoSave(gameState)) {
+      showRulesError('Could not save. Your game is still open.', 'Save failed')
+      return false
+    }
+    resetSession(null)
+    return true
+  }, [gameState, resetSession, showRulesError])
+
   const dispatch = useCallback((action: TurnAction, logLines?: string[]) => {
     setGameState((prev) => {
       if (!prev || prev.gameOver) return prev
       try {
         const next = advanceTurn(prev, action)
         if (logLines?.length) next.gameLog = [...next.gameLog, ...logLines]
+
+        if (getInteractionPlayerIndex(prev) !== getInteractionPlayerIndex(next)) {
+          if (revealEventTimer.current !== null) window.clearTimeout(revealEventTimer.current)
+          revealEventTimer.current = null
+          setRevealEvent(null)
+        }
 
         // Show a banner for every card draw, including draws from Adventure
         // frames and landmarks as well as Movement Track actions.
@@ -216,7 +231,7 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
           // computer seat's draw is announced without showing the card.
           const drawer = next.players[notif.playerIndex]
           const faceDown = notif.cardType === 'experience' || (notif.cardType === 'event' && !notif.immediate)
-          const event: RevealEvent = drawer?.isAI && faceDown
+          const event: RevealEvent = faceDown && (drawer?.isAI || notif.playerIndex !== getInteractionPlayerIndex(next))
             ? {
               id: revealEventId.current,
               title: `${drawer.name} draws a card`,
@@ -544,7 +559,9 @@ export function useGameController(options: GameControllerOptions = {}): GameCont
       if (!player.pawnInCamp) {
         const square = getSquare(player.movementTrackPosition)
         if (square.type === 'climbTree') {
-          validHexMoves = getHexesWithUnexploredTiles(gameState)
+          validHexMoves = gameState.pendingDecision?.kind === 'tree'
+            ? [gameState.pendingDecision.hexId]
+            : getHexesWithUnexploredTiles(gameState)
         } else if (square.type === 'moveCreature') {
           validHexMoves = Object.values(gameState.creaturePositions).filter(
             (hexId) => hexId !== '',

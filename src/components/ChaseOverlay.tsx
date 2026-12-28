@@ -1,3 +1,4 @@
+import type { Decision } from '../engine/decision'
 import { useState } from 'react'
 import { CREATURES, type CreatureId } from '../engine/creatures'
 import type { ChaseState, PlayerState } from '../engine/gameState'
@@ -18,6 +19,8 @@ import { rollSingleDie } from '../engine/dice'
 const SPACES = Array.from({ length: CHASE_TRACK_LENGTH + 1 }, (_, i) => i)
 
 interface ChaseOverlayProps {
+  pending?: Decision
+  onCommit?: (decision: Decision) => void
   chaseState: ChaseState | null
   chaseResult: ChaseResult | null
   fleeingPlayer: PlayerState | null
@@ -32,6 +35,7 @@ interface ChaseOverlayProps {
 }
 
 export function ChaseOverlay({
+  pending, onCommit,
   chaseState,
   chaseResult,
   fleeingPlayer,
@@ -43,7 +47,7 @@ export function ChaseOverlay({
   const [rolls, setRolls] = useState<{
     expeditionDieRoll: number
     creatureDieRoll: number
-  } | null>(null)
+  } | null>(pending?.kind === 'chase' ? pending : null)
   const [selected, setSelected] = useState<ExperienceSpecialIntent | null>(null)
   if (chaseResult) {
     const creature = CREATURES[chaseResult.creatureId as CreatureId]
@@ -146,10 +150,12 @@ export function ChaseOverlay({
             className={styles.actionButton}
             onClick={() => {
               if (!rolls) {
-                setRolls({
+                const dice = {
                   expeditionDieRoll: rollSingleDie(),
                   creatureDieRoll: rollSingleDie(),
-                })
+                }
+                onCommit?.({ kind: 'chase', ...dice })
+                setRolls(dice)
                 return
               }
               onRollChaseDice(selected ?? undefined, rolls)

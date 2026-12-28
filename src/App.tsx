@@ -34,6 +34,7 @@ function App() {
   const [currentSelectingPlayer, setCurrentSelectingPlayer] = useState(0)
 
   const handleNewGame = () => {
+    setPendingSetup(null)
     setView('setup')
   }
 
@@ -84,8 +85,7 @@ function App() {
   }
 
   const handleBackToMenu = () => {
-    exitGame()
-    setView('menu')
+    if (exitGame()) setView('menu')
   }
 
   switch (view) {
@@ -102,7 +102,7 @@ function App() {
       )
 
     case 'setup':
-      return <GameSetup onStart={handleStartGame} onBack={handleBackToMenu} />
+      return <GameSetup initial={pendingSetup} onStart={handleStartGame} onBack={handleBackToMenu} />
 
     case 'toolSelection': {
       if (!pendingSetup) {
@@ -114,6 +114,7 @@ function App() {
       return (
         <ToolSelection
           key={currentSelectingPlayer}
+          onBack={() => setView('setup')}
           playerName={playerName}
           playerColor={playerColor}
           onConfirm={handleToolConfirm}

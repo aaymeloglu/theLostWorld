@@ -6,6 +6,8 @@ import { useState, useCallback, useEffect } from 'react'
 import type { GameState } from '../engine/gameState'
 import type { TurnAction } from '../engine/turnMachine'
 import type { RevealEvent, ChaseResult } from '../hooks/useGameController'
+import type { Decision } from '../engine/decision'
+import { getTileById } from '../engine/tiles'
 import { getSquare } from '../engine/board'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import { PlayerPanel } from './PlayerPanel'
@@ -106,11 +108,17 @@ export function GameView({
   aiThinking = false,
 }: GameViewProps) {
   const [showSaveLoad, setShowSaveLoad] = useState<'save' | 'load' | null>(null)
-  const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(null)
+  const pending = gameState.pendingDecision
+  const commit = (decision: Decision) => onDispatch({ type: 'commitDecision', decision })
+  const [climbTreePeek, setClimbTreePeek] = useState<ClimbTreePeek | null>(() => {
+    if (pending?.kind !== 'tree') return null
+    const tile = getTileById(gameState.unexploredTileAssignments[pending.hexId])
+    return { hexId: pending.hexId, tileName: tile.name, tileType: tile.type }
+  })
   const [moveCreatureSelection, setMoveCreatureSelection] = useState<MoveCreatureSelection | null>(null)
   const [creatureChoices, setCreatureChoices] = useState<{ hexId: string; creatureIds: string[] } | null>(null)
   const [tradePartnerIndex, setTradePartnerIndex] = useState<number | null>(null)
-  const [movementDiceShown, setMovementDiceShown] = useState(false)
+  const [movementDiceShown, setMovementDiceShown] = useState(pending?.kind === 'movement')
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
   const playerColor = PLAYER_COLOR_MAP[currentPlayer.color]
   const activeAdventureId = currentPlayer.currentAdventure
@@ -245,6 +253,7 @@ export function GameView({
         onDispatch({ type: 'moveOnPlateau', targetHex: action.targetHex })
         return
       case 'setClimbTreePeek':
+        onDispatch({ type: 'commitDecision', decision: { kind: 'tree', hexId } })
         setClimbTreePeek(action.peek)
         return
       case 'setMoveCreatureSelection':
@@ -351,6 +360,7 @@ export function GameView({
         </span>
         <div className={styles.topBarRight}>
           <span className={styles.phaseInfo}>{formatPhase(gameState.turnPhase)}</span>
+          <button className={styles.saveLoadButton} onClick={onBackToMenu}>Menu</button>
           <RulesGuide className={styles.saveLoadButton} />
           <button
             className={styles.saveLoadButton}
@@ -424,11 +434,12 @@ export function GameView({
         )}
         {/* Left panel: player info */}
         <PlayerPanel
+          key={interactionPlayerIndex}
           players={gameState.players}
           currentPlayerIndex={viewerIndex}
           canInspectCards={viewerIsHuman}
           canPlayEventCard={(cardId) =>
-            canPlayEventCardNow(gameState, viewerIndex, cardId)}
+            !pending && canPlayEventCardNow(gameState, viewerIndex, cardId)}
           onPlayEventCard={isAITurn ? undefined : (cardId) => onDispatch({
             type: 'playEventCard',
             cardId,
@@ -467,6 +478,7 @@ export function GameView({
       ) : gameState.pendingExpeditionCombat ? (
         <ExpeditionCombatPanel
           gameState={gameState}
+          onCommit={commit}
           onSelectAttackerWeapons={(weaponChoices) =>
             onDispatch({
               type: 'selectExpeditionAttackerWeapons',
@@ -485,7 +497,9 @@ export function GameView({
             onDispatch({ type: 'respondToTrade', accept, experienceCardIds })}
           onWithdraw={() => onDispatch({ type: 'cancelTrade' })}
         />
-      ) : <ActionPanel
+      ) : gameState.turnPhase === 'resolveEvent' && !isAITurn ? null : <ActionPanel
+        pending={pending}
+        onCommit={commit}
         phase={gameState.turnPhase}
         onRollDice={onRollDice}
         onResolveTrackAction={handleResolveTrackAction}
@@ -537,6 +551,8 @@ export function GameView({
 
       {!isAITurn && ((gameState.turnPhase === 'chase' && gameState.chaseState) || chaseResult) && (
         <ChaseOverlay
+          pending={pending}
+          onCommit={commit}
           chaseState={gameState.turnPhase === 'chase' ? gameState.chaseState : null}
           chaseResult={chaseResult}
           fleeingPlayer={gameState.chaseState
@@ -579,6 +595,7 @@ export function GameView({
         <EventResolutionPanel
           key={gameState.pendingEventResolution.cardId}
           gameState={gameState}
+          onCommit={commit}
           onResolve={(action) => onDispatch({ type: 'resolveEvent', action })}
         />
       )}

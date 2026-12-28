@@ -2,6 +2,7 @@
  * Phase-aware action buttons panel at the bottom of the game view.
  */
 
+import type { Decision } from '../engine/decision'
 import { useEffect, useRef, useState } from 'react'
 import type { GameState, TurnPhase, PlayerState } from '../engine/gameState'
 import type { MovementTrackSquareType } from '../engine/board'
@@ -34,7 +35,12 @@ const SQUARE_TYPE_LABELS: Record<MovementTrackSquareType, string> = {
   start: 'Start',
 }
 
-interface ActionPanelProps {
+interface RollProps {
+  pending?: Decision
+  onCommit?: (decision: Decision) => void
+}
+
+interface ActionPanelProps extends RollProps {
   phase: TurnPhase
   onRollDice: (
     experienceSpecial?: ExperienceSpecialIntent,
@@ -87,7 +93,7 @@ function creatureName(id: string): string {
   return CREATURES[id as CreatureId]?.name ?? id
 }
 
-function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, onFight }: {
+function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, onFight, pending, onCommit }: RollProps & {
   creature: Creature
   creatureDieRoll: number
   isHome: boolean
@@ -98,10 +104,14 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
     preparedRolls?: number[],
   ) => void
 }) {
-  const [selectedWeapons, setSelectedWeapons] = useState<WeaponChoice[]>([])
+  const [selectedWeapons, setSelectedWeapons] = useState<WeaponChoice[]>(
+    pending?.kind === 'battle' ? pending.weapons : [],
+  )
   const [selectedExperienceSpecial, setSelectedExperienceSpecial] =
     useState<ExperienceSpecialIntent | null>(null)
-  const [expeditionDieRolls, setExpeditionDieRolls] = useState<number[] | null>(null)
+  const [expeditionDieRolls, setExpeditionDieRolls] = useState<number[] | null>(
+    pending?.kind === 'battle' ? pending.dice : null,
+  )
 
   const creatureBase = calculateCreatureStrength(creature, 0, isHome)
   const creatureTotal = calculateCreatureStrength(creature, creatureDieRoll, isHome)
@@ -193,7 +203,9 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
           if (isGasBombSelected) {
             onFight(selectedWeapons)
           } else if (!expeditionDieRolls) {
-            setExpeditionDieRolls(Array.from({ length: totalDice }, () => rollSingleDie()))
+            const dice = Array.from({ length: totalDice }, () => rollSingleDie())
+            onCommit?.({ kind: 'battle', dice, weapons: selectedWeapons })
+            setExpeditionDieRolls(dice)
           } else {
             onFight(selectedWeapons, selectedExperienceSpecial ?? undefined, expeditionDieRolls)
           }
@@ -214,7 +226,7 @@ function CombatWeaponSelect({ creature, creatureDieRoll, isHome, currentPlayer, 
   )
 }
 
-function MovementRoll({ player, onRoll, onDiceShownChange }: {
+function MovementRoll({ player, onRoll, onDiceShownChange, pending, onCommit }: RollProps & {
   player?: PlayerState
   onRoll: (
     experienceSpecial?: ExperienceSpecialIntent,
@@ -222,7 +234,9 @@ function MovementRoll({ player, onRoll, onDiceShownChange }: {
   ) => void
   onDiceShownChange?: (shown: boolean) => void
 }) {
-  const [dice, setDice] = useState<[number, number] | null>(null)
+  const [dice, setDice] = useState<[number, number] | null>(
+    pending?.kind === 'movement' ? pending.dice : null,
+  )
   const [selected, setSelected] = useState<ExperienceSpecialIntent | null>(null)
   // Once the roll is on screen the player has committed to moving (§4), so the
   // parent withdraws "Have Adventure" until this roll is used.
@@ -244,6 +258,7 @@ function MovementRoll({ player, onRoll, onDiceShownChange }: {
             onRoll(undefined, roll)
             return
           }
+          onCommit?.({ kind: 'movement', dice: roll })
           setDice(roll)
           onDiceShownChange?.(true)
         }}
@@ -276,6 +291,7 @@ function MovementRoll({ player, onRoll, onDiceShownChange }: {
 }
 
 export function ActionPanel({
+  pending, onCommit,
   phase,
   onRollDice,
   onResolveTrackAction,
@@ -324,6 +340,8 @@ export function ActionPanel({
       case 'rollDice':
         return (
           <MovementRoll
+            pending={pending}
+            onCommit={onCommit}
             player={currentPlayer}
             onRoll={onRollDice}
             onDiceShownChange={onMovementDiceShownChange}
@@ -534,6 +552,8 @@ export function ActionPanel({
         if (combatSubPhase === 'weaponSelect' && currentPlayer && onFightCombat) {
           return (
             <CombatWeaponSelect
+              pending={pending}
+              onCommit={onCommit}
               key={pendingCreatureAttack.creatureId}
               creature={creature}
               creatureDieRoll={combatCreatureDieRoll ?? 0}

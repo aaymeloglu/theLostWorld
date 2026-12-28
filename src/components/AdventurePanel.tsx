@@ -119,7 +119,7 @@ export function AdventurePanel({
           </>
         ) : isActive ? (
           <>
-            <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>
+            {frameNumber > 0 && <div className={styles.frameMeta}>{`Frame ${frameNumber}`}</div>}
             <p className={styles.description}>{description}</p>
             {moveRequirement && (
               <p className={styles.requirement} role="status">

@@ -443,3 +443,87 @@
 .RulesGuide_content .td {
   padding: 6px 4px;
 }
+
+/* Keep the board and the action buttons in separate regions on short phones. */
+.expeditionBoard { overflow: hidden; }
+.ActionPanel_container, .EventResolutionPanel_moveBar {
+  position: relative;
+  z-index: 12;
+}
+.GameView_topBarRight { flex-wrap: wrap; }
+.SaveLoadDialog_dialog { overflow: hidden; }
+.SaveLoadDialog_slotsContainer { flex: 0 1 auto; }
+.SaveLoadDialog_header, .SaveLoadDialog_autoSaveSection { flex-shrink: 0; }
+.SitePicker_panel .p { margin: 4px 0; }
+@media (max-width: 620px) {
+  .EventResolutionPanel_backdrop { padding: 6px; }
+  .GameView_topBar { padding: 5px 7px; }
+  .GameView_saveLoadButton { min-height: 34px; letter-spacing: 0; }
+  .GameView_phaseInfo { font-size: 12px; }
+  .SaveLoadDialog_slotActions .button { min-height: 40px; }
+  .AdventurePanel_header { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .AdventurePanel_title { font-size: 23px; }
+}
+@media (max-height: 520px) and (min-width: 520px) {
+  .GameView_mainArea {
+    display: flex;
+    overflow: hidden;
+  }
+  .common_panel {
+    width: 21vw;
+    min-width: 0;
+    max-height: 100%;
+    padding: 6px;
+  }
+  .expeditionBoard {
+    order: 0;
+    min-height: 0;
+    --track-size: min(0.75vw, 1.8vh);
+    --site-size: 1.45vh;
+    --board-limit: min(100%, 155cqh);
+  }
+  .mapWell { container-type: size; inset: 4px; }
+  .boardFrame { inset: 4px; }
+  .GameView_topBar { padding: 3px 10px; gap: 4px; }
+  .GameView_topBarRight { gap: 4px; }
+  .GameView_saveLoadButton { padding: 5px 8px; }
+  .ActionPanel_container { max-height: 40vh; padding: 4px; gap: 4px; }
+  .ActionPanel_combatPanel { gap: 3px; }
+  .ActionPanel_actionButton { padding: 6px 18px; }
+  .AdventurePanel_panel {
+    width: min(94%, 610px);
+    max-height: 96%;
+    top: 2%;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .AdventurePanel_header { flex-direction: row; gap: 6px; }
+  .AdventurePanel_headerLeft { flex-direction: row; align-items: center; gap: 8px; }
+  .AdventurePanel_title { font-size: 20px; }
+  .AdventurePanel_body { gap: 6px; }
+  .AdventurePanel_artBanner { height: 21vh; }
+  .AdventurePanel_primaryButton { padding: 7px 16px; }
+  .GameView_revealBanner { max-height: 16vh; padding: 3px 8px; }
+  .GameView_revealImage { height: 13vh; }
+}
+
+.EventResolutionPanel_choices .button, .EventResolutionPanel_choiceGrid .button,
+.EventResolutionPanel_eventBody > .button {
+  padding: 10px;
+  background: var(--color-dark-brown);
+  color: var(--color-parchment-light);
+  border-radius: 4px;
+}
+.ExpeditionCombatPanel_container {
+  flex-shrink: 0;
+  max-height: 46vh;
+  overflow: auto;
+}
+@media (max-height: 520px) {
+  .GameView_revealBanner { overflow: auto; }
+  .EventResolutionPanel_panel { padding: 12px; grid-template-columns: 26% minmax(0, 1fr); gap: 12px; }
+  .SitePicker_panel { width: min(96vw, 104vh); padding: 8px; }
+  .SitePicker_map { margin: 4px auto; }
+  .SitePicker_title { font-size: 19px; margin: 0; }
+  .SitePicker_confirm { margin: 4px auto 0; padding: 8px 18px; }
+}
