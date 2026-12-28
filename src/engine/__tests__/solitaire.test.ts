@@ -353,7 +353,7 @@ describe('applySolitaireTurnLoss', () => {
     const state = makeSolitaireState({ turnNumber: 10 })
 
     const result = applySolitaireTurnLoss(state)
-    expect(result.gameLog.some((l) => l.includes('turn counter advanced'))).toBe(true)
+    expect(result.gameLog.some((l) => l.includes('You lose a turn.'))).toBe(true)
   })
 
   it('does not modify state in non-solitaire mode', () => {

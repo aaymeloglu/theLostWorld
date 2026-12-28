@@ -1,4 +1,4 @@
 name: "The Lost World"
-description: "Lead an expedition across the plateau. Play solo, pass the board, or race a computer rival."
+description: "Explore the plateau and escape with 25 victory points. Play solo or share the board with friends or computer opponents."
 engine:
   core: 2

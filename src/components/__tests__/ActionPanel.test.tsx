@@ -183,7 +183,7 @@ describe('ActionPanel Climb a Tree', () => {
       />,
     )
 
-    expect(screen.getByText(/select an unexplored tile/i)).toBeInTheDocument()
+    expect(screen.getByText(/choose a hidden site/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: "Don't Peek" }))
     expect(onResolveTrackAction).toHaveBeenCalledOnce()
   })
@@ -200,7 +200,7 @@ describe('ActionPanel Climb a Tree', () => {
       />,
     )
 
-    expect(screen.getByText(/every site has been explored/i)).toBeInTheDocument()
+    expect(screen.getByText(/all sites have been explored/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(onResolveTrackAction).toHaveBeenCalledOnce()
   })

@@ -41,7 +41,7 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
         <h1 className={styles.title}>Dinosaurs of the Lost World</h1>
 
         <p className={styles.subtitle}>
-          A faithful adaptation of the 1987 Avalon Hill classic
+          Escape the plateau with 25 victory points.
         </p>
 
         {isUsingMemoryStorage() && (
@@ -77,11 +77,11 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
           <div className={styles.warningOverlay}>
             <div className={styles.warningBox}>
               <p className={styles.warningText}>
-                This will overwrite your current game. Are you sure?
+                Start a new game and replace your auto-save?
               </p>
               <div className={styles.warningButtons}>
                 <button className={styles.warningButton} onClick={onNewGame}>
-                  Yes, start new
+                  Start New Game
                 </button>
                 <button
                   className={styles.warningButton}
@@ -96,8 +96,8 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
 
         <div className={styles.ornamentBottom}>--- * ---</div>
         <p className={styles.credit}>
-          An unofficial fan adaptation, not affiliated with Avalon Hill or Hasbro.
-          See How to Play › About this adaptation.
+          Unofficial adaptation of the 1987 Avalon Hill board game.
+          No affiliation with Avalon Hill or Hasbro.
         </p>
       </div>
 

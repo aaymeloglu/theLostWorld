@@ -32,7 +32,7 @@ export function CardInventoryPopover({
         experienceCardIds.map((id) => {
           const card = getExperienceCard(id)
           const abilities: string[] = []
-          if (card.canAddToBattle) abilities.push(`Add +${card.addValue} to battle or chase`)
+          if (card.canAddToBattle) abilities.push(`Add ${card.addValue} to battle or chase`)
           if (card.specialAbility === 'reroll') abilities.push('Reroll one die')
           return (
             <div key={id} className={styles.cardItem}>
@@ -42,7 +42,7 @@ export function CardInventoryPopover({
               />
               <div className={styles.cardCopy}>
                 <div className={styles.cardName}>
-                  {card.name} — Move {card.movementValue}
+                  {card.name} · Move {card.movementValue}
                 </div>
                 {abilities.length > 0 && (
                   <div className={styles.cardDetail}>{abilities.join(', ')}</div>

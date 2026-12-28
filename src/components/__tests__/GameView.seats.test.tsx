@@ -84,7 +84,7 @@ describe('GameView during a computer seat\'s decision (V-11)', () => {
       resumePhase: 'adventure',
     }
     renderView(withAdventureChoice, { isAITurn: true })
-    expect(screen.queryByRole('dialog', { name: 'Choose how to proceed' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'What will you give up?' })).toBeNull()
   })
 
   it('shows status instead of the computer\'s controls in expedition combat', () => {
@@ -109,7 +109,7 @@ describe('GameView during a computer seat\'s decision (V-11)', () => {
     state.players[1].pawnInCamp = false
     renderView(state, { isAITurn: true })
 
-    expect(screen.getByText("Bot's expedition is poised to enter Central Lake.")).toBeInTheDocument()
+    expect(screen.getByText("Bot is at Central Lake.")).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Have Adventure' })).toBeNull()
   })
 

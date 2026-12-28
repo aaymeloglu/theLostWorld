@@ -79,7 +79,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
         if (resolution.awaitingIndiansOrApemen) {
           return (
             <div className={styles.choices}>
-              <p>The Creature Chart rolled a 10: choose who is tracking you.</p>
+              <p>You rolled 10. Who’s tracking you?</p>
               {(['indians', 'apemen'] as const).map((creatureId) => (
                 <button key={creatureId} onClick={() => onResolve({
                   type: 'resolveChoiceReturnToCampOrBattleCreature',
@@ -121,7 +121,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
               </button>
             )) : (
               <button onClick={() => onResolve({ type: 'resolveLoseNonWeaponTool', toolId: '' })}>
-                No non-weapon Tool — lose 1 VP
+                No Tool to spare. Lose 1 VP.
               </button>
             )}
           </div>
@@ -188,7 +188,7 @@ export function EventResolutionPanel({ gameState, onResolve }: EventResolutionPa
               <ul className={styles.siteList}>
                 {selectedHexes.map((hexId) => (
                   <li key={hexId}>
-                    {hexId} — {getTileById(gameState.unexploredTileAssignments[hexId]).name}
+                    {hexId} · {getTileById(gameState.unexploredTileAssignments[hexId]).name}
                   </li>
                 ))}
               </ul>

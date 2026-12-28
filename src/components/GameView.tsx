@@ -391,7 +391,9 @@ export function GameView({
             frameNumber={currentPlayer.currentAdventureFrame}
             description={
               currentFrame?.description
-                ?? `${isAITurn ? `${currentPlayer.name}'s` : 'Your'} expedition is poised to enter ${visibleAdventure.name}.`
+                ?? (gameState.turnPhase !== 'rollDice' || isAITurn || movementDiceShown
+                  ? `${currentPlayer.name} is at ${visibleAdventure.name}.`
+                  : 'Take this adventure instead of rolling for the track.')
             }
             isActive={inAdventurePhase && !isAITurn}
             isEnding={inAdventureEnd && !isAITurn}
@@ -610,14 +612,14 @@ function formatPhase(phase: string): string {
   const labels: Record<string, string> = {
     rollDice: 'Roll Dice',
     moveOnTrack: 'Move on Track',
-    resolveTrackAction: 'Resolve Action',
+    resolveTrackAction: 'Track Action',
     moveOnPlateau: 'Move on Plateau',
     combat: 'Combat',
     chase: 'Chase',
     adventure: 'Adventure',
-    adventureEnd: 'Adventure End',
-    resolveAdventure: 'Resolve Adventure',
-    resolveEvent: 'Resolve Event Card',
+    adventureEnd: 'End of Adventure',
+    resolveAdventure: 'Adventure',
+    resolveEvent: 'Event Card',
     endTurn: 'End Turn',
   }
   return labels[phase] ?? phase

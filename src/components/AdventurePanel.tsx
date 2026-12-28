@@ -168,7 +168,6 @@ export function AdventurePanel({
           </>
         ) : (
           <>
-            <div className={styles.frameMeta}>Landmark Ready</div>
             <p className={styles.description}>{description}</p>
             {canStartAdventure && (
               <button className={styles.primaryButton} onClick={onStartAdventure}>

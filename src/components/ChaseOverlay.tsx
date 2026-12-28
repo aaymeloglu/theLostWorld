@@ -170,7 +170,7 @@ export function ChaseOverlay({
         )}
         {rolls && (
           <div className={styles.roundInfo}>
-            Rolled — Expedition: {rolls.expeditionDieRoll} | Creature: {rolls.creatureDieRoll}
+            Expedition rolled {rolls.expeditionDieRoll} · Creature rolled {rolls.creatureDieRoll}
           </div>
         )}
         {fleeingPlayer && rolls && (

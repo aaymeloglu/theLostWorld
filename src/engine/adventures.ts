@@ -13,6 +13,8 @@ import {
   type AdventureEffect,
   type AdventureFrame,
 } from './adventureData'
+import { CREATURES, type CreatureId } from './creatures'
+import { TOOLS, type ToolId } from './tools'
 import { getHex, isWaterHex } from './hexMap'
 import {
   drawEventCardInPlace,
@@ -560,7 +562,7 @@ function resolveFrameAction(
           drawExperienceCardInPlace(state, playerIndex, random)
         }
         state.gameLog.push(
-          `${player.name} draws ${effect.count} Experience Card(s)`,
+          `${player.name} draws ${effect.count} Experience Card${effect.count === 1 ? '' : 's'}.`,
         )
         break
 
@@ -578,7 +580,7 @@ function resolveFrameAction(
         }
         startedCombat = true
         state.gameLog.push(
-          `${player.name} encounters a ${effect.target}! Battle begins!`,
+          `${player.name} faces ${CREATURES[effect.target as CreatureId]?.name ?? effect.target} in battle.`,
         )
         break
 
@@ -594,7 +596,7 @@ function resolveFrameAction(
       case 'loseAmmo': {
         const { consumed, vpLost } = loseAmmoOrVP(player, effect.amount)
         state.gameLog.push(
-          `${player.name} loses ${consumed} round(s) of ammo` +
+          `${player.name} loses ${consumed} round${consumed === 1 ? '' : 's'} of ammo` +
             (vpLost > 0 ? ` and ${vpLost} VP (insufficient ammo)` : ''),
         )
         break
@@ -661,15 +663,15 @@ function resolveFrameAction(
           lost.kind === 'tool'
             ? `${player.name} loses the ${lost.label}`
             : lost.kind === 'vp'
-              ? `${player.name} has no ${effect.toolId} to lose and loses 1 VP`
-              : `${player.name} has no ${effect.toolId} or VP to lose`,
+              ? `${player.name} has no ${TOOLS[effect.toolId as ToolId]?.name ?? effect.toolId} to lose and loses 1 VP`
+              : `${player.name} has no ${TOOLS[effect.toolId as ToolId]?.name ?? effect.toolId} or VP to lose`,
         )
         break
       }
 
       case 'gainTool':
         for (let i = 0; i < effect.count; i++) player.tools.push(effect.toolId)
-        state.gameLog.push(`${player.name} gains ${effect.count} ${effect.toolId}`)
+        state.gameLog.push(`${player.name} gains ${TOOLS[effect.toolId as ToolId]?.name ?? effect.toolId}${effect.count > 1 ? ` × ${effect.count}` : ''}.`)
         break
 
       case 'moveForward':
@@ -692,10 +694,11 @@ function resolveFrameAction(
           if (!allyType) {
             throw new Error(`Unknown adventure ally: ${effect.ally}`)
           }
+          const group = allyType === 'indianAlly' ? 'Indians' : 'Apemen'
           if (grantAlly(player, allyType)) {
-            state.gameLog.push(`${player.name} gains an ally: ${allyType}`)
+            state.gameLog.push(`${player.name} forms an alliance with the ${group}.`)
           } else if (player.blockedAllies.includes(allyType)) {
-            state.gameLog.push(`${player.name} cannot regain the broken ${allyType} alliance`)
+            state.gameLog.push(`${player.name} cannot renew the alliance with the ${group}.`)
           }
         }
         break
@@ -914,8 +917,8 @@ export function completeAdventure(
 
   newState.gameLog.push(
     repeatedEscapeAttempt
-      ? `${player.name} completes repeated escape adventure ${adventureId} without rewards.`
-      : `${player.name} completes adventure ${adventureId}!`,
+      ? `${player.name} finishes ${adventure.name} again for 0 VP.`
+      : `${player.name} completes ${adventure.name}.`,
   )
 
   if (escaped) {
@@ -923,17 +926,17 @@ export function completeAdventure(
     newState.winnerId = escapedWithLife ? null : player.id
     newState.gameOutcome = escapedWithLife ? 'solitaireEscapeTie' : 'victory'
     newState.gameLog.push(escapedWithLife
-      ? `${player.name} escapes the erupting Lost World with ${player.victoryPoints} VP and survives with a tie.`
-      : `${player.name} escapes the Lost World from ${adventure.name} with ${player.victoryPoints} VP! Victory!`)
+      ? `${player.name} escapes the eruption with ${player.victoryPoints} VP. The game ends in a tie.`
+      : `${player.name} escapes the Lost World from ${adventure.name} with ${player.victoryPoints} VP!`)
   } else if (isEscapeCompletion) {
     const requirement = ESCAPE_REQUIREMENTS[adventureId]
     const missing: string[] = []
     if (player.victoryPoints < 25) missing.push('25 VP')
     if (!requirement.itemIds.some((itemId) => player.escapeItems.includes(itemId))) {
-      missing.push('the required escape item')
+      missing.push('the matching escape item')
     }
     newState.gameLog.push(
-      `${player.name} cannot escape from ${requirement.landmarkName} yet (${missing.join(' and ')} required) and may retry the adventure.`,
+      `${player.name} needs ${missing.join(' and ')} to escape from ${requirement.landmarkName}. Try again next turn.`,
     )
   }
 

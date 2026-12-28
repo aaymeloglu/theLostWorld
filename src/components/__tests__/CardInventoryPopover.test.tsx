@@ -12,8 +12,8 @@ describe('CardInventoryPopover', () => {
     render(
       <CardInventoryPopover experienceCardIds={['exp_01']} eventCardIds={[]} />,
     )
-    expect(screen.getByText('Jungle Path — Move 1')).toBeTruthy()
-    expect(screen.getByText('Add +3 to battle or chase')).toBeTruthy()
+    expect(screen.getByText('Jungle Path · Move 1')).toBeTruthy()
+    expect(screen.getByText('Add 3 to battle or chase')).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Jungle Path card artwork' }))
       .toHaveAttribute('src', '/assets/cards/experience/exp_01.webp')
   })
@@ -34,7 +34,7 @@ describe('CardInventoryPopover', () => {
     render(
       <CardInventoryPopover experienceCardIds={['exp_02']} eventCardIds={[]} />,
     )
-    expect(screen.getByText('River Crossing — Move 1')).toBeTruthy()
+    expect(screen.getByText('River Crossing · Move 1')).toBeTruthy()
     expect(screen.getByText('Reroll one die')).toBeTruthy()
   })
 

@@ -117,7 +117,7 @@ describe('getGameOverCopy', () => {
     state.solitaire = true
     state.gameOutcome = 'solitaireTurnLimitDefeat'
 
-    expect(getGameOverCopy(state).title).toBe('The 40-turn limit has elapsed.')
+    expect(getGameOverCopy(state).title).toBe('Time ran out.')
   })
 })
 
