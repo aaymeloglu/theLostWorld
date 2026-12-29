@@ -359,7 +359,7 @@ function visit(v: unknown, path: string): Panel[] {
     )
   }
   if (
-    /(mainArea|revealBanner|ActionPanel_container|ExpeditionCombatPanel_container|scroll|slotsContainer|list|inventory|sidebar|journal|dialog|column|panel|content|menu_container|setup_container|selection_container)/i.test(
+    /(mainArea|revealBanner|ActionPanel_container|ExpeditionCombatPanel_container|scroll|slotsContainer|list|sidebar|journal|dialog|column|panel|content|menu_container|setup_container|selection_container)/i.test(
       out.class!,
     )
   )
