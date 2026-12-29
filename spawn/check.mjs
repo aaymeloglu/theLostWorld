@@ -348,3 +348,31 @@ assert.ok(!hasButton('Roll to Flee'))
 click(/^Resolve Chase Roll$/)
 assert.ok(!read().pendingDecision)
 console.log('Battle, defender handoff and chase reload passed')
+
+// Spawn drops attribute selectors, so a chosen trade item needs its own style.
+const trade = structuredClone(hotseat)
+trade.turnPhase = 'endTurn'
+for (const p of trade.players) Object.assign(p, { pawnHexId: 'pinnacle', pawnInCamp: false })
+trade.players[0].tools = ['shovel', 'canoe']
+trade.players[1].tools = ['machete']
+deal(trade, 1, 'exp_03')
+await resume(trade)
+click(/^Trade with /)
+const highlighted = () =>
+  buttons().filter((b) => b.style.includes('background:#285538')).map(label)
+assert.deepEqual(highlighted(), [])
+click(/^Shovel$/)
+click(/^Machete$/)
+assert.deepEqual(highlighted(), ['Shovel', 'Machete'])
+click(/^Shovel$/)
+assert.deepEqual(highlighted(), ['Machete'])
+press(buttons().filter((b) => label(b) === '+' && b.class?.includes('TradeDialog_stepButton')).at(-1))
+click(/^Propose Trade$/)
+assert.ok(read().pendingTrade)
+const cards = () => buttons().filter((b) => b.class?.includes('TradeResponsePanel_cardToggle'))
+assert.equal(cards().length, 1)
+press(cards()[0])
+assert.deepEqual(highlighted(), cards().map(label))
+click(/^Accept Trade$/)
+assert.ok(!read().pendingTrade)
+console.log('Trade selections stay visible for both expeditions')
