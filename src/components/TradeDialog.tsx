@@ -59,6 +59,7 @@ function ToggleGroup<T>({
               type="button"
               className={styles.toggle}
               aria-pressed={selected.includes(option.value)}
+              data-selected={selected.includes(option.value)}
               onClick={() => onToggle(option.value)}
             >
               {option.label}

@@ -49,6 +49,7 @@ export function TradeResponsePanel({ gameState, onRespond, onWithdraw }: TradeRe
                     type="button"
                     className={styles.cardToggle}
                     aria-pressed={chosenCards.includes(cardId)}
+                    data-selected={chosenCards.includes(cardId)}
                     onClick={() => setChosenCards((current) => toggleItem(current, cardId))}
                   >
                     {card.name} ({card.movementValue})
