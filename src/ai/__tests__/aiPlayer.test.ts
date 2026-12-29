@@ -400,6 +400,7 @@ describe('chooseAIAction', () => {
     const ai = new RandomAI()
     const state = makeTestState()
     state.currentPlayerIndex = 1
+    state.turnPhase = 'endTurn'
     state.players[1].pawnHexId = 'pinnacle'
     state.players[1].pawnInCamp = false
     state.players[1].eventCards = ['evt_07']
