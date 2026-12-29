@@ -48,7 +48,7 @@ Tracks completion status against the implementation plans:
 ## Phase 8: Cards
 - [x] Task 8.1-8.3: Card decks, draw paths, and effect handlers implemented
 - [x] Event-card RESOLUTION wiring — immediate cards pause the turn for required input, resume their originating flow, and remain conserved in the Event deck lifecycle
-- [x] PLAYING optional event cards — current-player hand controls dispatch through the turn machine, enforce card requirements, pause for choices, and declare evt_21/22/23 as escape items; timing permits owner-turn phases (including reactive combat/chase play) except during an unresolved Event choice; cards printed "when ending your turn" wait for the end of the turn
+- [x] PLAYING optional event cards — current-player hand controls dispatch through the turn machine, enforce card requirements, pause for choices, and declare evt_21/22/23 as escape items; timing permits owner-turn phases (including reactive combat/chase play) except during an unresolved Event choice; cards printed "when ending your turn" wait for the end of the turn, and evt_28 replaces the Movement Track roll
 - Event-card IDs and audited resolution rules are corrected (#60); persistent card effects and Experience Card roll specials are wired through engine and UI (#61)
 
 ## Phase 9: Victory and Escape

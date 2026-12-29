@@ -1332,7 +1332,13 @@ export function canPlayEventCard(
       }
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
     case 'craftBattleBonus':
-      return isPlayerAtRequiredHex(state, player, card.effect.requiredHex) && playerHasNoRifleAmmo(player)
+      // Made "instead of making a Movement Track dice-roll", so only before it.
+      return (
+        state.turnPhase === 'rollDice' &&
+        state.currentPlayerIndex === playerIndex &&
+        isPlayerAtRequiredHex(state, player, card.effect.requiredHex) &&
+        playerHasNoRifleAmmo(player)
+      )
     case 'avoidAttackWhileInRegion':
       // "Play this card to avoid any attack while in the Rocky Tract hex": a
       // response to one attack in progress, not a standing immunity.
@@ -1404,7 +1410,7 @@ function assertPlayableEventCard(
       throw new Error(`Card can only be played in ${requiredHexName}`)
     }
     case 'craftBattleBonus':
-      throw new Error('Card can only be played in Bamboo Brake with no rifle ammunition')
+      throw new Error('Card can only be played before rolling in Bamboo Brake with no rifle ammunition')
     case 'avoidAttackWhileInRegion':
       throw new Error('Card can only be played in Rocky Tract while the expedition is under attack')
     default:
@@ -1744,6 +1750,8 @@ export function applyEventEffect(state: GameState, playerIndex: number, card: Ev
         sourceCardId: 'evt_28',
         remainingUses: card.effect.maxUses,
       }
+      // The expedition starts and ends the turn here, giving up its roll and move.
+      state.turnPhase = 'endTurn'
       break
     case 'conditionalGainVPAtHexWithAlly':
       player.victoryPoints += card.effect.amount
