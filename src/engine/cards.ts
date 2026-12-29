@@ -164,6 +164,18 @@ export const EVENT_CARD_PLAY_PHASES: readonly TurnPhase[] = [
   'endTurn',
 ]
 
+/** Optional cards whose printed text allows play only when ending the turn. */
+const END_OF_TURN_EVENT_CARDS: readonly string[] = [
+  'evt_06',
+  'evt_07',
+  'evt_12',
+  'evt_13',
+  'evt_14',
+  'evt_21',
+  'evt_22',
+  'evt_23',
+]
+
 const EVENT_CARD_MAP: Record<string, EventCard> = {}
 for (const card of EVENT_CARDS) {
   EVENT_CARD_MAP[card.id] = card
@@ -1247,6 +1259,12 @@ export function canPlayEventCard(
   if (player.capturedByApemen || card.isImmediate || !player.eventCards.includes(cardId)) {
     return false
   }
+  if (
+    END_OF_TURN_EVENT_CARDS.includes(cardId) &&
+    (state.turnPhase !== 'endTurn' || state.currentPlayerIndex !== playerIndex)
+  ) {
+    return false
+  }
 
   switch (card.effect.type) {
     case 'summonDefenderCreature':
@@ -1312,10 +1330,6 @@ export function canPlayEventCard(
       if (card.id === 'evt_22' && !player.allies.includes('apemenAlly') && state.hasDeclaredAttackThisTurn) {
         return false
       }
-      // "Play at your option, but only when ending your turn in Apetown."
-      if (card.id === 'evt_22' && (state.turnPhase !== 'endTurn' || state.currentPlayerIndex !== playerIndex)) {
-        return false
-      }
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex)
     case 'craftBattleBonus':
       return isPlayerAtRequiredHex(state, player, card.effect.requiredHex) && playerHasNoRifleAmmo(player)
@@ -1352,6 +1366,13 @@ function assertPlayableEventCard(
 ): void {
   if (canPlayEventCard(state, playerIndex, card.id)) {
     return
+  }
+  // Only the timing is wrong if the card would be playable at the end of the turn.
+  if (
+    END_OF_TURN_EVENT_CARDS.includes(card.id) &&
+    canPlayEventCard({ ...state, turnPhase: 'endTurn', currentPlayerIndex: playerIndex }, playerIndex, card.id)
+  ) {
+    throw new Error('Card can only be played when ending your turn')
   }
 
   switch (card.effect.type) {

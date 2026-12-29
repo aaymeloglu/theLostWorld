@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { canPlayEventCardNow } from '../cards'
+import { canPlayEventCardNow, EVENT_CARDS, EVENT_CARD_PLAY_PHASES } from '../cards'
 import { createInitialGameState, type GameState } from '../gameState'
-import { getUnexploredSiteHexIds } from '../hexMap'
+import { getUnexploredSiteHexIds, HEX_MAP } from '../hexMap'
 import { advanceTurn } from '../turnMachine'
 
 function stateWithVinesCardAtPlantPatch(): GameState {
@@ -105,5 +105,47 @@ describe('optional Event Card flow', () => {
     expect(() =>
       advanceTurn(state, { type: 'playEventCard', cardId: 'evt_21' }),
     ).toThrow('The pending Event Card must be resolved')
+  })
+
+  const endOfTurnCards = [
+    ['evt_06', 'centralLake'],
+    ['evt_07', 'pinnacle'],
+    ['evt_12', 'marsh'],
+    ['evt_13', 'lakeshore'],
+    ['evt_14', 'centralLake'],
+    ['evt_21', 'hazard-plant'],
+    ['evt_22', 'landmark-apetown'],
+    ['evt_23', 'indianCaves'],
+  ] as const
+
+  it('covers every optional card printed for the end of a turn', () => {
+    const printed = EVENT_CARDS.filter(
+      (card) => !card.isImmediate && /ending your turn|turn you end/.test(card.rulesText ?? ''),
+    ).map((card) => card.id)
+    expect(printed).toEqual(endOfTurnCards.map(([id]) => id))
+  })
+
+  it.each(endOfTurnCards)('plays %s only at the end of the turn', (cardId, place) => {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const player = state.players[0]
+    const lakeshore = Object.values(HEX_MAP).find((hex) => hex.isLakeshore)!.id
+    const tileHex = getUnexploredSiteHexIds()[0]
+    player.pawnInCamp = false
+    player.pawnHexId = place === 'lakeshore' ? lakeshore : place
+    if (place === 'hazard-plant' || place === 'landmark-apetown') {
+      player.pawnHexId = tileHex
+      state.revealedHexes[tileHex] = place
+    }
+    player.eventCards = [cardId]
+    player.completedAdventures = ['A', 'K']
+    player.tools = ['fishTank', 'hose', 'net', 'specimenCage', 'lariat', 'pole']
+
+    for (const turnPhase of EVENT_CARD_PLAY_PHASES) {
+      expect([turnPhase, canPlayEventCardNow({ ...state, turnPhase }, 0, cardId)])
+        .toEqual([turnPhase, turnPhase === 'endTurn'])
+    }
+    expect(() =>
+      advanceTurn({ ...state, turnPhase: 'rollDice' }, { type: 'playEventCard', cardId }),
+    ).toThrow('Card can only be played when ending your turn')
   })
 })

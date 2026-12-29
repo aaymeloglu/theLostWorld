@@ -175,9 +175,9 @@ describe('Automatic movement', () => {
       state.turnPhase = 'moveOnTrack'
       state.currentDiceRoll = [4, 6]
       if (choice === 'event') {
-        state.players[0].pawnHexId = 'marsh'
-        state.players[0].tools = ['hose']
-        state.players[0].eventCards = ['evt_12']
+        state.players[0].pawnHexId = 'indianCaves'
+        state.players[0].allies = ['indianAlly']
+        state.players[0].eventCards = ['evt_32']
       }
       const onDispatch = vi.fn()
       renderView(state, { onDispatch, validTrackMoves: [8], isAITurn: choice === 'computer' })

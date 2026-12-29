@@ -792,7 +792,7 @@ describe('playEventCard', () => {
       },
     }
 
-    const result = playEventCard(state, 0, 'evt_21')
+    const result = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_21')
     expect(result.players[0].eventCards).not.toContain('evt_21')
     // Escape item cards are kept by the player as escape items
     expect(result.players[0].escapeItems).toContain('evt_21')
@@ -828,7 +828,7 @@ describe('playEventCard', () => {
       },
     }
 
-    const result = playEventCard(state, 0, 'evt_21')
+    const result = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_21')
 
     expect(result.players[0].eventCards).not.toContain('evt_21')
     expect(result.players[0].escapeItems).toContain('evt_21')
@@ -1024,7 +1024,7 @@ describe('playEventCard', () => {
       pawnInCamp: false,
     })
 
-    const result = playEventCard(state, 0, 'evt_13')
+    const result = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_13')
 
     expect(result.players[0].victoryPoints).toBe(9)
     expect(result.players[0].eventCards).not.toContain('evt_13')
@@ -1086,7 +1086,7 @@ describe('playEventCard', () => {
       victoryPoints: 1,
     })
 
-    const result = playEventCard(state, 0, 'evt_06')
+    const result = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_06')
 
     expect(result.players[0].victoryPoints).toBe(3)
     expect(result.eventDiscard).toContain('evt_06')
@@ -1100,7 +1100,7 @@ describe('playEventCard', () => {
       pawnInCamp: false,
     })
 
-    const result = playEventCard(state, 0, 'evt_07')
+    const result = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_07')
 
     expect(result.pendingEventResolution).toEqual({
       kind: 'gainChosenToolAtHex',
@@ -1137,7 +1137,7 @@ describe('playEventCard', () => {
       tools: ['hose'],
     })
 
-    const result = playEventCard(state, 0, 'evt_12')
+    const result = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_12')
 
     expect(result.players[0].tools.filter((toolId) => toolId === 'gasBomb')).toHaveLength(2)
     expect(result.eventDiscard).toContain('evt_12')
@@ -1463,7 +1463,7 @@ describe('resolvePendingEvent', () => {
       pawnInCamp: false,
     })
 
-    const pending = playEventCard(state, 0, 'evt_07')
+    const pending = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_07')
     const result = resolvePendingEvent(pending, {
       type: 'resolveGainChosenToolAtHex',
       toolId: 'rifle',
@@ -1483,7 +1483,7 @@ describe('resolvePendingEvent', () => {
       pawnInCamp: false,
     })
 
-    const pending = playEventCard(state, 0, 'evt_07')
+    const pending = playEventCard({ ...state, turnPhase: 'endTurn' }, 0, 'evt_07')
     const result = resolvePendingEvent(pending, {
       type: 'resolveGainChosenToolAtHex',
       toolId: 'hose',
