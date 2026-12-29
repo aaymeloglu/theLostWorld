@@ -148,4 +148,39 @@ describe('optional Event Card flow', () => {
       advanceTurn({ ...state, turnPhase: 'rollDice' }, { type: 'playEventCard', cardId }),
     ).toThrow('Card can only be played when ending your turn')
   })
+
+  function stateWithBowCardInBamboo(): GameState {
+    const state = createInitialGameState({ playerCount: 2, aiPlayers: [] })
+    const bambooHex = getUnexploredSiteHexIds()[0]
+    state.revealedHexes[bambooHex] = 'hazard-bamboo'
+    Object.assign(state.players[0], {
+      pawnHexId: bambooHex,
+      pawnInCamp: false,
+      eventCards: ['evt_28'],
+      tools: ['rifle'],
+      rifleAmmo: [0],
+    })
+    return state
+  }
+
+  it('makes the evt_28 bow instead of rolling and ends the turn in the Bamboo Brake', () => {
+    const state = stateWithBowCardInBamboo()
+    const crafted = advanceTurn(state, { type: 'playEventCard', cardId: 'evt_28' })
+
+    expect(crafted.players[0].craftedBattleBonus).toEqual({ sourceCardId: 'evt_28', remainingUses: 2 })
+    expect(crafted.players[0].pawnHexId).toBe(state.players[0].pawnHexId)
+    expect(crafted.turnPhase).toBe('endTurn')
+    expect(() => advanceTurn(crafted, { type: 'rollDice', diceRoll: [1, 2] })).toThrow('Invalid action')
+    expect(advanceTurn(crafted, { type: 'endTurn' }).currentPlayerIndex).toBe(1)
+  })
+
+  it('allows evt_28 only before the roll and without rifle ammunition', () => {
+    const state = stateWithBowCardInBamboo()
+    for (const turnPhase of EVENT_CARD_PLAY_PHASES) {
+      expect([turnPhase, canPlayEventCardNow({ ...state, turnPhase }, 0, 'evt_28')])
+        .toEqual([turnPhase, turnPhase === 'rollDice'])
+    }
+    state.players[0].rifleAmmo = [1]
+    expect(canPlayEventCardNow(state, 0, 'evt_28')).toBe(false)
+  })
 })
