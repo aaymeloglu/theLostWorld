@@ -527,3 +527,11 @@
   .SitePicker_title { font-size: 19px; margin: 0; }
   .SitePicker_confirm { margin: 4px auto 0; padding: 8px 18px; }
 }
+/* Spawn leaves a floating box out of its panel's scroll height. */
+.CardInventoryPopover_popover {
+  position: relative;
+  top: 0;
+  max-height: none;
+  overflow: visible;
+  margin-top: 6px;
+}

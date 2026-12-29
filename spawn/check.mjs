@@ -226,6 +226,8 @@ handoff.turnPhase = 'endTurn'
 await resume(handoff)
 click(/^Exp: /)
 assert.equal(hand().length, 1)
+// The side panel scrolls the open hand. A second scroll box would hide its end.
+assert.ok(!all().some(n => n.class?.includes('CardInventoryPopover') && n.scroll))
 click(/^End Turn$/)
 assert.equal(hand().length, 0)
 click(/^Exp: /)
