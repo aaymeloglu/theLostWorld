@@ -378,3 +378,11 @@ assert.deepEqual(highlighted(), cards().map(label))
 click(/^Accept Trade$/)
 assert.ok(!read().pendingTrade)
 console.log('Trade selections stay visible for both expeditions')
+
+const finished = structuredClone(hotseat)
+Object.assign(finished, { gameOver: true, winnerId: 1 })
+finished.players[1].victoryPoints = 26
+await resume(finished)
+const winners = all().filter((n) => n.class === 'tr GameView_winner')
+assert.deepEqual(winners.map(label), [finished.players[1].name + ' 26'])
+console.log('Final scores mark the winner')

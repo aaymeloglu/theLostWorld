@@ -198,7 +198,7 @@
   text-align: right;
 }
 
-.finalScores tbody tr[data-winner='true'] {
+.winner {
   color: var(--color-danger-red);
   background: rgba(230, 198, 118, 0.2);
 }

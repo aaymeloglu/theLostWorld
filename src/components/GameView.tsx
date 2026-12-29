@@ -335,7 +335,7 @@ export function GameView({
             </thead>
             <tbody>
               {gameState.players.map((player) => (
-                <tr key={player.id} data-winner={player.id === gameState.winnerId}>
+                <tr key={player.id} className={player.id === gameState.winnerId ? styles.winner : undefined}>
                   <th scope="row">{player.name}</th>
                   <td>{player.victoryPoints}</td>
                 </tr>
