@@ -96,7 +96,6 @@ export function MainMenu({ onNewGame, onLoadGame, hasExistingSave }: MainMenuPro
 
         <p className={styles.credit}>
           Unofficial adaptation of Dinosaurs of the Lost World (Avalon Hill, 1987).
-          No affiliation with Avalon Hill or Hasbro.
         </p>
       </div>
 
